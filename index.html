@@ -200,6 +200,11 @@ svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
 [data-swl],[data-swr]{touch-action:pan-y}
 body.night main,body.night .top{filter:brightness(.78) saturate(.85);transition:filter .9s}
 body.night::after{content:"";position:fixed;inset:0;pointer-events:none;background:#040a18;opacity:.18;z-index:5}
+
+.gstep{align-items:flex-start;gap:12px;margin-top:12px}
+.gstep .num{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-content:center;font-weight:900;font-size:15px;background:var(--accent);color:var(--bg)}
+.gstep b{font-size:16px}
+.gstep .hint{margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -747,7 +752,7 @@ if (typeof module !== "undefined") module.exports = Core;
   else try { state = C.normalize(JSON.parse(stored || "null")); } catch (e) { state = null; }
   let fresh = !state && !lockedRaw;
   if (!state) state = C.defaults();
-  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, clean: false, how: false };
+  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, clean: false, how: false };
   const T = () => C.tentOf(state);
   const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
   const persist = () => {
@@ -880,7 +885,7 @@ if (typeof module !== "undefined") module.exports = Core;
     return '<section class="card glow spot" style="--spot:' + Math.round(Math.min(0.95, Math.max(0.05, frac)) * 100) + '%"><div class="hero"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="11"/><circle class="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + (326.7 * frac).toFixed(1) + ' 326.7"/></svg>' + plantSvg(growthOf(t)) + "<em>" + (p ? "Tag " + p.day : "Woche " + (t.week === "Initial" ? "0" : esc(t.week))) + '</em></div><div><div class="big">' + C.stageName(p ? p.stage : t.stage) + "</div><b>" + esc(t.name + " · " + sub) + "</b>" + (h ? '<div style="margin-top:4px;font-weight:700">' + C.harvestText(h) + "</div>" + hint("am " + C.long(h.date)) : p ? hint("zählt automatisch weiter") : "") + "</div></div>" + lightLine(t) + (p ? timeline(t) : "") + '<div class="row" style="margin-top:12px;align-items:center"><div style="flex:1">' + hint(strains, t.strains.length > 0) + '</div><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div></section>';
   }
   function reminderBoxes(t) {
-    return C.reminders(state).filter((r) => C.isDue(r) && (r.id === "cal" || r.tent === t.id)).map((r) => info(r.title, r.text, r.warn, r.id === "cal" ? '<div style="margin-top:8px"><button class="ghost" data-act="calibrated">Heute kalibriert</button></div>' : "")).join("");
+    return storageWarn() + C.reminders(state).filter((r) => C.isDue(r) && (r.id === "cal" || r.tent === t.id)).map((r) => info(r.title, r.text, r.warn, r.id === "cal" ? '<div style="margin-top:8px"><button class="ghost" data-act="calibrated">Heute kalibriert</button></div>' : "")).join("");
   }
   function stepBar(labels, step) {
     return '<div class="steps" id="steps">' + labels.map((l, i) => '<button data-act="step" data-v="' + i + '" class="' + (i === step ? "now" : i < step ? "done" : "") + '"><i>' + (i < step ? "✓" : i + 1) + "</i>" + l + "</button>").join("") + bar((step + 1) / labels.length) + "</div>";
@@ -1255,6 +1260,40 @@ if (typeof module !== "undefined") module.exports = Core;
 
   // ------------------------------------------------------------ Fenster: Einrichtung, Zelt, Einstellungen, Abschluss
   const sheetWrap = (title, body, closable) => '<div class="head"><b>' + esc(title) + "</b>" + (closable ? '<button class="x" data-act="closesheet" aria-label="Schließen">✕</button>' : "") + '</div><div class="body">' + body + "</div>";
+  // ------------------------------------------------------------ Einrichten und Speichern erklärt
+  const UA = navigator.userAgent || "", IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), IS_ANDROID = /Android/.test(UA);
+  const STANDALONE = navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  const IN_APP = IS_IOS && !STANDALONE && (!/Safari/.test(UA) || /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp|Line\//.test(UA));
+  const stepList = (items) => items.map((x, i) => '<div class="row gstep"><span class="num on">' + (i + 1) + "</span><div><b>" + x[0] + "</b>" + hint(x[1]) + "</div></div>").join("");
+  function sheetGuide() {
+    const first = !state.setupDone;
+    let body;
+    if (IS_IOS && STANDALONE) body = card("Alles richtig eingerichtet", hint("Du hast GrowPilot über das Symbol auf dem Home-Bildschirm geöffnet. So bleiben deine Daten dauerhaft auf diesem iPhone gespeichert.", true), true);
+    else if (IS_IOS) body = (IN_APP ? info("Erst in Safari öffnen", "Du hast den Link gerade in einer anderen App geöffnet, zum Beispiel direkt aus WhatsApp. Tippe dort auf das Menü und wähle „In Safari öffnen“. Nur aus Safari lässt sich GrowPilot richtig einrichten.", true) : "") +
+      card("Erst einrichten, dann eintragen", hint("Damit deine Daten auf dem iPhone dauerhaft gespeichert bleiben, muss GrowPilot auf den Home-Bildschirm. Das dauert eine Minute:", true) + stepList([
+        ["Diese Seite in Safari öffnen", "Nicht in Chrome und nicht direkt aus WhatsApp heraus."],
+        ["Unten auf Teilen tippen", "Das ist das Viereck mit dem Pfeil nach oben."],
+        ["„Zum Home-Bildschirm“ wählen", "Etwas nach unten scrollen, dann oben rechts auf „Hinzufügen“."],
+        ["Safari schließen", "GrowPilot ab jetzt immer über das neue Symbol öffnen und erst dort einrichten."]]), true) +
+      card("Warum das wichtig ist", hint("Safari löscht die Daten von Webseiten, die du sieben Tage lang nicht besucht hast. Apps vom Home-Bildschirm sind davon ausgenommen.", true) + hint("Was du hier in Safari einträgst, wandert in der Regel nicht mit zum Symbol auf dem Home-Bildschirm. Deshalb erst hinzufügen und dann dort eintragen."));
+    else if (IS_ANDROID) body = card("So bleiben deine Daten erhalten", stepList([
+        ["Seite in Chrome öffnen", "Nicht im Inkognito-Tab."],
+        ["Menü mit den drei Punkten öffnen", "Oben rechts."],
+        ["„Zum Startbildschirm hinzufügen“ wählen", "Je nach Handy heißt es auch „App installieren“."],
+        ["Über das neue Symbol öffnen", "Dann startet GrowPilot im Vollbild wie eine App."]]), true);
+    else body = card("So bleiben deine Daten erhalten", stepList([
+        ["Immer denselben Browser nutzen", "Die Daten liegen nur in diesem Browser auf diesem Gerät."],
+        ["Kein privates Fenster", "Dort ist nach dem Schließen alles weg."],
+        ["Lesezeichen setzen", "Dann findest du die Seite wieder."]]), true);
+    body += card("Für alle wichtig", stepList([
+        ["Daten bleiben auf dem Gerät", "Es gibt kein Konto und keinen Server. Auf einem anderen Gerät siehst du sie nicht."],
+        ["Browserdaten nicht löschen", "„Verlauf und Websitedaten löschen“ entfernt auch deine GrowPilot-Daten."],
+        ["Ab und zu ein Backup sichern", "Einstellungen → Sicherung → „Backup sichern“. Die Datei kannst du jederzeit wieder laden, auch auf einem neuen Handy."],
+        ["Auf Wunsch mit Passwort", "Einstellungen → Schutz. Dann sind Daten und Backups verschlüsselt."]]));
+    body += '<button class="btn" data-act="guidedone">' + (!first ? "Schließen" : IS_IOS && !STANDALONE ? "Verstanden, trotzdem hier einrichten" : "Verstanden, weiter zur Einrichtung") + "</button>";
+    return sheetWrap("So richtest du GrowPilot ein", body, !first);
+  }
+  const storageWarn = () => (IS_IOS && !STANDALONE ? info("Daten können hier verloren gehen", "Du nutzt GrowPilot gerade in Safari statt über den Home-Bildschirm. Safari löscht Webseiten-Daten nach sieben Tagen ohne Besuch.", true, '<div style="margin-top:8px"><button class="ghost" data-act="sheet" data-v="guide">So richtest du es richtig ein</button></div>') : "");
   function sheetSetup() {
     const su = ui.setup;
     if (!su.mode) return sheetWrap("Willkommen", '<b style="font-size:26px;font-weight:900">Wie baust du an?</b>' + hint("Die App zeigt dir danach nur, was zu deinem Anbau passt. Das lässt sich später in den Einstellungen ändern.") +
@@ -1291,7 +1330,7 @@ if (typeof module !== "undefined") module.exports = Core;
       card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt. Bei geschützten Backups fragt die App nach dem Passwort.")) +
       card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
       card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
-      card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.")) +
+      card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>') +
       card("Über die App", hint("GrowPilot Web", true) + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
   }
   function sheetClose() {
@@ -1337,10 +1376,10 @@ if (typeof module !== "undefined") module.exports = Core;
     return sheetWrap("Geschütztes Backup", card(null, hint("Dieses Backup ist mit einem Passwort verschlüsselt.", true) + secret("Passwort des Backups", "ui.pw", ui.pw || "") + '<button class="btn" data-act="openbackup" style="margin-top:12px">Backup laden</button>'), true);
   }
   function renderSheet() {
-    const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone ? "setup" : state.introSeen === false && ui.sheet !== "filepass" ? "intro" : ui.sheet;
+    const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : state.introSeen === false && ui.sheet !== "filepass" ? "intro" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -1519,6 +1558,7 @@ if (typeof module !== "undefined") module.exports = Core;
     hvcheck(v) { ui.harvest.checks[+v] = ui.harvest.checks[+v] ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
     doharvest() { const wet = ui.harvest.wet.slice(); ui.sheet = null; ui.fresh = true; change((st) => { const t = C.tentOf(st); t.harvestTs = Date.now(); t.wet = wet.map((v) => String(v || "")); }, "Ernte eingetragen"); burst(); window.scrollTo(0, 0); },
     unharvest() { change((st) => { const t = C.tentOf(st); t.harvestTs = 0; t.wet = []; }, "Ernte zurückgenommen"); },
+    guidedone() { ui.guide = false; if (ui.sheet === "guide") ui.sheet = null; render(); $("sheet").scrollTop = 0; },
     donedone() { ui.sheet = null; ui.done = null; render(); },
     usepot(v) { change((st) => { C.tentOf(st).waterL = C.fmt(+v, 1); }); },
     calmag(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).calmag = v; }); $("sheet").scrollTop = y; },
@@ -1548,7 +1588,7 @@ if (typeof module !== "undefined") module.exports = Core;
     share() {
       const url = location.protocol === "https:" ? location.href.split("#")[0] : null;
       if (!url) return toast("Erst die Seite über ihren Link im Internet öffnen, dann lässt sie sich teilen.");
-      if (navigator.share) navigator.share({ title: "GrowPilot", text: "GrowPilot: Rechner und Tagebuch für Hydro (Athena RDWC) und Erde (BioBizz). In Safari öffnen und zum Home-Bildschirm hinzufügen.", url }).catch(() => {});
+      if (navigator.share) navigator.share({ title: "GrowPilot", text: "GrowPilot: Rechner und Tagebuch für Hydro (Athena RDWC) und Erde (BioBizz). Wichtig auf dem iPhone: den Link in Safari öffnen, auf Teilen tippen, „Zum Home-Bildschirm“ wählen und erst danach über das neue Symbol einrichten. Sonst gehen die Daten verloren.", url }).catch(() => {});
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link kopiert"));
       else toast(url);
     },
