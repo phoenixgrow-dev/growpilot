@@ -1383,7 +1383,8 @@ if (typeof module !== "undefined") module.exports = Core;
         ["Daten bleiben auf dem Gerät", "Es gibt kein Konto und keinen Server. Auf einem anderen Gerät siehst du sie nicht."],
         ["Browserdaten nicht löschen", "„Verlauf und Websitedaten löschen“ entfernt auch deine GrowPilot-Daten."],
         ["Ab und zu ein Backup sichern", "Einstellungen → Sicherung → „Backup sichern“. Die Datei kannst du jederzeit wieder laden, auch auf einem neuen Handy."],
-        ["Auf Wunsch mit Passwort", "Einstellungen → Schutz. Dann sind Daten und Backups verschlüsselt."]]));
+        ["Auf Wunsch mit Passwort", "Einstellungen → Schutz. Dann sind Daten und Backups verschlüsselt."],
+        ["Geht auch ohne Internet", "Nach dem ersten Öffnen mit Netz startet GrowPilot auch offline. Updates kommen von selbst, sobald du wieder online bist."]]));
     body += '<button class="btn" data-act="guidedone">' + (!first ? "Schließen" : IS_IOS && !STANDALONE ? "Verstanden, trotzdem hier einrichten" : "Verstanden, weiter zur Einrichtung") + "</button>";
     return sheetWrap("So richtest du GrowPilot ein", body, !first);
   }
@@ -1426,7 +1427,7 @@ if (typeof module !== "undefined") module.exports = Core;
       card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
       card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
       card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>') +
-      card("Über die App", hint("GrowPilot Web", true) + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
+      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
   }
   function sheetClose() {
     const t = T(), c = ui.close;
@@ -1792,6 +1793,13 @@ if (typeof module !== "undefined") module.exports = Core;
   document.addEventListener("touchmove", scrub, { passive: true });
   document.addEventListener("mousemove", scrub);
   setInterval(() => { if (!document.hidden && !ui.sheet && state.setupDone && !lockedRaw) { const li = C.light(T()); document.body.classList.toggle("night", !!li && !li.on); } }, 60000);
+  // Offline-Modus: Die Seite wird beim Besuch abgelegt und startet danach auch ohne Netz (nur über den https-Link möglich).
+  let offlineReady = false;
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { offlineReady = true; if (ui.sheet === "options") renderSheet(); }).catch(() => {});
+  }
+  window.addEventListener("offline", () => toast("Kein Internet. GrowPilot läuft weiter, deine Daten werden wie gewohnt gespeichert."));
+  if (navigator.onLine === false) setTimeout(() => toast("Kein Internet. Du nutzt die zuletzt geladene Version, alles wird wie gewohnt gespeichert."), 600);
   $("optBtn").addEventListener("click", () => actions.sheet("options"));
   $("toastUndo").addEventListener("click", () => { if (undoState) { state = C.normalize(JSON.parse(undoState)) || state; undoState = null; persist(); render(); } $("toast").classList.remove("on"); });
   render();
