@@ -142,7 +142,7 @@ svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
 <nav class="nav" id="nav"></nav>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
-<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="file" hidden>
 <script>
 /* GrowPilot Web – Rechenkern und Logik ohne Oberfläche.
  * Gleiche Werte und gleiches Datenformat wie die Android-App (Calc.kt, Soil.kt, Store.kt).
@@ -291,11 +291,11 @@ const Core = (function () {
   const newId = (p) => p + Date.now().toString(36) + Math.floor(100 + Math.random() * 900);
   function newTent(id, name, vol, extra) {
     return Object.assign({ id, name, vol, stage: "Veg", week: "3", target: "0,50", actual: "0,30", vegStart: "", flowerStart: "", phVeg: "", phFlower: "", bloomWeeks: "9", changeDays: "0",
-      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto" }, extra || {});
+      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15" }, extra || {});
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "" };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], introSeen: true };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -308,6 +308,7 @@ const Core = (function () {
       if (!isSoil(n) && !weeks(n.stage).includes(String(n.week))) n.week = weeks(n.stage)[0];
       n.week = String(n.week);
       n.strains = (Array.isArray(t.strains) ? t.strains : []).map((x, i) => ({ id: x.id || "s" + i, name: x.name || "", count: Math.max(1, parseInt(x.count, 10) || 1), breeder: x.breeder || "", flowerDays: x.flowerDays || "" }));
+      n.devices = (Array.isArray(t.devices) ? t.devices : []).filter(Boolean).map((d, i) => ({ id: d.id || "d" + i, name: String(d.name || ""), watts: String(d.watts == null ? "" : d.watts), hVeg: String(d.hVeg == null ? "0" : d.hVeg), hFlower: String(d.hFlower == null ? "0" : d.hFlower), light: d.light !== false }));
       n.soilOn = Array.isArray(t.soilOn) ? t.soilOn.filter((p) => SOIL_PRODUCTS.includes(p)) : SOIL_DEFAULT.slice();
       return n;
     });
@@ -319,6 +320,9 @@ const Core = (function () {
     s.checks = o.checks && typeof o.checks === "object" ? o.checks : {};
     s.prices = o.prices && typeof o.prices === "object" ? o.prices : {};
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
+    s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
+    s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
+    s.friends = Array.isArray(o.friends) ? o.friends : [];
     s.water = Object.assign(defaults().water, o.water || {});
     if (!s.tents.some((t) => t.id === s.cur)) s.cur = s.tents[0].id;
     if (!["hydro", "soil", "both"].includes(o.mode)) s.mode = s.tents.every(isSoil) ? "soil" : s.tents.some(isSoil) ? "both" : "hydro";
@@ -389,6 +393,63 @@ const Core = (function () {
     return any ? sum : null;
   }
   const euro = (v) => fmt(v, 2) + " €";
+
+  // ------------------------------------------------------------ Strom (nur Licht), Kennzahlen, Bedarf, Stretch – wie Logic in der App
+  const ADLITES = [["UV30", 30], ["UV55", 54], ["IR15", 16], ["IR30", 30], ["Red30", 30], ["Red55", 54], ["Blue55", 54], ["UR45", 45]];
+  const hours = (v) => Math.min(24, Math.max(0, num(v) || 0));
+  const lightWatts = (t) => (num(t.watts) || 0) + (t.devices || []).filter((d) => d.light !== false).reduce((a, d) => a + (num(d.watts) || 0), 0);
+  function dailyWh(t, stage) {
+    const veg = stage === "Veg";
+    return (num(t.watts) || 0) * hours(veg ? t.hVeg : t.hFlower) + (t.devices || []).reduce((a, d) => a + (num(d.watts) || 0) * hours(veg ? d.hVeg : d.hFlower), 0);
+  }
+  function energyKwh(t, vegStart, flowerStart, end) {
+    const pd = phaseDays(vegStart, flowerStart, end);
+    if (pd[0] == null && pd[1] == null) return null;
+    const wh = (pd[0] || 0) * dailyWh(t, "Veg") + (pd[1] || 0) * dailyWh(t, "Flower");
+    return wh > 0 ? wh / 1000 : null;
+  }
+  const powerCost = (s, kwh) => { const p = num(s.kwhPrice); return kwh != null && p > 0 ? kwh * p : null; };
+  function runKpi(s, r, entries) {
+    const grams = r.yield == null ? null : r.yield, plants = (r.strains || []).reduce((a, y) => a + (y.count || 0), 0), tent = s.tents.find((t) => t.id === r.tent);
+    const watts = r.lightW != null ? r.lightW : tent ? lightWatts(tent) : null, kwh = r.kwh != null ? r.kwh : tent ? energyKwh(tent, r.vegStart, r.flowerStart, dateOf(r.end)) : null;
+    const c = cost(s, entries), power = powerCost(s, kwh), total = c != null || power != null ? (c || 0) + (power || 0) : null;
+    return { grams, perPlant: grams != null && plants > 0 ? grams / plants : null, perWatt: grams != null && watts > 0 ? grams / watts : null, kwh, powerCost: power,
+      perKwh: grams != null && kwh > 0 ? grams / kwh : null, cost: c, totalCost: total, totalPerGram: grams > 0 && total != null ? total / grams : null };
+  }
+  /** Was bis zur Ernte noch gebraucht wird. Erde nach Schema, Hydro geschätzt aus den letzten drei Wochen (ohne die letzte Blütewoche). */
+  function demand(s) {
+    const now = Date.now(), need = {}, guessed = {};
+    s.tents.forEach((t) => {
+      const h = harvest(t);
+      if (!isActive(t) || !h || h.daysLeft <= 0) return;
+      const entries = current(s, t.id);
+      if (isSoil(t)) {
+        const liters = num(t.waterL);
+        if (!(liters > 0)) return;
+        const recent = entries.filter((e) => e.soil && now - e.ts <= 14 * DAY).length, perWeek = recent >= 2 ? Math.min(7, Math.max(1, recent / 2)) : 2.5, strength = num(t.strength) > 0 ? num(t.strength) : 100;
+        for (let day = 0; day < h.daysLeft; day += 7) {
+          const p = phaseOn(t, addDays(today(), day)), stage = p ? p.stage : t.stage, week = p ? Math.floor((p.day - 1) / 7) + 1 : (parseInt(t.week, 10) || 1), share = Math.min(7, h.daysLeft - day) / 7;
+          soilPlan(t.substrate, chartWeek(stage, week, num(t.bloomWeeks) || 9), t.soilOn, liters, strength).forEach((l) => { need[l.name] = (need[l.name] || 0) + l.total * perWeek * share; });
+        }
+      } else {
+        const recent = entries.filter((e) => e.ts >= now - 21 * DAY && !e.soil);
+        if (!recent.length) return;
+        const span = Math.min(3, Math.max(1, (now - recent[0].ts) / (7 * DAY))), weeksLeft = Math.max(0, h.daysLeft / 7 - 1);
+        STOCK_NAMES.forEach((name) => { const weekly = recent.reduce((a, e) => a + (usage(e)[name] || 0), 0) / span; if (weekly > 0 && weeksLeft > 0) { need[name] = (need[name] || 0) + weekly * weeksLeft; guessed[name] = true; } });
+      }
+    });
+    const rest = {};
+    stock(s).forEach((x) => { rest[x.name] = x.rest; });
+    return Object.keys(need).filter((n) => need[n] >= 0.5).map((name) => { const r = rest[name] == null ? null : rest[name]; return { name, need: need[name], rest: r, estimated: !!guessed[name], missing: r == null ? 0 : Math.max(0, need[name] - r) }; });
+  }
+  function stretch(heights, flowerStart) {
+    const f = parseDate(flowerStart);
+    if (!f) return null;
+    const list = heights.filter((x) => x.ts >= addDays(f, -3).getTime()).sort((a, b) => a.ts - b.ts);
+    if (list.length < 2 || !(list[0].cm > 0)) return null;
+    const top = Math.max(...list.map((x) => x.cm));
+    return { start: list[0].cm, now: top, factor: top / list[0].cm };
+  }
   const volumeText = (ml) => (ml >= 1000 ? fmt(ml / 1000, 2) + " L" : fmt(ml, 0) + " mL");
 
   // ------------------------------------------------------------ Erinnerungen und Vorlagen
@@ -477,7 +538,7 @@ const Core = (function () {
       return null;
     }).filter(Boolean).sort((a, b) => (a.stage === b.stage ? a.day - b.day : a.stage === "Veg" ? -1 : 1));
     return { growpilot_run: 1, id: r.id, from: (s.shareName || "").trim(), name: r.name, soil, end: r.end, grams: r.yield == null ? null : r.yield, plants: (r.strains || []).reduce((a, y) => a + (y.count || 0), 0),
-      lightW: r.lightW == null ? null : r.lightW, kwh: r.kwh == null ? null : r.kwh, vegDays: pd[0], flowerDays: pd[1], nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), count: mixes.length, training: tent ? tent.training || "" : "", note: String(tips || "").trim().slice(0, 400), steps,
+      lightW: r.lightW == null ? null : r.lightW, kwh: r.kwh == null ? null : r.kwh, vegDays: pd[0], flowerDays: pd[1], nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), count: mixes.length, training: tent ? tent.training || "" : "", note: String(tips || "").trim().slice(0, 400), steps, stretch: (stretch((s.heights || []).filter((x) => x.run === r.id), r.flowerStart) || {}).factor || null,
       strains: (r.strains || []).map((y) => ({ name: y.name, count: y.count, grams: y.grams == null ? null : y.grams, breeder: y.breeder || "", flowerDays: y.flowerDays || "" })), weeks };
   }
   /** Prüft eine empfangene Datei; null, wenn es kein geteilter Durchgang ist. Texte werden gekürzt. */
@@ -485,7 +546,7 @@ const Core = (function () {
     if (!o || o.growpilot_run !== 1) return null;
     const n = (v) => (typeof v === "number" && isFinite(v) ? v : null), t = (v, len) => String(v == null ? "" : v).slice(0, len);
     return { growpilot_run: 1, id: t(o.id || "x", 40), from: t(o.from, 30), name: t(o.name || "Durchgang", 50), soil: !!o.soil, end: n(o.end) || 0, grams: n(o.grams), plants: Math.min(999, Math.max(0, parseInt(o.plants, 10) || 0)), lightW: n(o.lightW), kwh: n(o.kwh),
-      vegDays: n(o.vegDays), flowerDays: n(o.flowerDays), nutrientMl: n(o.nutrientMl) || 0, count: parseInt(o.count, 10) || 0, training: t(o.training, 10), note: t(o.note, 400),
+      vegDays: n(o.vegDays), flowerDays: n(o.flowerDays), nutrientMl: n(o.nutrientMl) || 0, count: parseInt(o.count, 10) || 0, training: t(o.training, 10), note: t(o.note, 400), stretch: n(o.stretch) >= 0.2 && n(o.stretch) <= 10 ? n(o.stretch) : null,
       steps: (Array.isArray(o.steps) ? o.steps : []).slice(0, 60).map((x) => ({ stage: x.stage === "Flower" ? "Flower" : "Veg", day: Math.min(400, Math.max(1, parseInt(x.day, 10) || 1)), title: t(x.title, 80) })),
       strains: (Array.isArray(o.strains) ? o.strains : []).slice(0, 20).map((y) => ({ name: t(y.name, 40), count: Math.max(1, parseInt(y.count, 10) || 1), grams: n(y.grams), breeder: t(y.breeder, 40), flowerDays: t(y.flowerDays, 3) })),
       weeks: (Array.isArray(o.weeks) ? o.weeks : []).slice(0, 40).map((w) => ({ stage: w.stage === "Flower" ? "Flower" : "Veg", week: Math.min(30, Math.max(0, parseInt(w.week, 10) || 0)), ec: n(w.ec), mlPerL: n(w.mlPerL), ph: n(w.ph) })) };
@@ -504,7 +565,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, powerCost, runKpi, demand, stretch };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -538,14 +599,48 @@ if (typeof module !== "undefined") module.exports = Core;
     "Bio-Heaven": "Booster für die Nährstoffaufnahme", "Alg-A-Mic": "Algenextrakt, nur im Light-Mix-Schema", "Acti-Vera": "Pflanzenstärkung", CalMag: "bei Osmose- oder sehr weichem Wasser", Microbes: "Pulver, einmal pro Woche" };
 
   // ------------------------------------------------------------ Zustand
-  let state = null;
-  try { state = C.normalize(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { state = null; }
-  let fresh = !state;
+  /** Verschlüsselung mit Passwort: AES-256-GCM, Schlüssel per PBKDF2. Gleiches Dateiformat wie die Passwort-Backups der Android-App. */
+  const Vault = (function () {
+    const MAGIC = [65, 68, 66, 80, 49], ok = !!(window.crypto && window.crypto.subtle && window.TextEncoder);
+    const b64 = (u8) => { let t = ""; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+    const un64 = (t) => { const bin = atob(t), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
+    const isSealed = (u8) => u8.length > 33 && MAGIC.every((c, i) => u8[i] === c);
+    async function keyFor(pass, salt) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    }
+    async function create(pass) { const salt = crypto.getRandomValues(new Uint8Array(16)); return { key: await keyFor(pass, salt), salt }; }
+    async function seal(text, key, salt) {
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text))), out = new Uint8Array(33 + ct.length);
+      out.set(MAGIC); out.set(salt, 5); out.set(iv, 21); out.set(ct, 33);
+      return out;
+    }
+    async function open(u8, pass) {
+      try {
+        const salt = u8.slice(5, 21), key = await keyFor(pass, salt);
+        return { text: new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8.slice(21, 33) }, key, u8.slice(33))), key, salt };
+      } catch (e) { return null; }
+    }
+    return { ok, b64, un64, isSealed, create, seal, open };
+  })();
+  const SEALED = "ADBP1:";
+  let state = null, vault = null, lockedRaw = null, saving = Promise.resolve();
+  let stored = null;
+  try { stored = localStorage.getItem(KEY); } catch (e) { stored = null; }
+  if (stored && stored.indexOf(SEALED) === 0) lockedRaw = stored;
+  else try { state = C.normalize(JSON.parse(stored || "null")); } catch (e) { state = null; }
+  let fresh = !state && !lockedRaw;
   if (!state) state = C.defaults();
-  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: {}, clean: false, how: false };
+  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, clean: false, how: false };
   const T = () => C.tentOf(state);
   const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt."); } };
+  const persist = () => {
+    if (lockedRaw) return;   // gesperrt: nichts überschreiben
+    const json = JSON.stringify(state), fail = () => toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt.");
+    if (!vault) { try { localStorage.setItem(KEY, json); } catch (e) { fail(); } return; }
+    const v = vault;
+    saving = saving.then(() => Vault.seal(json, v.key, v.salt)).then((u8) => { if (vault === v && !lockedRaw) localStorage.setItem(KEY, SEALED + Vault.b64(u8)); }).catch(fail);
+  };
   let undoState = null, toastTimer = 0;
   function toast(msg, withUndo) {
     $("toastText").textContent = msg;
@@ -569,6 +664,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const field = (label, bind, value, opt = {}) => '<label class="f' + (opt.unit ? " unit" : "") + '"><span>' + esc(label) + '</span><input data-bind="' + bind + '" value="' + esc(value) + '" type="' + (opt.type || "text") + '" inputmode="' + (opt.mode || "decimal") + '" placeholder="' + esc(opt.ph || "") + '" autocomplete="off">' + (opt.unit ? "<em>" + esc(opt.unit) + "</em>" : "") + "</label>";
   const seg = (act, opts, sel) => '<div class="seg">' + opts.map(([v, l]) => '<button data-act="' + act + '" data-v="' + esc(v) + '" class="' + (String(v) === String(sel) ? "on" : "") + '">' + esc(l) + "</button>").join("") + "</div>";
   const pills = (act, opts, sel) => '<div class="pills">' + opts.map(([v, l]) => '<button class="pill ' + (String(v) === String(sel) ? "on" : "") + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(l) + "</button>").join("") + "</div>";
+  const secret = (label, bind, value) => field(label, bind, value, { type: "password", mode: "text" }).replace('autocomplete="off"', 'autocomplete="off" autocapitalize="off" spellcheck="false"');
   const tile = (v, l) => '<div class="tile"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
   const stat = (v, l) => '<div class="stat"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
   const hint = (t, ink) => '<p class="hint' + (ink ? " ink" : "") + '">' + esc(t) + "</p>";
@@ -638,6 +734,18 @@ if (typeof module !== "undefined") module.exports = Core;
     balance(t) {
       const k = hydroCalc(t), b = C.balance(state, t, k.liters, C.num(draft().ph), k.phTarget);
       return (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color("Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + " mL</b></div>" : "") + hint(b.text, b.est == null);
+    },
+    power(t) {
+      const w = C.lightWatts(t), a = C.dailyWh(t, "Veg"), b = C.dailyWh(t, "Flower"), price = C.num(state.kwhPrice);
+      if (!(w > 0 || b > 0)) return "";
+      return '<div class="tiles">' + tile(C.fmt(w, 0) + " W", "Licht gesamt") + tile(C.fmt(a / 1000, 1) + " kWh", "pro Tag Wachstum") + tile(C.fmt(b / 1000, 1) + " kWh", "pro Tag Blüte") + "</div>" + (price > 0 ? hint("Das sind in der Blüte etwa " + C.euro(b / 1000 * price * 7) + " pro Woche.") : hint("Den Strompreis trägst du in den Einstellungen ein."));
+    },
+    tri(t) {
+      const v = triNow(t), goal = Math.min(60, Math.max(0, parseInt(t.amberGoal, 10) || 15)), h = C.harvest(t), R = 50, U = 2 * Math.PI * R;
+      const verdict = v.amber >= goal + 15 ? ["Eher spät", "Mehr Bernstein als dein Ziel. Bald ernten, sonst wird die Wirkung schwerer."] : v.amber >= goal ? ["Erntefenster erreicht", "Dein Ziel von " + goal + " % Bernstein ist da."] : v.clear <= 20 && v.milky >= 60 ? ["Fast so weit", "Überwiegend milchig. Noch ein paar Tage bis zu deinem Ziel von " + goal + " % Bernstein."] : ["Noch zu früh", "Noch viele klare Harzköpfe. Weiter reifen lassen."];
+      let off = 0;
+      const arcs = [v.clear, v.milky, v.amber].map((n, i) => { const len = U * n / 100, el = n > 0 ? '<circle cx="60" cy="60" r="' + R + '" fill="none" stroke="' + TRI[i] + '" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 2).toFixed(1) + " " + (U - Math.max(0, len - 2)).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '"/>' : ""; off += len; return el; }).join("");
+      return '<div class="hero" style="margin:10px 0"><div class="ring" style="width:124px;height:124px"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="13"/>' + arcs + '</svg><div><b style="font-size:30px">' + v.amber + ' %</b><span>Bernstein</span></div></div><div style="flex:1;min-width:0"><b style="font-size:22px;font-weight:900;color:' + (v.amber >= goal ? "#f2a93b" : "var(--accent)") + '">' + verdict[0] + "</b>" + hint(verdict[1], true) + (h ? hint("Laut Blütezeit: " + C.harvestText(h)) : "") + '</div></div><div class="row" style="flex-wrap:wrap;gap:12px;font-size:13px">' + [["klar", v.clear], ["milchig", v.milky], ["bernstein", v.amber]].map((x, i) => '<span><i class="dot" style="--c:' + TRI[i] + '"></i> ' + x[0] + " " + x[1] + " %</span>").join("") + "</div>";
     },
     soilDose(t) {
       const k = soilCalc(t), d = draft();
@@ -719,7 +827,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (step === 2) html += card("Dosierung", out("soilDose"), k.plan.length > 0) +
       card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Gießen nach BioBizz</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["2–3 Mal pro Woche gießen. Es muss unten nichts herauslaufen.", "Mehrere Dünger dürfen zusammen ins gleiche Gießwasser.", "Wasser zuerst, dann die Flaschen einzeln einrühren, zum Schluss den pH auf 6,2–6,5 bringen.", "Lieber vorsichtig dosieren: An zu wenig Dünger stirbt eine Pflanze nicht, an zu viel schon.", "In der letzten Woche nur klares Wasser, dann ernten."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
     if (step === 3) html += card("pH einstellen", hint("Erst alle Dünger einrühren, dann den pH messen. Ziel für Erde: 6,2–6,5.") + '<div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "6,8" }) + field("pH danach", "draft.phAfter", d.phAfter, { ph: "6,3" }) + '</div><div style="height:10px"></div>' + out("soilPh") + field(aid + " genutzt", "draft.phAid", d.phAid, { unit: "mL", ph: "0" })) + stepNav(3, "Weiter zum Speichern");
-    if (step === 4) html += card("Ins Tagebuch", diary(d, true) + '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">Als gegossen speichern</button></div>');
+    if (step === 4) html += card("Runoff · freiwillig", hint("Wenn unten Wasser aus dem Topf läuft, kannst du es auffangen und messen. Steigt der EC von Mal zu Mal, sammelt sich Dünger in der Erde: dann einmal nur mit Wasser gießen.") + '<div class="row">' + field("Runoff-EC", "draft.roEc", d.roEc || "", { ph: "1,4" }) + field("Runoff-pH", "draft.roPh", d.roPh || "", { ph: "6,3" }) + "</div>") + card("Ins Tagebuch", diary(d, true) + '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">Als gegossen speichern</button></div>');
     return html;
   }
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -735,6 +843,9 @@ if (typeof module !== "undefined") module.exports = Core;
       k.plan.forEach((l) => { used[l.name] = r1(l.total); });
       if (aid > 0) used[f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down"] = aid;
       e = { id: C.newId("e"), ts, tent: t.id, stage: k.sw.stage, week: String(k.sw.week), vol: k.liters, target: 0, actual: 0, ph, phAfter: C.num(d.phAfter), bal: 0, temp: null, ml: [0, 0, 0, 0, 0, 0], sum: r1(k.sum), n: 1, change: false, note: d.note.trim().slice(0, 140), soil: used };
+      const roEc = C.num(d.roEc), roPh = C.num(d.roPh);
+      if (roEc != null && roEc >= 0 && roEc <= 10) e.roEc = roEc;
+      if (roPh != null && roPh >= 3 && roPh <= 10) e.roPh = roPh;
     } else {
       const k = hydroCalc(t);
       if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
@@ -805,13 +916,34 @@ if (typeof module !== "undefined") module.exports = Core;
     if (r.yield != null) bits.push("Ertrag " + C.fmt(r.yield, 0) + " g");
     return bits.join(" · ");
   }
+  function heightCard(t) {
+    const list = (state.heights || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => a.ts - b.ts), last = list[list.length - 1], st = C.stretch(list, t.flowerStart);
+    return card("Höhe und Stretch", hint("Einmal pro Woche messen reicht: vom Topfrand bis zur höchsten Spitze. Der Abstand zur Lampe ist freiwillig.") +
+      (last ? '<div class="tiles">' + tile(C.fmt(last.cm, 0) + " cm", "aktuelle Höhe") + (st ? tile("× " + C.fmt(st.factor, 1), "Stretch seit Blütestart") : "") + (last.lampCm != null ? tile(C.fmt(last.lampCm, 0) + " cm", "bis zur Lampe") : "") + "</div>" : "") +
+      (list.length >= 2 ? lineChart("height", list.map((x) => ({ x: x.ts, y: x.cm, tip: C.short(x.ts) + ": " + C.fmt(x.cm, 0) + " cm hoch" + (x.lampCm != null ? ", " + C.fmt(x.lampCm, 0) + " cm bis zur Lampe" : "") })), "#9be15d", 0) : "") +
+      '<div class="row">' + field("Höhe", "ui.hcm", ui.hcm || "", { unit: "cm" }) + field("Abstand Lampe", "ui.hlamp", ui.hlamp || "", { unit: "cm" }) + '</div><button class="btn" data-act="addheight" style="margin-top:10px">Messung speichern</button>' +
+      (last ? '<button class="link" data-act="delheight">Letzte Messung löschen (' + C.short(last.ts) + ", " + C.fmt(last.cm, 0) + " cm)</button>" : ""));
+  }
+  const METRICS = [["grams", "Ertrag", "g", 0], ["perPlant", "je Pflanze", "g", 0], ["perWatt", "je Watt", "g/W", 2], ["perKwh", "je kWh", "g/kWh", 2], ["totalPerGram", "Kosten je g", "€", 2]];
+  function compareCard() {
+    const rows = state.runs.map((r) => ({ name: r.name, own: true, end: r.end, k: C.runKpi(state, r, state.entries.filter((e) => e.run === r.id)) }))
+      .concat(state.shared.map((r) => ({ name: r.name + (r.from ? " · " + r.from : ""), own: false, end: r.end, k: { grams: r.grams, perPlant: r.grams != null && r.plants > 0 ? r.grams / r.plants : null, perWatt: r.grams != null && r.lightW > 0 ? r.grams / r.lightW : null, perKwh: r.grams != null && r.kwh > 0 ? r.grams / r.kwh : null, totalPerGram: null } })));
+    if (rows.length < 2) return "";
+    const m = METRICS.find((x) => x[0] === ui.cmp) || METRICS[0], vals = rows.filter((r) => r.k[m[0]] != null).sort((a, b) => a.end - b.end), top = Math.max(...vals.map((r) => r.k[m[0]]), 0);
+    return card("Durchgänge vergleichen", hint("Deine abgeschlossenen Durchgänge und die geteilten von anderen, nebeneinander.") + pills("cmp", METRICS.map((x) => [x[0], x[1]]), m[0]) +
+      (vals.length ? vals.map((r) => '<div style="margin-top:12px"><div class="row" style="align-items:baseline"><b style="flex:1;font-size:15px">' + esc(r.name) + (r.own ? "" : ' <span class="hint">geteilt</span>') + '</b><b style="font-size:17px">' + C.fmt(r.k[m[0]], m[3]) + " " + m[2] + "</b></div>" + bar(top > 0 ? r.k[m[0]] / top : 0, r.own ? "" : "#338ced") + "</div>").join("") : hint("Für diese Kennzahl fehlen noch Angaben, zum Beispiel Ertrag, Lampenleistung oder Preise.")) +
+      (m[0] === "totalPerGram" ? hint("Dünger plus Lichtstrom, soweit Preise eingetragen sind. Bei geteilten Durchgängen gehen Kosten nicht mit.") : ""));
+  }
   function renderLog(t) {
     const entries = C.current(state, t.id), soil = C.isSoil(t), mixes = entries.filter((e) => e.sum > 0), waterings = entries.filter((e) => e.soil), h = C.harvest(t), cost = C.cost(state, entries);
     let html = "";
     if (soil) { const lw = waterings[waterings.length - 1]; html += '<div class="row">' + stat(lw ? C.ago(lw.ts) : "–", "Zuletzt gegossen") + stat(waterings.length, "Gießgänge") + '</div><div class="row">' + stat(C.fmt(waterings.reduce((a, e) => a + e.vol, 0), 0) + " L", "Wasser gesamt") + stat(C.volumeText(waterings.reduce((a, e) => a + e.sum, 0)), "Dünger gesamt") + "</div>"; }
     else { const lm = mixes[mixes.length - 1], lc = entries.filter((e) => e.change).pop(); html += '<div class="row">' + stat(lm ? C.ago(lm.ts) : "–", "Zuletzt angemischt") + stat(lc ? C.ago(lc.ts) : "–", "Letzter Wasserwechsel") + '</div><div class="row">' + stat(mixes.length, "Addbacks") + stat(C.volumeText(mixes.reduce((a, e) => a + e.sum, 0)), "Nährstoff gesamt") + "</div>"; }
     if (h || cost != null) html += '<div class="row">' + (h ? stat(C.short(h.date), C.harvestText(h)) : "") + (cost != null ? stat(C.euro(cost), "Düngerkosten bisher") : "") + "</div>";
+    const kwhNow = C.energyKwh(t, t.vegStart, t.flowerStart, C.today()), powerNow = C.powerCost(state, kwhNow);
+    if (kwhNow != null) html += '<div class="row">' + stat(C.fmt(kwhNow, 0) + " kWh", "Lichtstrom bisher") + (powerNow != null ? stat(C.euro(powerNow), "Stromkosten bisher") : "") + "</div>";
     html += weekCard(t, entries);
+    if (C.isActive(t)) html += heightCard(t);
     if (!entries.length) html += card(null, hint("Noch nichts gespeichert. Unter „Heute“ den Rundgang bis zum Speichern durchgehen, dann erscheinen hier deine Diagramme."));
     else if (soil) {
       html += card("Gießmenge", hint("Liter je Gießgang") + lineChart("liters", waterings.map((e) => ({ x: e.ts, y: e.vol, tip: C.short(e.ts) + ": " + C.fmt(e.vol, 1) + " L, " + (e.sum > 0 ? C.fmt(e.sum, 1) + " mL Dünger" : "nur Wasser") })), "#338ced", 1));
@@ -823,6 +955,8 @@ if (typeof module !== "undefined") module.exports = Core;
       html += card("EC im Tank", hint("Zacken nach oben = Addback. Dazwischen siehst du, wie der EC wandert.") + lineChart("ec", pts, "#338ced", 2));
       if (mixes.length) html += card("Nährstoff je Addback", hint("mL gesamt, nach Flasche") + barChart("mix", mixes.slice(-20).map((e) => ({ x: e.ts, title: C.short(e.ts), values: e.ml })), C.PRODUCTS));
     }
+    const ro = entries.filter((e) => e.roEc != null);
+    if (ro.length) { const l3 = ro.slice(-3).map((e) => e.roEc); html += card("Runoff-EC", hint("EC des Wassers, das unten herausläuft. Ein stetiger Anstieg heißt: Dünger sammelt sich in der Erde.") + lineChart("runoff", ro.map((e) => ({ x: e.ts, y: e.roEc, tip: C.short(e.ts) + ": EC " + C.fmt(e.roEc, 2) + (e.roPh != null ? ", pH " + C.fmt(e.roPh, 1) : "") })), "#e76624", 2) + (l3.length === 3 && l3[0] < l3[1] && l3[1] < l3[2] && l3[2] - l3[0] >= 0.3 ? info("Runoff steigt", "Dreimal in Folge höher. Beim nächsten Mal nur mit Wasser gießen und wieder messen.", true) : "")); }
     const phE = entries.filter((e) => e.ph != null || e.phAfter != null);
     if (phE.length) { const pts = []; phE.forEach((e) => { if (e.ph != null) pts.push({ x: e.ts, y: e.ph, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.ph, 1) }); if (e.phAfter != null) pts.push({ x: e.ts, y: e.phAfter, tip: C.short(e.ts) + ": danach " + C.fmt(e.phAfter, 1) }); }); html += card(soil ? "pH des Gießwassers" : "pH im Tank", hint("Vor und nach dem Einstellen") + lineChart("ph", pts, "#9887ef", 1)); }
     html += card("Einträge", (entries.length ? "" : hint("Keine Einträge in diesem Zelt.")) + entries.slice().reverse().slice(0, 60).map((e) => '<div class="item"><div><b>' + C.short(e.ts) + " · " + C.stageName(e.stage) + " " + (e.week === "Initial" ? "Start" : "W" + e.week) + " · " + (e.soil ? C.fmt(e.vol, 1) + " L gegossen" : C.fmt(e.vol, 0) + " L") + "</b>" + hint(entryLine(e)) + (e.note ? hint(e.note, true) : "") + '</div><button class="x" data-act="delentry" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button></div>').join("") + '<div class="row" style="margin-top:12px"><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>');
@@ -830,11 +964,12 @@ if (typeof module !== "undefined") module.exports = Core;
     html += card("Durchgänge", '<div class="item"><div><b>Laufender Durchgang</b>' + hint(runLine(C.runStats(entries), { vegStart: t.vegStart, flowerStart: t.flowerStart }, C.today())) + "</div></div>" +
       runs.map((r) => '<div class="item"><div><b>' + esc(r.name) + " · bis " + C.short(r.end) + "</b>" + hint(runLine(C.runStats(state.entries.filter((e) => e.run === r.id)), r, C.dateOf(r.end))) + ((r.strains || []).length ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") + '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '<button class="ghost" data-act="sharerun" data-v="' + esc(r.id) + '">Teilen</button></div></div><button class="x" data-act="delrun" data-v="' + esc(r.id) + '" aria-label="Durchgang löschen">✕</button></div>').join("") +
       '<div class="row" style="margin-top:12px"><button class="ghost" data-act="sheet" data-v="close">Durchgang abschließen</button></div>' + hint("Mit Ertrag je Sorte. Die Einträge wandern ins Archiv, das Zelt startet leer."));
+    html += compareCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
     html += card("Geteilte Durchgänge", hint("Lass dir von anderen einen Durchgang schicken (bei ihnen: Verlauf → Durchgänge → „Teilen“) und lade die Datei hier. Dann siehst du ihre Kennzahlen und Wochenwerte.") + '<button class="ghost" data-act="importrun">Durchgang laden</button>' +
       state.shared.slice().sort((a, b) => b.end - a.end).map((r) => {
         const same = r.strains.filter((y) => mine.includes(y.name.trim().toLowerCase())), open = ui.sharedOpen === r.id, tr = (C.TRAININGS.find((x) => x[0] === r.training && x[0] !== "none") || [])[1];
-        const bits = [r.soil ? "Erde" : "Hydro", r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(", "), r.flowerDays != null ? r.flowerDays + " Tage Blüte" : "", r.grams != null ? C.fmt(r.grams, 0) + " g" : "", r.grams != null && r.plants > 0 ? C.fmt(r.grams / r.plants, 0) + " g je Pflanze" : "", r.grams != null && r.lightW > 0 ? C.fmt(r.grams / r.lightW, 2) + " g je Watt" : "", tr || ""].filter(Boolean);
+        const bits = [r.soil ? "Erde" : "Hydro", r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(", "), r.flowerDays != null ? r.flowerDays + " Tage Blüte" : "", r.grams != null ? C.fmt(r.grams, 0) + " g" : "", r.grams != null && r.plants > 0 ? C.fmt(r.grams / r.plants, 0) + " g je Pflanze" : "", r.grams != null && r.lightW > 0 ? C.fmt(r.grams / r.lightW, 2) + " g je Watt" : "", tr || "", r.stretch != null ? "Stretch × " + C.fmt(r.stretch, 1) : ""].filter(Boolean);
         return '<div class="item" style="' + (same.length ? "border-color:var(--accent)" : "") + '"><div><b>' + esc(r.name + (r.from ? " · von " + r.from : "")) + "</b>" + hint(bits.join(" · ")) +
           (same.length ? '<p class="hint" style="color:var(--accent)">' + esc("Gleiche Sorte wie in " + t.name + ": " + same.map((y) => y.name + (y.grams != null ? " mit " + C.fmt(y.grams / Math.max(1, y.count), 0) + " g je Pflanze" : "")).join(", ") + ".") + "</p>" : "") +
           (r.note ? info(r.from ? "Tipp von " + r.from : "Tipp", r.note) : "") +
@@ -872,9 +1007,23 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Pflege
+  const TRI = ["#8fd3f4", "#f1f3ee", "#f2a93b"];
+  function triNow(t) {
+    if (!ui.tri[t.id]) { const last = (state.trichomes || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => a.ts - b.ts).pop(); ui.tri[t.id] = { milky: last ? last.milky : 30, amber: last ? last.amber : 0 }; }
+    const v = ui.tri[t.id];
+    return { milky: v.milky, amber: v.amber, clear: Math.max(0, 100 - v.milky - v.amber) };
+  }
+  function trichomeCard(t) {
+    const list = (state.trichomes || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => a.ts - b.ts), v = triNow(t);
+    return card("Erntefenster · Trichome", hint("Mit einer Lupe (ab 30-fach) auf die Blüten schauen, nicht auf die Blätter. Schätze, wie viele Harzköpfe klar, milchig und bernsteinfarben sind.") + out("tri") +
+      '<label class="hint">Milchig</label><input type="range" min="0" max="100" step="5" value="' + v.milky + '" data-tri="milky" aria-label="Milchig"><label class="hint">Bernstein</label><input type="range" min="0" max="100" step="5" value="' + v.amber + '" data-tri="amber" aria-label="Bernstein">' +
+      "<h3>Mein Ziel</h3>" + pills("ambergoal", [["5", "5 % · eher wach"], ["15", "15 % · ausgewogen"], ["30", "30 % · eher schwer"]], t.amberGoal || "15") + '<button class="btn" data-act="addtri" style="margin-top:12px">Check speichern</button>' +
+      (list.length ? "<h3>Verlauf</h3>" + list.slice(-6).reverse().map((x) => '<div class="row" style="align-items:center;padding:4px 0"><span class="hint" style="width:54px;flex:none;margin:0">' + C.short(x.ts) + '</span><div style="flex:1;display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden">' + [x.clear, x.milky, x.amber].map((n, i) => (n > 0 ? '<i style="flex:' + n + ";background:" + TRI[i] + '"></i>' : "")).join("") + '</div><b style="width:48px;flex:none;text-align:right;font-size:13px">' + x.amber + " %</b></div>").join("") + '<button class="link" data-act="deltri">Letzten Check löschen</button>' : ""));
+  }
   function renderCare(t) {
     const soil = C.isSoil(t), mine = state.checks[t.id] || {}, d0 = C.today(), cl = C.climate(t.stage, t.week), liters = C.num(t.vol);
     let html = card("Tägliche Kontrolle · " + t.name, checkList(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>");
+    if (C.isActive(t) && t.stage === "Flower") html += trichomeCard(t);
     html += card("Problem-Helfer", hint("Was siehst du an der Pflanze?") + PROBLEMS.filter((p) => !p[1] || p[1] === (soil ? "soil" : "hydro")).map((p, i) => '<button class="dose" data-act="problem" data-v="' + i + '" style="' + (ui.problem === i ? "border-color:var(--accent)" : "") + '"><div class="r"><b>' + esc(p[0]) + '</b><b style="color:var(--accent)">' + (ui.problem === i ? "–" : "+") + "</b></div>" + (ui.problem === i ? '<p class="hint" style="color:var(--accent);font-weight:700">Übliche Ursachen</p>' + p[2].map((c) => hint("• " + c, true)).join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Als Nächstes prüfen</p>' + hint(p[3], true) : "") + "</button>").join("") + hint("Das sind die häufigsten Ursachen, keine sichere Diagnose. Immer nur eine Sache ändern und ein paar Tage beobachten."));
     html += card("Klima und VPD", hint("Athena-Soll für " + C.stageName(t.stage) + ", " + C.weekLabel(t.week)) + '<div class="tiles">' + tile(cl.temp, "Raum") + tile(cl.rh, "Luftfeuchte") + '</div><div class="tiles">' + tile(C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1), "VPD kPa") + tile(cl.ppfd, "Licht PPFD") + tile(cl.co2, "CO₂ ppm") + "</div><h3>VPD ausrechnen</h3>" +
       '<input type="range" min="15" max="35" step="0.5" value="' + ui.air.t + '" data-air="t" aria-label="Raumtemperatur"><input type="range" min="20" max="95" step="1" value="' + ui.air.h + '" data-air="h" aria-label="Luftfeuchte">' + out("vpd") + hint("Gerechnet wird der VPD der Raumluft. Am Blatt ist der Wert meist etwas kleiner."));
@@ -887,8 +1036,10 @@ if (typeof module !== "undefined") module.exports = Core;
 
   // ------------------------------------------------------------ Vorrat
   function renderStock() {
-    const list = C.stock(state);
-    return card("Flaschen-Vorrat", hint("Die Zählung startet je Flasche, sobald du eine neue anbrichst. Ab dann wird alles abgezogen, was du speicherst.") + list.map((x) => {
+    const list = C.stock(state), need = C.demand(state), amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), missing = need.filter((x) => x.missing > 0);
+    return (need.length ? card("Bedarf bis zur Ernte", hint(need.some((x) => x.estimated) ? "So viel brauchen deine aktiven Zelte noch bis zum Erntetermin. Hydro ist geschätzt aus deinem Verbrauch der letzten Wochen, Erde gerechnet nach dem BioBizz-Schema." : "So viel brauchen deine aktiven Zelte noch bis zum Erntetermin, gerechnet nach dem BioBizz-Schema und deiner Gießmenge.") +
+      need.map((x) => '<div style="margin-top:14px"><div class="row" style="align-items:center"><i class="dot" style="--c:' + color(x.name) + '"></i><b style="flex:1;font-size:16px">' + x.name + "</b><b>" + (x.estimated ? "ca. " : "") + amount(x.name, x.need) + "</b></div>" + (x.rest == null ? hint("Vorrat nicht gezählt. Unten „Neue Flasche“ antippen, dann sieht die App, ob es reicht.") : '<div style="margin:6px 0 4px">' + bar(x.rest / x.need, x.missing > 0 ? "#f2a93b" : color(x.name)) + "</div>" + (x.missing > 0 ? '<p class="hint" style="color:#f2a93b;font-weight:700">Es fehlen ' + amount(x.name, x.missing) + " · im Vorrat " + amount(x.name, x.rest) + "</p>" : hint("Reicht. Im Vorrat sind " + amount(x.name, x.rest) + "."))) + "</div>").join("") +
+      (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:14px">Einkaufsliste teilen</button>' : "")) : "") + card("Flaschen-Vorrat", hint("Die Zählung startet je Flasche, sobald du eine neue anbrichst. Ab dann wird alles abgezogen, was du speicherst.") + list.map((x) => {
       const unit = C.soilUnit(x.name), b = x.bottle, soilP = C.isSoilProduct(x.name), q = encodeURIComponent((soilP ? "BioBizz " : "Athena Blended ") + x.name);
       let h = '<div style="margin-top:16px"><div class="row" style="align-items:center"><i class="dot" style="--c:' + color(x.name) + '"></i><b style="flex:1;font-size:16px">' + x.name + '</b><button class="ghost" data-act="newbottle" data-v="' + esc(x.name) + '">' + (ui.newBottle === x.name ? "Abbrechen" : "Neue Flasche") + "</button></div>";
       if (b && x.rest != null) h += '<div style="margin:8px 0 6px">' + bar(x.rest / b.ml, color(x.name)) + '</div><b style="font-size:20px">' + C.fmt(x.rest, 0) + " " + unit + '</b> <span class="hint">übrig von ' + (unit === "g" ? C.fmt(b.ml, 0) + " g" : C.fmt(Math.floor(b.ml / 10) / 100, 2) + " L") + "</span>" + hint("Angebrochen " + C.ago(b.ts) + (b.price != null ? " · " + C.euro(b.price) : "") + (x.weeksLeft != null ? " · reicht noch etwa " + (x.weeksLeft >= 1 ? C.fmt(x.weeksLeft, 0) + " Wochen" : "unter 1 Woche") : "") + (x.weekly > 0 ? " · Verbrauch etwa " + C.fmt(x.weekly, 0) + " " + unit + " pro Woche" : "")) + (x.weeksLeft != null && x.weeksLeft < 2 ? info(null, x.name + " wird knapp. Jetzt nachbestellen?", true) : "");
@@ -912,8 +1063,12 @@ if (typeof module !== "undefined") module.exports = Core;
   function sheetTent() {
     const t = T(), soil = C.isSoil(t), p = C.phaseNow(t);
     const longest = Math.max(0, ...t.strains.map((x) => parseInt(x.flowerDays, 10) || 0).filter((n) => n >= 30 && n <= 150)), lw = Math.floor((longest + 6) / 7);
-    return sheetWrap(t.name, card("Zelt", '<div class="row">' + field("Name", "tent.name", t.name, { mode: "text" }) + (soil ? "" : field("Volumen", "tent.vol", t.vol, { unit: "L" })) + "</div>" + (state.mode === "both" ? '<div style="height:10px"></div>' + seg("medium", [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], t.medium) : "") + field("Lampe (für Gramm pro Watt)", "tent.watts", t.watts, { unit: "W" }) + "<h3>Status</h3>" + seg("active", [["auto", "Automatisch"], ["on", "Aktiv"], ["off", "Pausiert"]], t.active) +
+    return sheetWrap(t.name, card("Zelt", '<div class="row">' + field("Name", "tent.name", t.name, { mode: "text" }) + (soil ? "" : field("Volumen", "tent.vol", t.vol, { unit: "L" })) + "</div>" + (state.mode === "both" ? '<div style="height:10px"></div>' + seg("medium", [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], t.medium) : "") + "<h3>Status</h3>" + seg("active", [["auto", "Automatisch"], ["on", "Aktiv"], ["off", "Pausiert"]], t.active) +
         hint(t.active === "on" ? "Immer aktiv, auch ohne eingetragene Sorte." : t.active === "off" ? "Pausiert: kein Rundgang und keine Erinnerungen für dieses Zelt." : t.strains.length ? "Automatisch: aktiv, weil eine Sorte eingetragen ist." : "Automatisch: Ohne eingetragene Sorte gilt das Zelt als leer, also kein Rundgang und keine Erinnerungen.")) +
+      card("Licht und Strom", field("Hauptlampe", "tent.watts", t.watts, { unit: "W" }) + '<div class="row">' + field("Stunden im Wachstum", "tent.hVeg", t.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "tent.hFlower", t.hFlower, { unit: "h" }) + "</div><h3>Zusatzlicht</h3>" + hint("Mars Hydro ADlite antippen oder ein eigenes Gerät anlegen. Lüfter und Pumpen zählen bewusst nicht mit.") +
+        '<div class="row" style="flex-wrap:wrap">' + C.ADLITES.map(([n, w]) => '<button class="ghost" data-act="adddev" data-v="' + n + '">' + n + " · " + w + " W</button>").join("") + '<button class="ghost" data-act="adddev" data-v="">+ Andere</button></div>' +
+        (t.devices || []).map((d, i) => '<div class="item" style="display:block"><div class="row">' + field("Gerät", "dev." + i + ".name", d.name, { mode: "text" }) + field("Leistung", "dev." + i + ".watts", d.watts, { unit: "W" }).replace('class="f unit"', 'class="f unit" style="flex:.6"') + '<button class="x" data-act="deldev" data-v="' + i + '" aria-label="Gerät entfernen">✕</button></div><div class="row">' + field("Stunden im Wachstum", "dev." + i + ".hVeg", d.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "dev." + i + ".hFlower", d.hFlower, { unit: "h" }) + "</div></div>").join("") +
+        hint("IR heißt bei Mars Hydro das Far Red (730–745 nm). Nutzt du nur eine Leiste aus dem Set, die Wattzahl halbieren.") + out("power")) +
       (soil ? card("Erde und Dünger", seg("substrate", [["light", "Light-Mix"], ["all", "All-Mix"]], t.substrate) + hint(t.substrate === "all" ? "All-Mix ist kräftig vorgedüngt, das Schema gibt deshalb weniger Bio-Grow." : "Light-Mix ist nur leicht vorgedüngt. Das gleiche Schema gilt für Coco-Mix.") + "<h3>Deine BioBizz-Flaschen</h3>" + C.SOIL_PRODUCTS.map((n) => '<button class="check ' + (t.soilOn.includes(n) ? "on" : "") + '" data-act="soilon" data-v="' + n + '"><i>' + (t.soilOn.includes(n) ? "✓" : "") + "</i><div><b>" + n + "</b><span>" + ABOUT[n] + "</span></div></button>").join("") + field("Ans Gießen erinnern nach", "tent.waterDays", t.waterDays, { unit: "Tagen" })) : "") +
       card("Phasen", field("Wachstum seit", "tent.vegStart", t.vegStart, { type: "date", mode: "none" }) + field("Blüte seit", "tent.flowerStart", t.flowerStart, { type: "date", mode: "none" }) + field("Blütedauer", "tent.bloomWeeks", t.bloomWeeks, { unit: "Wochen" }) + hint(p ? "Heute: " + C.stageName(p.stage) + " Tag " + p.day + ". Tage und Woche zählen von selbst weiter." : "Mit Startdatum zählt die App Wachstums- und Blütetage von selbst.") + "<h3>Training</h3>" + pills("training", C.TRAININGS, t.training) + hint("Danach richtet sich die Vorlage im Kalender.")) +
       card("Sorten", (t.strains.length ? "" : hint("Noch keine Sorte eingetragen.")) + t.strains.map((x, i) => '<div class="row">' + field("Sorte", "strain." + i + ".name", x.name, { mode: "text" }) + field("Pflanzen", "strain." + i + ".count", x.count, { mode: "numeric" }).replace('class="f"', 'class="f" style="flex:.5"') + '<button class="x" data-act="delstrain" data-v="' + i + '">✕</button></div><div class="row">' + field("Züchter", "strain." + i + ".breeder", x.breeder, { mode: "text", ph: "freiwillig" }) + field("Blütezeit", "strain." + i + ".flowerDays", x.flowerDays, { unit: "Tage", mode: "numeric" }).replace('class="f unit"', 'class="f unit" style="flex:.7"') + '</div><div style="height:12px"></div>').join("") + '<button class="ghost" data-act="addstrain">+ Sorte</button>' +
@@ -925,7 +1080,11 @@ if (typeof module !== "undefined") module.exports = Core;
     const hosted = location.protocol === "https:";
     return sheetWrap("Einstellungen", card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
       card("Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("ro", [["1", "Ja"], ["0", "Nein"]], state.water.ro ? "1" : "0") + '<div class="row">' + field("EC Leitungswasser", "water.tapEc", state.water.tapEc, { unit: "mS" }) + field("EC nach Osmose", "water.roEc", state.water.roEc, { unit: "mS" }) + "</div>" + hint("Werte über 10 gelten als µS/cm und werden umgerechnet.")) +
-      card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt, solange sie dort ohne Passwort gesichert wurden.")) +
+      card("Schutz", !Vault.ok ? hint("Verschlüsselung gibt es nur, wenn die Seite über ihren https-Link geöffnet ist.") : vault ?
+        info("Verschlüsselt", "Deine Daten liegen verschlüsselt in diesem Browser. Beim Öffnen fragt GrowPilot nach dem Passwort.") + '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="locknow">Jetzt sperren</button><button class="ghost red" data-act="droppass">Passwort entfernen</button></div>' + hint("Auch deine Backups sind jetzt mit diesem Passwort verschlüsselt. Die Android-App kann sie mit demselben Passwort laden.") :
+        hint("Mit einem Passwort speichert GrowPilot alles verschlüsselt und fragt beim Öffnen danach. Auch Backups sind dann geschützt.") + secret("Neues Passwort", "ui.pw1", ui.pw1 || "") + secret("Passwort wiederholen", "ui.pw2", ui.pw2 || "") + '<button class="btn" data-act="setpass" style="margin-top:10px">Passwort setzen</button>' + info("Wichtig", "Es gibt keine Wiederherstellung. Vergisst du das Passwort, sind die Daten in diesem Browser verloren. Am besten vorher ein Backup sichern.", true)) +
+      card("Strom", field("Strompreis", "s.kwhPrice", state.kwhPrice || "", { unit: "€/kWh", ph: "0,35" }) + hint("Damit rechnet die App Stromkosten und Kosten je Gramm. Lampe und Zusatzlicht trägst du unter „Zelt“ ein.")) +
+      card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt. Bei geschützten Backups fragt die App nach dem Passwort.")) +
       card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
       card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
       card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.")) +
@@ -935,8 +1094,16 @@ if (typeof module !== "undefined") module.exports = Core;
     const t = T(), c = ui.close;
     return sheetWrap("Durchgang abschließen", card(t.name, field("Name des Durchgangs", "close.name", c.name, { mode: "text", ph: "z. B. Winter 2026" })) + card("Ertrag", (t.strains.length ? t.strains.map((x, i) => field((x.count > 1 ? x.count + "× " : "") + (x.name || "Sorte " + (i + 1)), "close.grams." + i, c.grams[i] || "", { unit: "g" })).join("") : field("Ertrag gesamt", "close.total", c.total, { unit: "g" }))) + card("Notiz", field("Notiz", "close.note", c.note, { mode: "text" })) + '<button class="btn" data-act="closerun">Abschließen und archivieren</button>', true);
   }
+  function sheetLock() {
+    return sheetWrap("GrowPilot ist gesperrt", card(null, hint("Deine Daten sind mit einem Passwort verschlüsselt.", true) + secret("Passwort", "ui.pw", ui.pw || "") + '<button class="btn" data-act="unlock" style="margin-top:12px">Entsperren</button>', true) +
+      '<button class="link" data-act="wipe">Passwort vergessen? Alle Daten in diesem Browser löschen</button>', false);
+  }
+  function sheetFilePass() {
+    return sheetWrap("Geschütztes Backup", card(null, hint("Dieses Backup ist mit einem Passwort verschlüsselt.", true) + secret("Passwort des Backups", "ui.pw", ui.pw || "") + '<button class="btn" data-act="openbackup" style="margin-top:12px">Backup laden</button>'), true);
+  }
   function renderSheet() {
-    const el = $("sheet"), which = !state.setupDone ? "setup" : ui.sheet;
+    const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone ? "setup" : ui.sheet;
+    if (which === "lock" || which === "filepass") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
     el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : "";
   }
@@ -959,15 +1126,26 @@ if (typeof module !== "undefined") module.exports = Core;
     else if (p[0] === "ui") ui[p[1]] = value;
     else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
     else if (p[0] === "strain") t.strains[+p[1]][p[2]] = p[2] === "count" ? Math.max(1, parseInt(value, 10) || 1) : value;
+    else if (p[0] === "dev") t.devices[+p[1]][p[2]] = value;
     else if (p[0] === "close") { if (p[1] === "grams") ui.close.grams[+p[2]] = value; else ui.close[p[1]] = value; }
-    return ["tent", "water", "s", "strain"].includes(p[0]);
+    return ["tent", "water", "s", "strain", "dev"].includes(p[0]);
   }
   document.addEventListener("input", (ev) => {
     const el = ev.target;
     if (el.dataset.air) { ui.air[el.dataset.air] = parseFloat(el.value); refreshOuts(); return; }
+    if (el.dataset.tri) {
+      const v = ui.tri[T().id] || (ui.tri[T().id] = { milky: 30, amber: 0 }), k = el.dataset.tri, o = k === "milky" ? "amber" : "milky";
+      v[k] = parseInt(el.value, 10) || 0;
+      if (v[k] + v[o] > 100) { v[o] = 100 - v[k]; const other = document.querySelector('[data-tri="' + o + '"]'); if (other) other.value = v[o]; }
+      refreshOuts(); return;
+    }
     if (!el.dataset.bind) return;
     if (setPath(el.dataset.bind, el.value)) persist();
     refreshOuts();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || !ev.target.dataset || ev.target.dataset.bind !== "ui.pw") return;
+    if (lockedRaw) actions.unlock(); else if (ui.sheet === "filepass") actions.openbackup();
   });
   document.addEventListener("change", (ev) => {
     const el = ev.target;
@@ -990,18 +1168,29 @@ if (typeof module !== "undefined") module.exports = Core;
       return r.readAsText(f);
     }
     r.onload = () => {
-      let s = null;
-      try { s = C.normalize(JSON.parse(String(r.result))); } catch (e) { s = null; }
+      const u8 = new Uint8Array(r.result);
       input.value = "";
-      if (!s) return toast("Das ist keine gültige Backup-Datei. Backups aus der Android-App müssen ohne Passwort gesichert sein.");
-      undoState = JSON.stringify(state); state = s; fresh = false; ui.sheet = null; persist(); render(); toast("Backup geladen", true);
+      if (Vault.isSealed(u8)) {
+        if (!Vault.ok) return toast("Dieses Backup ist verschlüsselt. Öffne die Seite über ihren https-Link, dann lässt es sich laden.");
+        ui.pending = u8; ui.pw = ""; ui.sheet = "filepass"; return render();
+      }
+      let text = "";
+      try { text = new TextDecoder().decode(u8); } catch (e) { text = ""; }
+      applyBackup(text);
     };
-    r.readAsText(f);
+    r.readAsArrayBuffer(f);
+  }
+  function applyBackup(text) {
+    let s = null;
+    try { s = C.normalize(JSON.parse(text)); } catch (e) { s = null; }
+    if (!s) return toast("Das ist keine gültige Backup-Datei.");
+    undoState = JSON.stringify(state); state = s; fresh = false; ui.sheet = null; ui.pending = null; persist(); render(); toast("Backup geladen", true);
   }
   function download(name, type, text) {
     const blob = new Blob([text], { type }), file = typeof File === "function" ? new File([blob], name, { type }) : null;
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const viaLink = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch((e) => { if (!e || e.name !== "AbortError") viaLink(); }); return; }
+    viaLink();
   }
   const actions = {
     tab(v) { ui.tab = v; render(); window.scrollTo(0, 0); },
@@ -1025,7 +1214,60 @@ if (typeof module !== "undefined") module.exports = Core;
     delentry(v) { change((s) => { s.entries = s.entries.filter((e) => e.id !== v); }, "Eintrag gelöscht"); },
     delrun(v) { change((s) => { s.runs = s.runs.filter((r) => r.id !== v); s.entries = s.entries.filter((e) => e.run !== v); }, "Durchgang gelöscht"); },
     csv() { download("growpilot-tagebuch-" + C.iso(C.today()) + ".csv", "text/csv", C.csv(state)); },
-    export() { download("growpilot-backup-" + C.iso(C.today()) + ".json", "application/json", JSON.stringify(state)); },
+    export() {
+      const name = "growpilot-backup-" + C.iso(C.today()), json = JSON.stringify(state);
+      if (vault) Vault.seal(json, vault.key, vault.salt).then((u8) => download(name + ".addback", "application/octet-stream", u8)).catch(() => toast("Das Backup ließ sich nicht verschlüsseln."));
+      else download(name + ".json", "application/json", json);
+    },
+    unlock() {
+      if (!ui.pw) return toast("Bitte das Passwort eingeben.");
+      Vault.open(Vault.un64(lockedRaw.slice(SEALED.length)), ui.pw).then((r) => {
+        if (!r) return toast("Das Passwort stimmt nicht.");
+        let s = null;
+        try { s = C.normalize(JSON.parse(r.text)); } catch (e) { s = null; }
+        if (!s) return toast("Die gespeicherten Daten lassen sich nicht lesen.");
+        state = s; vault = { key: r.key, salt: r.salt }; lockedRaw = null; ui.pw = ""; fresh = false; render();
+      });
+    },
+    wipe() {
+      if (!window.confirm("Wirklich alle Daten in diesem Browser löschen? Das lässt sich nicht rückgängig machen.")) return;
+      try { localStorage.removeItem(KEY); } catch (e) { /* nichts zu tun */ }
+      lockedRaw = null; vault = null; state = C.defaults(); fresh = true; ui.pw = ""; render();
+    },
+    setpass() {
+      const a = ui.pw1 || "";
+      if (a.length < 6) return toast("Das Passwort braucht mindestens 6 Zeichen.");
+      if (a !== (ui.pw2 || "")) return toast("Die beiden Eingaben sind verschieden.");
+      Vault.create(a).then((v) => { vault = v; ui.pw1 = ""; ui.pw2 = ""; persist(); render(); toast("Passwort gesetzt. Deine Daten sind jetzt verschlüsselt."); }).catch(() => toast("Verschlüsselung ist in diesem Browser nicht möglich."));
+    },
+    droppass() {
+      if (!window.confirm("Passwort entfernen? Die Daten liegen danach wieder unverschlüsselt in diesem Browser.")) return;
+      vault = null; persist(); render(); toast("Passwort entfernt");
+    },
+    locknow() { saving.then(() => location.reload()); },
+    openbackup() {
+      if (!ui.pending || !ui.pw) return toast("Bitte das Passwort eingeben.");
+      Vault.open(ui.pending, ui.pw).then((r) => { if (!r) return toast("Das Passwort stimmt nicht."); ui.pw = ""; applyBackup(r.text); });
+    },
+    cmp(v) { ui.cmp = v; render(); },
+    addheight() {
+      const cm = C.num(ui.hcm), lamp = C.num(ui.hlamp);
+      if (!(cm > 0 && cm <= 500)) return toast("Erst die Höhe in cm eingeben.");
+      ui.hcm = ""; ui.hlamp = "";
+      change((s) => { s.heights.push({ id: C.newId("h"), tent: s.cur, ts: Date.now(), cm, lampCm: lamp > 0 && lamp < 500 ? lamp : null, run: null }); }, "Höhe gespeichert");
+    },
+    delheight() { change((s) => { const l = s.heights.filter((x) => x.tent === s.cur && !x.run).sort((a, b) => a.ts - b.ts).pop(); if (l) s.heights = s.heights.filter((x) => x !== l); }, "Messung gelöscht"); },
+    addtri() { const t = T(), v = triNow(t); change((s) => { s.trichomes.push({ id: C.newId("tr"), tent: t.id, ts: Date.now(), clear: v.clear, milky: v.milky, amber: v.amber, run: null }); }, "Trichom-Check gespeichert"); },
+    deltri() { change((s) => { const l = s.trichomes.filter((x) => x.tent === s.cur && !x.run).sort((a, b) => a.ts - b.ts).pop(); if (l) s.trichomes = s.trichomes.filter((x) => x !== l); }, "Check gelöscht"); },
+    ambergoal(v) { change((s) => { C.tentOf(s).amberGoal = v; }); },
+    adddev(v) { const y = $("sheet").scrollTop, w = (C.ADLITES.find((x) => x[0] === v) || [])[1]; change((s) => { C.tentOf(s).devices.push({ id: C.newId("d"), name: v ? "ADlite " + v : "", watts: w ? String(w) : "", hVeg: "0", hFlower: "0", light: true }); }); $("sheet").scrollTop = y; },
+    deldev(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).devices.splice(+v, 1); }); $("sheet").scrollTop = y; },
+    shoplist() {
+      const amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), text = "Einkaufsliste GrowPilot\n\n" + C.demand(state).filter((x) => x.missing > 0).map((x) => "- " + x.name + ": es fehlen " + amount(x.name, x.missing)).join("\n");
+      if (navigator.share) navigator.share({ title: "Einkaufsliste", text }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Einkaufsliste kopiert"));
+      else toast(text);
+    },
     import() { ui.fileMode = ""; $("file").click(); },
     importrun() { ui.fileMode = "run"; $("file").click(); },
     sharerun(v) { const r = state.runs.find((x) => x.id === v); if (r) download("growpilot-durchgang-" + (r.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "x") + ".json", "application/json", JSON.stringify(C.shareRun(state, r, ui.tips || "", true))); ui.tips = ""; render(); },
@@ -1069,7 +1311,11 @@ if (typeof module !== "undefined") module.exports = Core;
       ui.sheet = null;
       change((s) => {
         s.runs.push({ id, tent: t.id, name: c.name.trim() || "Durchgang " + (s.runs.filter((r) => r.tent === t.id).length + 1), end: Date.now(), yield: total, vegStart: t.vegStart, flowerStart: t.flowerStart, strains: t.strains.map((x, i) => ({ name: x.name || "Sorte " + (i + 1), count: x.count, grams: grams[i], breeder: x.breeder, flowerDays: x.flowerDays })), photos: [], note: c.note.trim() });
+        const run = s.runs[s.runs.length - 1], cur0 = C.tentOf(s), kwh = C.energyKwh(cur0, t.vegStart, t.flowerStart, C.today()), lw = C.lightWatts(cur0);
+        run.kwh = kwh; run.lightW = lw > 0 ? lw : null;
         s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
+        s.trichomes.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
+        s.heights.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
         const cur = C.tentOf(s); cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
       }, "Durchgang abgeschlossen");
     },
