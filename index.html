@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GrowPilot">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" href="data:image/png;base64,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">
+<title>GrowPilot</title>
+<style>
+:root{--bg:#0b1a12;--card:#14301f;--card2:#183a26;--input:#0e2217;--line:#254a33;--ink:#f1f6ee;--muted:#9db8a3;--accent:#9be15d;--red:#eb6263;--blue:#338ced;--violet:#9887ef;--orange:#e76624}
+body.flower{--accent:#f2a93b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom));overscroll-behavior-y:none}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 90% 0,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%);z-index:0}
+main,.top{position:relative;z-index:1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.top{position:sticky;top:0;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:8px;align-items:center;z-index:5}
+.tents{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tents::-webkit-scrollbar,.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;border:1px solid var(--line);background:var(--input);border-radius:14px;padding:9px 14px;text-align:left;font-weight:600;font-size:15px;min-height:44px;transition:transform .15s}
+.pill small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.pill.on{background:var(--accent);color:var(--bg);border-color:transparent}
+.pill.on small{color:var(--bg);opacity:.75}
+.pill:active,.btn:active,.ghost:active,.tap:active,.choice:active{transform:scale(.95)}
+.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.round{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:20px;transition:transform .15s}
+main{max-width:640px;margin:0 auto;padding:6px 12px 20px;display:flex;flex-direction:column;gap:14px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;padding:18px;animation:rise .35s ease both}
+.card.glow{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:0 0 28px color-mix(in srgb,var(--accent) 14%,transparent)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}*{transition:none!important}}
+h2{margin:0 0 12px;font-size:19px;font-weight:800;border-left:4px solid var(--accent);padding-left:10px;line-height:1.2}
+h3{margin:18px 0 8px;font-size:15px;font-weight:700}
+.hint{color:var(--muted);font-size:13px;line-height:1.4;margin:6px 0}
+.hint.ink{color:var(--ink)}
+label.f{display:block;position:relative;margin:10px 0 0;flex:1;min-width:0}
+label.f span{position:absolute;top:-8px;left:12px;font-size:12px;color:var(--muted);background:var(--card);padding:0 5px;border-radius:4px;white-space:nowrap}
+label.f input,label.f select,textarea{width:100%;background:var(--input);border:1px solid var(--line);border-radius:14px;padding:15px 14px;font-size:17px;outline:none;min-height:54px;-webkit-appearance:none;appearance:none}
+label.f input:focus,textarea:focus{border-color:var(--accent)}
+label.f em{position:absolute;right:14px;top:16px;color:var(--muted);font-style:normal}
+label.f.unit input{padding-right:58px}
+.row{display:flex;gap:10px;align-items:flex-end}
+.row>*{min-width:0}
+.btn{display:block;width:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 65%,#fff),var(--accent));color:var(--bg);font-weight:800;font-size:17px;border-radius:18px;padding:17px;min-height:58px;transition:transform .15s}
+.ghost{flex:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:10px 16px;font-weight:700;font-size:15px;min-height:44px;transition:transform .15s}
+.ghost.red{border-color:var(--red);color:var(--red)}
+.link{color:var(--accent);font-weight:600;font-size:14px;padding:10px 4px;min-height:40px}
+.seg{display:flex;background:var(--input);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;border-radius:12px;padding:12px 6px;font-weight:700;font-size:15px;color:var(--muted);min-height:46px}
+.seg button.on{background:var(--accent);color:var(--bg)}
+.tiles{display:flex;gap:8px;margin-top:8px}
+.tile{flex:1;min-width:0;background:var(--input);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat{flex:1;min-width:0;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:14px}
+.stat b{display:block;font-size:21px;font-weight:900;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:12.5px;color:var(--muted)}
+.hero{display:flex;gap:16px;align-items:center}
+.hero .big{font-size:32px;font-weight:900;color:var(--accent);line-height:1.05}
+.ring{position:relative;width:112px;height:112px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:38px;font-weight:900;line-height:1}
+.ring span{font-size:12px;color:var(--muted)}
+.steps{display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px 6px 10px;flex-wrap:wrap}
+.steps button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted);min-width:0}
+.steps i{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:15px;transition:transform .25s}
+.steps .done i,.steps .now i{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.steps .now i{transform:scale(1.18)}
+.steps .now{color:var(--ink);font-weight:700}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .5s}
+.steps .bar{flex-basis:100%;margin:10px 10px 0;height:6px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:9px 0;width:100%;text-align:left}
+.check i{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-weight:900;color:var(--bg);margin-top:2px}
+.check.on i{background:var(--accent);border-color:var(--accent)}
+.check b{display:block;font-size:15.5px}
+.check span{font-size:13px;color:var(--muted)}
+.dose{display:block;width:100%;text-align:left;background:var(--input);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;transition:transform .15s,opacity .2s}
+.dose.in{opacity:.55;border-color:var(--c)}
+.dose .r{display:flex;align-items:center;gap:8px}
+.dose .r b{flex:1;font-size:16px}
+.dose .r strong{font-size:24px;font-weight:900}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none;display:inline-block}
+.dose .bar{margin:8px 0 6px}
+.dose .bar i{background:var(--c)}
+.sum{font-size:56px;font-weight:900;color:var(--accent);line-height:1}
+.sum small{font-size:20px;color:var(--muted);font-weight:700}
+.info{border-left:4px solid var(--accent);background:var(--input);border-radius:12px;padding:12px 14px;font-size:14px}
+.info.warn{border-color:var(--red)}
+.info b{display:block;margin-bottom:2px}
+.item{background:var(--input);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;margin-top:8px}
+.item>div{flex:1;min-width:0}
+.item b{font-size:15px}
+.x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font-size:16px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:6}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);padding:6px 0}
+.nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav .on{color:var(--accent);font-weight:700}
+.nav .on svg{filter:drop-shadow(0 0 6px var(--accent))}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal button,.cal span{min-height:54px;border-radius:10px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent}
+.cal span{min-height:22px;color:var(--muted);font-size:11px}
+.cal button small{font-size:9.5px;color:var(--muted)}
+.cal .today{border-color:var(--accent)}
+.cal .sel{background:var(--accent);color:var(--bg)}
+.cal .sel small{color:var(--bg)}
+.cal em{display:flex;gap:2px;height:6px}
+.cal em i{width:6px;height:6px;border-radius:50%}
+.days{display:flex;gap:5px;align-items:flex-end}
+.days div{flex:1;text-align:center;font-size:10.5px;color:var(--muted)}
+.days u{display:block;height:54px;position:relative;text-decoration:none}
+.days u i{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 0 0;background:var(--accent);min-height:2px}
+.vpd{font-size:44px;font-weight:900;line-height:1}
+input[type=range]{width:100%;accent-color:var(--accent);height:36px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom));display:none}
+.sheet.on{display:block}
+.sheet .head{display:flex;align-items:center;max-width:640px;margin:0 auto 10px}
+.sheet .head b{flex:1;font-size:22px;font-weight:800}
+.sheet .body{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.choice{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;transition:transform .15s}
+.choice b{display:block;font-size:22px;font-weight:900}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:13px 16px;display:none;align-items:center;gap:12px;z-index:30;font-weight:600;max-width:616px;margin:0 auto}
+.toast.on{display:flex}
+.toast span{flex:1}
+.toast button{color:var(--bg);font-weight:800;text-decoration:underline}
+svg.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.tip{background:var(--input);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:6px;min-height:20px}
+</style>
+</head>
+<body>
+<div class="top"><div class="tents" id="tents"></div><button class="round" id="optBtn" aria-label="Einstellungen">⚙</button></div>
+<main id="main"></main>
+<nav class="nav" id="nav"></nav>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+/* GrowPilot Web – Rechenkern und Logik ohne Oberfläche.
+ * Gleiche Werte und gleiches Datenformat wie die Android-App (Calc.kt, Soil.kt, Store.kt).
+ * Die Zahlen sind gegen Athenas Addback-Rechner und das BioBizz-Schema 2021 geprüft (web/test.js): nicht "verbessern". */
+const Core = (function () {
+  const GAL = 3.785411784, DAY = 864e5;
+  const PRODUCTS = ["Grow B", "Grow A", "Bloom B", "Bloom A", "PK", "CaMg"];
+  const VEG = [-0.028, 2.7, 3.79, -4.63, 2.77, -0.783, 0.0842];
+  const FLOWER = {
+    1: [-2.73e-3, 3.85, 0.731, -0.324, 0.0904, -0.0126, 6.95e-4],
+    2: [6.21e-3, 3.82, 0.889, -0.63, 0.315, -0.0792, 7.58e-3],
+    3: [1.52e-3, 3.45, 1.22, -0.839, 0.327, -0.0595, 4.02e-3],
+    4: [8.71e-5, 3.35, 0.845, -0.458, 0.157, -0.0261, 1.64e-3],
+    5: [0.0106, 3.55, 0.52, -0.107, 9.37e-3],
+    6: [-0.0106, 3.15, 0.439, -0.0952, 0.0142, -8.81e-4],
+    7: [-2.33e-3, 2.64, 0.499, -0.138, 0.0206, -8.47e-4],
+    8: [-2.33e-3, 2.64, 0.499, -0.138, 0.0206, -8.47e-4]
+  };
+  const RATIO = { 1: [3.5, 3.5, 0, 3], 2: [4.5, 4.5, 0, 3.5], 3: [6, 6, 3, 3.5], 4: [6, 6, 4, 4], 5: [7.5, 7.5, 6, 3], 6: [6, 6, 9, 2], 7: [4.5, 4.5, 11, 0.5], 8: [3, 3, 7.5, 0] };
+  const PLAN = { Veg: { Initial: 150, 1: 180, 2: 230, 3: 350, 4: 470 }, Flower: { 1: 500, 2: 650, 3: 750, 4: 850, 5: 950, 6: 1050, 7: 950, 8: 900, 9: 0 } };
+  const VEG_WEEKS = ["Initial", "1", "2", "3", "4"], FLOWER_WEEKS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+  const PH_F = { 1: 6.0, 2: 6.0, 3: 5.9, 4: 5.9, 5: 5.8, 6: 5.8, 7: 5.8, 8: 5.8, 9: 5.8 };
+  const WT_F = { 1: 20.6, 2: 20, 3: 19.4, 4: 18.9, 5: 18.3, 6: 17.8, 7: 16.7, 8: 16.7, 9: 13.9 };
+  const CL_V = { Initial: 0.4, 1: 0.4, 2: 0.5, 3: 0.5, 4: 0.7 };
+  const ROOM_F = { 1: "25,6–27,2 °C", 2: "25,6–27,2 °C", 3: "25,6–27,2 °C", 4: "25,6–27,2 °C", 5: "25,6–27,2 °C", 6: "24,4–26,1 °C", 7: "22,2–24,4 °C", 8: "15,6 °C", 9: "15,6 °C" };
+  const RH_F = { 1: "65–70 %", 2: "65–70 %", 3: "65–70 %", 4: "65–70 %", 5: "60–65 %", 6: "55–60 %", 7: "50–55 %", 8: "40 %", 9: "40 %" };
+  const CO2_F = { 1: 800, 2: 1200, 3: 1420, 4: 1420, 5: 1420, 6: 1420, 7: 1420, 8: 500, 9: 500 };
+
+  const num = (t) => { if (t == null) return null; const v = parseFloat(String(t).trim().replace(",", ".")); return isFinite(v) ? v : null; };
+  const fmt = (v, d = 1) => Number(v).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const poly = (c, x) => c.reduce((s, k, i) => s + k * Math.pow(x, i), 0);
+  const weeks = (stage) => (stage === "Veg" ? VEG_WEEKS : FLOWER_WEEKS);
+  const weekLabel = (w) => (w === "Initial" ? "Start" : "Woche " + w);
+  const planPpm = (stage, w) => (PLAN[stage] || {})[w] || 0;
+  const planEc = (stage, w) => planPpm(stage, w) / 700;
+  const stageName = (s) => (s === "Veg" ? "Wachstum" : "Blüte");
+
+  function perGallon(stage, week, target, actual) {
+    if (stage === "Veg") { const d = poly(VEG, target) - poly(VEG, actual); return [d, d, 0, 0, 0, d * 1.25]; }
+    const c = FLOWER[week], r = RATIO[week];
+    if (!c || !r) return [0, 0, 0, 0, 0, 0];
+    const d = poly(c, target) - poly(c, actual);
+    return [0, 0, d, d, d * (r[2] / r[0]), d * (r[3] / r[1])];
+  }
+  function addback(stage, week, liters, target, actual, maxMl) {
+    const none = [0, 0, 0, 0, 0, 0];
+    if (stage === "Flower" && String(week) === "9") return { total: none, sum: 0, buckets: 1, message: "Blüte Woche 9 (Finish): Athena lässt den EC hier auslaufen, Addbacks sind kaum noch nötig. In den letzten 1–2 Wochen mit Osmosewasser spülen." };
+    if (actual >= target) return { total: none, sum: 0, buckets: 1, message: "Passt schon. Ist-EC " + fmt(actual, 2) + " liegt auf oder über dem Ziel " + fmt(target, 2) + "." + (actual > target + 0.02 ? " Eher mit Wasser auffüllen." : "") };
+    const total = perGallon(stage, week, target, actual).map((v) => Math.max(0, v * liters / GAL));
+    const sum = total.reduce((a, b) => a + b, 0);
+    return { total, sum, buckets: Math.max(1, Math.ceil(sum / maxMl), Math.ceil(Math.max(...total) / 500)), message: null };
+  }
+  function soll(stage, week) {
+    if (stage === "Veg") return { ph: 6.2, phText: "6,2–6,3", temp: 21.7, tempText: "21,1–21,7 °C", cleanse: CL_V[week] || 0.5 };
+    const w = PH_F[week] ? week : 9;
+    return { ph: PH_F[w], phText: fmt(PH_F[w], 1), temp: WT_F[w], tempText: fmt(WT_F[w], 1) + " °C", cleanse: 2.1 };
+  }
+  function climate(stage, week) {
+    if (stage === "Veg") return { temp: "25,6–27,2 °C", rh: "65–70 %", vpdMin: 0.8, vpdMax: 1.0, ppfd: "180–500", co2: 500 };
+    const w = ROOM_F[week] ? week : 9, fin = String(w) === "8" || String(w) === "9";
+    return { temp: ROOM_F[w], rh: RH_F[w], vpdMin: fin ? 1.2 : 1.0, vpdMax: fin ? 1.4 : 1.2, ppfd: fin ? "800–1000" : "600–900", co2: CO2_F[w] };
+  }
+  const vpd = (t, rh) => 0.6108 * Math.exp(17.27 * t / (t + 237.3)) * (1 - Math.min(100, Math.max(0, rh)) / 100);
+
+  // ------------------------------------------------------------ Erde (BioBizz Nutrient Schedule 2021)
+  const SOIL_PRODUCTS = ["Root-Juice", "Bio-Grow", "Fish-Mix", "Bio-Bloom", "Top-Max", "Bio-Heaven", "Alg-A-Mic", "Acti-Vera", "CalMag", "Microbes"];
+  const PH_PRODUCTS = ["Bio-Down", "Bio-Up"], SOIL_DEFAULT = ["Bio-Grow", "Bio-Bloom", "Top-Max"];
+  const Z = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const HEAVEN = [2, 2, 2, 2, 3, 4, 4, 5, 5, 5], GROW_ALL = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1], GROW_LIGHT = [0, 2, 2, 2, 3, 3, 4, 4, 4, 4];
+  function soilRow(substrate, p) {
+    switch (p) {
+      case "Root-Juice": return [4, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      case "Bio-Grow": case "Fish-Mix": return substrate === "all" ? GROW_ALL : GROW_LIGHT;
+      case "Bio-Bloom": return [0, 0, 1, 2, 2, 3, 3, 4, 4, 4];
+      case "Top-Max": return [0, 0, 1, 1, 1, 1, 1, 4, 4, 4];
+      case "Bio-Heaven": case "Acti-Vera": return HEAVEN;
+      case "Alg-A-Mic": return substrate === "all" ? Z : [0, 0, 1, 2, 2, 3, 3, 4, 4, 4];
+      case "CalMag": return [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.5, 0.5, 0.8, 0.8];
+      case "Microbes": return [0.4, 0.4, 0.2, 0.2, 0.4, 0.4, 0.4, 0.2, 0.2, 0.2];
+      default: return Z;
+    }
+  }
+  const FLUSH = 11, HARVEST = 12;
+  const soilUnit = (p) => (p === "Microbes" ? "g" : "mL");
+  const isSoilProduct = (p) => SOIL_PRODUCTS.includes(p) || PH_PRODUCTS.includes(p);
+  const soilDose = (substrate, p, cw) => (cw >= 1 && cw <= 10 ? soilRow(substrate, p)[cw - 1] : 0);
+  function chartWeek(stage, week, bloomWeeks) {
+    if (stage === "Veg") return week <= 1 ? 1 : 2;
+    const total = Math.max(2, Math.round(bloomWeeks)), feed = total - 1;
+    if (week > total) return HARVEST;
+    if (week > feed) return FLUSH;
+    return 2 + Math.min(8, Math.max(1, Math.ceil(Math.max(1, week) * 8 / feed)));
+  }
+  const soilWeekName = (cw) => (cw === 1 ? "Anzucht" : cw === 2 ? "Wachstum" : cw === FLUSH ? "Nur Wasser" : cw === HARVEST ? "Ernte" : "Blüte, Schema-Woche " + (cw - 2) + " von 8");
+  function soilPlan(substrate, cw, on, liters, strength) {
+    const f = Math.min(1.5, Math.max(0.1, strength / 100)), both = on.includes("Bio-Grow") && on.includes("Fish-Mix");
+    return SOIL_PRODUCTS.filter((p) => on.includes(p)).map((name) => {
+      if (both && name === "Bio-Grow" && cw <= 2) return null;
+      if (both && name === "Fish-Mix" && cw > 2) return null;
+      const perLiter = soilDose(substrate, name, cw) * f;
+      return perLiter > 0 ? { name, perLiter, total: perLiter * liters } : null;
+    }).filter(Boolean);
+  }
+  function phFix(ph, liters) {
+    if (liters <= 0) return null;
+    if (ph > 6.5) return { product: "Bio-Down", ml: (ph - 6.4) / 0.5 * 0.1 * liters };
+    if (ph < 6.2) return { product: "Bio-Up", ml: (6.3 - ph) / 0.1 * 0.1 * liters };
+    return null;
+  }
+
+  // ------------------------------------------------------------ Datum und Phasen
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const parseDate = (s) => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / DAY);
+  const dateOf = (ts) => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const short = (d) => pad((d instanceof Date ? d : new Date(d)).getDate()) + "." + pad((d instanceof Date ? d : new Date(d)).getMonth() + 1) + ".";
+  const long = (d) => short(d) + d.getFullYear();
+  const ago = (ts) => { const n = daysBetween(dateOf(ts), today()); return n <= 0 ? "heute" : n === 1 ? "gestern" : "vor " + n + " Tagen"; };
+
+  function phaseOn(t, day) {
+    const f = parseDate(t.flowerStart), v = parseDate(t.vegStart);
+    if (f && day >= f) { const n = daysBetween(f, day); return { stage: "Flower", week: String(Math.min(9, Math.floor(n / 7) + 1)), day: n + 1 }; }
+    if (v && day >= v) { const n = daysBetween(v, day); return { stage: "Veg", week: String(Math.min(4, Math.floor(n / 7) + 1)), day: n + 1 }; }
+    return null;
+  }
+  const phaseNow = (t) => phaseOn(t, today());
+  function harvest(t) {
+    const f = parseDate(t.flowerStart), w = num(t.bloomWeeks);
+    if (!f || !w || w <= 0) return null;
+    const d = addDays(f, Math.round(w * 7));
+    return { date: d, daysLeft: daysBetween(today(), d) };
+  }
+  const harvestText = (h) => (h.daysLeft > 1 ? "Ernte in " + h.daysLeft + " Tagen" : h.daysLeft === 1 ? "Ernte morgen" : h.daysLeft === 0 ? "Ernte heute" : "Erntetermin seit " + -h.daysLeft + " Tagen erreicht");
+  const isSoil = (t) => t.medium === "soil";
+  /** Ein leeres oder pausiertes Zelt bekommt keine Erinnerungen und keinen Rundgang. */
+  const isActive = (t) => t.active === "on" || (t.active !== "off" && t.strains.length > 0);
+  function soilWeek(t) {
+    const p = phaseNow(t), stage = p ? p.stage : t.stage, week = p ? Math.floor((p.day - 1) / 7) + 1 : (parseInt(t.week, 10) || 1);
+    return { stage, week, chart: chartWeek(stage, week, num(t.bloomWeeks) || 9) };
+  }
+
+  // ------------------------------------------------------------ Zustand
+  const newId = (p) => p + Date.now().toString(36) + Math.floor(100 + Math.random() * 900);
+  function newTent(id, name, vol, extra) {
+    return Object.assign({ id, name, vol, stage: "Veg", week: "3", target: "0,50", actual: "0,30", vegStart: "", flowerStart: "", phVeg: "", phFlower: "", bloomWeeks: "9", changeDays: "0",
+      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto" }, extra || {});
+  }
+  function defaults() {
+    return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro" };
+  }
+  /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
+  function normalize(o) {
+    if (!o || !Array.isArray(o.tents) || !o.tents.length) return null;
+    const s = Object.assign(defaults(), o);
+    s.tents = o.tents.filter((t) => t && t.id).map((t) => {
+      const n = newTent(t.id, t.name || "Zelt", String(t.vol == null ? "20" : t.vol), t);
+      n.stage = n.stage === "Flower" ? "Flower" : "Veg";
+      n.medium = n.medium === "soil" ? "soil" : "hydro";
+      if (!isSoil(n) && !weeks(n.stage).includes(String(n.week))) n.week = weeks(n.stage)[0];
+      n.week = String(n.week);
+      n.strains = (Array.isArray(t.strains) ? t.strains : []).map((x, i) => ({ id: x.id || "s" + i, name: x.name || "", count: Math.max(1, parseInt(x.count, 10) || 1), breeder: x.breeder || "", flowerDays: x.flowerDays || "" }));
+      n.soilOn = Array.isArray(t.soilOn) ? t.soilOn.filter((p) => SOIL_PRODUCTS.includes(p)) : SOIL_DEFAULT.slice();
+      return n;
+    });
+    if (!s.tents.length) return null;
+    s.entries = (Array.isArray(o.entries) ? o.entries : []).map((e, i) => Object.assign({ id: "e" + i, ts: 0, tent: "", stage: "Veg", week: "1", vol: 0, target: 0, actual: 0, ph: null, phAfter: null, bal: 0, temp: null, ml: [0, 0, 0, 0, 0, 0], sum: 0, n: 1, change: false, note: "" }, e));
+    s.runs = Array.isArray(o.runs) ? o.runs : [];
+    s.tasks = Array.isArray(o.tasks) ? o.tasks : [];
+    s.stock = o.stock && typeof o.stock === "object" ? o.stock : {};
+    s.checks = o.checks && typeof o.checks === "object" ? o.checks : {};
+    s.prices = o.prices && typeof o.prices === "object" ? o.prices : {};
+    s.water = Object.assign(defaults().water, o.water || {});
+    if (!s.tents.some((t) => t.id === s.cur)) s.cur = s.tents[0].id;
+    if (!["hydro", "soil", "both"].includes(o.mode)) s.mode = s.tents.every(isSoil) ? "soil" : s.tents.some(isSoil) ? "both" : "hydro";
+    s.setupDone = true;
+    return s;
+  }
+  const tentOf = (s) => s.tents.find((t) => t.id === s.cur) || s.tents[0];
+  const current = (s, id) => s.entries.filter((e) => e.tent === id && !e.run).sort((a, b) => a.ts - b.ts);
+
+  // ------------------------------------------------------------ Wasser, Balance, Drift
+  const ecMs = (t) => { const v = num(t); return v == null ? null : v > 10 ? v / 1000 : v; };
+  function water(w) {
+    const tap = ecMs(w.tapEc), ro = ecMs(w.roEc), alk = num(w.alk), ca = num(w.ca) || 0, mg = num(w.mg) || 0;
+    if (!w.ro) return { isRo: false, freshEc: tap || 0, hasFreshEc: tap != null, alk: alk || 0, ca, mg };
+    let rej = 0.95;
+    if (tap != null && tap > 0 && ro != null && ro >= 0) rej = Math.min(1, Math.max(0, 1 - ro / tap));
+    return { isRo: true, freshEc: ro != null ? ro : (tap || 0) * 0.05, hasFreshEc: ro != null, alk: (alk || 0) * (1 - rej), ca: ca * (1 - rej), mg: mg * (1 - rej) };
+  }
+  const median = (a) => { const v = a.slice().sort((x, y) => x - y), m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  function balance(s, t, liters, ph, phTarget) {
+    if (!liters || liters <= 0) return { est: null, text: "Erst das Systemvolumen eingeben." };
+    if (ph != null && ph >= phTarget - 0.04) return { est: null, text: "Kein Balance nötig. pH " + fmt(ph, 1) + " liegt schon am Ziel " + fmt(phTarget, 1) + "." };
+    const hist = current(s, t.id).filter((e) => e.bal > 0 && e.vol > 0).slice(-6);
+    const withPh = hist.filter((e) => e.ph != null && e.phAfter != null && e.phAfter - e.ph >= 0.1);
+    if (withPh.length >= 2 && ph != null) {
+      const est = median(withPh.map((e) => e.bal / e.vol / (e.phAfter - e.ph))) * (phTarget - ph) * liters;
+      if (est > 0) return { est, text: "Gelernt aus " + withPh.length + " deiner Mischungen in diesem Zelt: pH " + fmt(ph, 1) + " → " + fmt(phTarget, 1) + ". Gib zuerst etwa " + fmt(est * 0.8) + " mL zu, lass umwälzen, miss nach und dosiere den Rest." };
+    }
+    if (hist.length) {
+      const est = median(hist.map((e) => e.bal / e.vol)) * liters;
+      return { est, text: "Mittel deiner letzten " + hist.length + " Mischung" + (hist.length > 1 ? "en" : "") + " in diesem Zelt. Gib zuerst etwa " + fmt(est * 0.8) + " mL zu, miss nach und dosiere den Rest." };
+    }
+    const step = (s.water.ro ? 0.1 : 0.25) * liters;
+    return { est: 0.5 * liters, text: "Noch keine eigenen Werte. Athena gibt 0,5–2,6 mL pro Liter an, also höchstens " + fmt(2.6 * liters, 0) + " mL. " + (s.water.ro ? "Osmosewasser puffert kaum, der pH springt deshalb schnell: danach nur in kleinen Schritten von " : "Danach in Schritten von ") + fmt(step) + " mL nachgeben, bis der pH bei " + fmt(phTarget, 1) + " liegt." };
+  }
+
+  // ------------------------------------------------------------ Verbrauch, Vorrat, Kosten
+  const STOCK_NAMES = PRODUCTS.concat("Balance");
+  function usage(e) {
+    if (e.soil) return e.soil;
+    const out = {};
+    PRODUCTS.forEach((p, i) => { out[p] = (e.ml || [])[i] || 0; });
+    out.Balance = e.bal || 0;
+    return out;
+  }
+  function stockNames(s) {
+    const names = [];
+    if (s.tents.some((t) => !isSoil(t)) || s.entries.some((e) => !e.soil)) names.push(...STOCK_NAMES);
+    const soilT = s.tents.filter(isSoil);
+    if (soilT.length) names.push(...SOIL_PRODUCTS.filter((p) => soilT.some((t) => t.soilOn.includes(p))));
+    SOIL_PRODUCTS.concat(PH_PRODUCTS).forEach((p) => { if (!names.includes(p) && (s.stock[p] || s.entries.some((e) => e.soil && e.soil[p] > 0))) names.push(p); });
+    STOCK_NAMES.forEach((p) => { if (!names.includes(p) && s.stock[p]) names.push(p); });
+    return names;
+  }
+  function stock(s) {
+    const now = Date.now(), first = s.entries.length ? Math.min(...s.entries.map((e) => e.ts)) : now;
+    const wk = Math.min(4, Math.max(1, (now - first) / (7 * DAY)));
+    const recent = s.entries.filter((e) => now - e.ts <= 28 * DAY).map(usage);
+    return stockNames(s).map((name) => {
+      const weekly = recent.reduce((a, u) => a + (u[name] || 0), 0) / wk, b = s.stock[name];
+      const rest = b && b.ml > 0 ? Math.max(0, b.ml - s.entries.filter((e) => e.ts > b.ts).reduce((a, e) => a + (usage(e)[name] || 0), 0)) : null;
+      return { name, bottle: b || null, rest, weekly, weeksLeft: rest != null && weekly > 0 ? rest / weekly : null };
+    });
+  }
+  function cost(s, entries) {
+    let sum = 0, any = false;
+    entries.forEach((e) => { const u = usage(e); Object.keys(u).forEach((k) => { if (u[k] > 0 && s.prices[k] != null) { sum += u[k] * s.prices[k]; any = true; } }); });
+    return any ? sum : null;
+  }
+  const euro = (v) => fmt(v, 2) + " €";
+  const volumeText = (ml) => (ml >= 1000 ? fmt(ml / 1000, 2) + " L" : fmt(ml, 0) + " mL");
+
+  // ------------------------------------------------------------ Erinnerungen und Vorlagen
+  function reminders(s) {
+    const out = [], d0 = today().getTime();
+    s.tents.forEach((t) => {
+      if (!isActive(t)) return;
+      const cur = current(s, t.id), lastChange = cur.filter((e) => e.change).pop(), f = parseDate(t.flowerStart), h = harvest(t);
+      if (isSoil(t)) {
+        const every = num(t.waterDays) || 0, lastWater = cur.filter((e) => e.soil).pop();
+        if (every > 0 && lastWater) out.push({ id: "wat" + t.id, tent: t.id, title: "Gießen fällig · " + t.name, text: "Zuletzt gegossen am " + short(lastWater.ts) + ".", from: dateOf(lastWater.ts).getTime() + every * DAY, until: 0, warn: true });
+      } else {
+        if (f) { const from = addDays(f, 25).getTime(); if (!(lastChange && lastChange.ts >= from)) out.push({ id: "c26" + t.id, tent: t.id, title: "Wasserwechsel fällig · " + t.name, text: "Voller Wechsel zwischen Blütetag 26 und 32.", from, until: addDays(f, 31).getTime(), warn: true }); }
+        if (h && !(lastChange && lastChange.ts >= h.date.getTime() - 15 * DAY)) out.push({ id: "cpre" + t.id, tent: t.id, title: "Wasserwechsel vor der Ernte · " + t.name, text: "Voller Wechsel 10–14 Tage vor dem Erntetermin.", from: h.date.getTime() - 14 * DAY, until: h.date.getTime(), warn: true });
+        const every = num(t.changeDays) || 0;
+        if (every > 0 && lastChange) out.push({ id: "cint" + t.id, tent: t.id, title: "Wasserwechsel fällig · " + t.name, text: "Der letzte war am " + short(lastChange.ts) + ".", from: dateOf(lastChange.ts).getTime() + every * DAY, until: 0, warn: true });
+      }
+      if (h) {
+        out.push({ id: "h3" + t.id, tent: t.id, title: "Ernte in 3 Tagen · " + t.name, text: "Erntetermin am " + short(h.date) + ".", from: h.date.getTime() - 3 * DAY, until: h.date.getTime() - 3 * DAY });
+        out.push({ id: "h0" + t.id, tent: t.id, title: "Erntetermin heute · " + t.name, text: "Trichome prüfen.", from: h.date.getTime(), until: h.date.getTime() });
+      }
+    });
+    const calEvery = num(s.calDays) || 0;
+    if (calEvery > 0) out.push({ id: "cal", tent: "", title: "Messgeräte kalibrieren", text: s.cal > 0 ? "Zuletzt am " + short(s.cal) + "." : "Noch kein Termin eingetragen.", from: s.cal > 0 ? dateOf(s.cal).getTime() + calEvery * DAY : d0, until: 0 });
+    s.tasks.forEach((k) => { const d = parseDate(k.date); if (!k.done && d) { const tn = (s.tents.find((t) => t.id === k.tent) || {}).name; out.push({ id: "task" + k.id, tent: k.tent || "", title: tn ? k.title + " · " + tn : k.title, text: "Geplant für heute.", from: d.getTime(), until: d.getTime() }); } });
+    return out;
+  }
+  const isDue = (r, now = Date.now()) => now >= r.from && (!r.until || now < r.until + DAY);
+
+  const TRAININGS = [["none", "Ohne"], ["top", "Toppen"], ["lst", "LST"], ["mix", "Toppen + LST"], ["scrog", "ScrOG"]];
+  function taskTemplate(s, t) {
+    const v = parseDate(t.vegStart), f = parseDate(t.flowerStart);
+    if (!v && !f) return [];
+    const h = harvest(t), wks = num(t.bloomWeeks) || 9, tr = t.training, plan = [];
+    if (v) {
+      const vegEnd = f || addDays(v, 56), until = f ? addDays(f, 14) : vegEnd;
+      const veg = (day, title) => { const d = addDays(v, day - 1); if (d < vegEnd) plan.push([d, title]); };
+      const weekly = (from, title) => { let d = addDays(v, from - 1), n = 0; while (d < until && n < 12) { plan.push([d, title]); d = addDays(d, 7); n++; } };
+      if (isSoil(t)) { veg(10, "Düngestart prüfen: 10–15 cm hoch oder 2–4 Blätter? (BioBizz)"); veg(18, "In den Endtopf umtopfen, sobald der Topf durchwurzelt ist"); }
+      if (tr === "top") { veg(24, "Toppen: Spitze über dem 5. Blattpaar kappen"); veg(31, "Nach dem Toppen: neue Haupttriebe prüfen"); }
+      if (tr === "lst") { veg(18, "LST beginnen: Haupttrieb vorsichtig zur Seite binden"); weekly(25, "LST nachbinden"); }
+      if (tr === "mix") { veg(24, "Toppen: Spitze über dem 5. Blattpaar kappen"); veg(31, "LST beginnen: neue Haupttriebe nach außen binden"); weekly(38, "LST nachbinden"); }
+      if (tr === "scrog") { veg(24, "Toppen fürs Netz: Spitze über dem 5. Blattpaar kappen"); veg(31, "ScrOG-Netz spannen, etwa 20–25 cm über den Töpfen"); weekly(38, "Triebe unters Netz einfädeln"); if (!f) veg(52, "Netz zu etwa 70 % gefüllt? Dann auf Blüte umstellen"); }
+    }
+    if (f) {
+      if (tr === "scrog") plan.push([addDays(f, 14), "Letztes Einfädeln: danach wachsen die Triebe durchs Netz"]);
+      if (tr === "lst" || tr === "mix") plan.push([addDays(f, 14), "LST beenden: Triebe ab jetzt nur noch stützen"]);
+      if (tr !== "scrog") plan.push([f, "Stütznetz spannen und Pflanzen ausrichten"]);
+      plan.push([addDays(f, 20), "Entlauben (Blütetag 21)"]);
+      if (wks >= 8) plan.push([addDays(f, 41), "Zweites Entlauben (Blütetag 42)"]);
+      if (h) {
+        if (isSoil(t)) plan.push([addDays(h.date, -7), "Ab jetzt nur noch klares Wasser (BioBizz: letzte Woche)"]);
+        else { plan.push([addDays(h.date, -14), "Spülen beginnen (Athena: letzte 1–2 Wochen)"]); plan.push([addDays(h.date, -10), "Cold Finish: Wasser auf 13,9 °C senken (Athena-Tipp)"]); }
+        plan.push([addDays(h.date, -7), "Trichome täglich prüfen"]);
+      }
+    }
+    const t0 = today();
+    return plan.sort((a, b) => a[0] - b[0]).filter(([d, title]) => d >= t0 && !s.tasks.some((k) => k.date === iso(d) && k.title === title && k.tent === t.id))
+      .map(([d, title], i) => ({ id: newId("k") + i, date: iso(d), title, tent: t.id, done: false, remind: true }));
+  }
+
+  // ------------------------------------------------------------ Durchgänge und CSV
+  function runStats(entries) {
+    const sorted = entries.slice().sort((a, b) => a.ts - b.ts), mixes = sorted.filter((e) => e.sum > 0 || e.soil);
+    return { first: sorted.length ? sorted[0].ts : null, last: sorted.length ? sorted[sorted.length - 1].ts : null, count: mixes.length, nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), soil: sorted.some((e) => e.soil) };
+  }
+  function phaseDays(vegStart, flowerStart, end) {
+    const v = parseDate(vegStart), f = parseDate(flowerStart);
+    return [v ? Math.max(0, daysBetween(v, f || end)) : null, f ? Math.max(0, daysBetween(f, end)) : null];
+  }
+  function csv(s) {
+    const q = (v) => '"' + String(v).replace(/"/g, '""') + '"', n = (v, d) => (v == null ? "" : fmt(v, d).replace(/\./g, ""));
+    const all = SOIL_PRODUCTS.concat(PH_PRODUCTS);
+    const rows = [["Datum", "Zelt", "Phase", "Woche", "Volumen_L", "Ist_EC", "Ziel_EC", "pH_vorher", "pH_nachher", "Balance_mL", "Wassertemp_C"].concat(PRODUCTS.map((p) => p.replace(" ", "") + "_mL"), ["Summe_mL", "Eimer", "Wasserwechsel", "Durchgang", "Notiz", "Medium"], all.map((p) => p.replace("-", "") + "_" + soilUnit(p))).join(";")];
+    s.entries.slice().sort((a, b) => a.ts - b.ts).forEach((e) => {
+      const tent = (s.tents.find((t) => t.id === e.tent) || {}).name || e.tent, run = e.run ? ((s.runs.find((r) => r.id === e.run) || {}).name || "") : "laufend";
+      rows.push([long(dateOf(e.ts)), q(tent), stageName(e.stage), e.week, n(e.vol, 1), n(e.actual, 2), n(e.target, 2), n(e.ph, 1), n(e.phAfter, 1), n(e.bal, 1), n(e.temp, 1)].concat((e.ml || []).map((v) => n(v, 1)), [n(e.sum, 1), e.n || 1, e.change ? "ja" : "", q(run), q(e.note || ""), e.soil ? "Erde" : "Hydro"], all.map((p) => (e.soil && e.soil[p] > 0 ? n(e.soil[p], 1) : ""))).join(";"));
+    });
+    return "﻿" + rows.join("\r\n");
+  }
+
+  return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
+    soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, csv };
+})();
+if (typeof module !== "undefined") module.exports = Core;
+/* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
+ * Datenformat wie die Android-App: Backups lassen sich in beide Richtungen laden (unverschlüsselt). */
+(function () {
+  const C = Core, KEY = "athena-rdwc-v3", DAY = C.DAY;
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const COLORS = { "Grow B": "#0aac23", "Grow A": "#338ced", "Bloom B": "#e76624", "Bloom A": "#9887ef", PK: "#d28e05", CaMg: "#00a888", Balance: "#e24d8b",
+    "Bio-Grow": "#0aac23", "Fish-Mix": "#338ced", "Bio-Bloom": "#e76624", "Top-Max": "#9887ef", "Bio-Heaven": "#d28e05", "Alg-A-Mic": "#00a888", "Root-Juice": "#e24d8b" };
+  const color = (name) => COLORS[name] || "#8a9a8e";
+  const HYDRO_CHECKS = [["Wasserstand", "Liegt er auf Betriebsvolumen? Sonst auffüllen."], ["Wassertemperatur", "Passt sie zum Soll der Woche?"], ["Umwälzpumpe", "Läuft sie, und fließt das Wasser gut?"],
+    ["Luftpumpe", "Läuft sie, sprudeln alle Steine?"], ["pH und EC", "Messen und bei Bedarf nachstellen."], ["Ablassventil", "Arbeitet es sauber, nichts verstopft?"],
+    ["Geruch", "Riecht das System frisch? Fauliger Geruch deutet auf ein Problem."], ["Messgeräte", "Zeigen sie plausibel an, sind sie kalibriert?"], ["Lecks", "Tropft oder leckt irgendwo etwas?"]];
+  const SOIL_CHECKS = [["Erde fühlen", "Finger 2–3 cm tief: noch feucht? Dann warten. Trocken? Dann gießen."], ["Topfgewicht", "Topf kurz anheben. Leicht heißt durstig."],
+    ["Blätter", "Farbe, Haltung und Spitzen ansehen. Hängen sie, ist es zu nass oder zu trocken."], ["Schädlinge", "Blattunterseiten und Erdoberfläche prüfen, auch auf Trauermücken."],
+    ["Untersetzer", "Kein Wasser stehen lassen."], ["Erdoberfläche", "Kein Schimmel, keine Algen, kein muffiger Geruch?"], ["Klima", "Temperatur und Luftfeuchte im Zelt passen zur Phase?"],
+    ["Licht und Abstand", "Lampe läuft nach Zeitplan, Abstand zu den Spitzen stimmt?"], ["Stützen und Netz", "Triebe sitzen sicher, nichts knickt ab?"]];
+  const PROBLEMS = [
+    ["Gelbe untere Blätter", null, ["Zu wenig Stickstoff: im Wachstum und in der frühen Blüte ein Zeichen für Hunger.", "pH außerhalb des Bereichs: Die Nährstoffe sind da, kommen aber nicht in die Pflanze.", "In den letzten Blütewochen normal: Die Pflanze zieht die Reserven aus den alten Blättern."], "pH messen und mit dem Soll vergleichen. Passt er, die Dosierung der Woche prüfen."],
+    ["Braune Blattspitzen", null, ["Zu viel Dünger: Die Spitzen verbrennen zuerst.", "pH-Schwankungen, die einzelne Nährstoffe blockieren."], "Dosierung senken. Hydro: Ziel-EC etwas zurücknehmen. Erde: Stärke auf 75 oder 50 % stellen und einmal nur mit Wasser gießen."],
+    ["Blätter hängen", "soil", ["Zu nass: Die Blätter hängen prall und schwer, die Erde ist dunkel und der Topf schwer.", "Zu trocken: Die Blätter hängen schlaff und dünn, der Topf ist sehr leicht."], "Topf anheben und Finger in die Erde. Erst wieder gießen, wenn die oberen Zentimeter trocken sind."],
+    ["Blätter hängen", "hydro", ["Zu warmes Wasser: Es hält weniger Sauerstoff.", "Zu wenig Luft im Wasser: Luftpumpe oder Steine arbeiten nicht richtig.", "Wurzelprobleme: braune, schleimige Wurzeln."], "Wassertemperatur und Luftsteine prüfen, dann die Wurzeln ansehen und riechen."],
+    ["Rostbraune Flecken", null, ["Calcium- oder Magnesiummangel, häufig bei Osmose- oder sehr weichem Wasser.", "pH zu niedrig: Calcium und Magnesium werden schlechter aufgenommen."], "pH prüfen. Bei Osmosewasser kontrollieren, ob CaMg (Athena) oder CalMag (BioBizz) wirklich mitläuft."],
+    ["Ränder rollen nach oben", null, ["Hitze oder zu viel Licht: Die Blätter schützen sich.", "Zu trockene Luft: Der VPD ist zu hoch."], "Temperatur an den Spitzen messen, Lampe höher hängen oder dimmen. VPD weiter unten nachrechnen."],
+    ["Dunkelgrün, Krallen nach unten", null, ["Zu viel Stickstoff: Die Blattspitzen biegen sich wie Krallen nach unten."], "Wachstumsdünger zurücknehmen. In der Blüte prüfen, ob Phase und Woche in der App stimmen."],
+    ["Braune, schleimige Wurzeln", "hydro", ["Wurzelfäule: meist zu warmes Wasser, zu wenig Sauerstoff oder Beläge im System."], "Wassertemperatur auf das Soll senken, Luftsteine prüfen, vollen Wasserwechsel machen. Nach dem Durchgang gründlich reinigen."],
+    ["Weißer Belag auf Blättern", null, ["Mehltau: begünstigt durch hohe Luftfeuchte und stehende Luft."], "Befallene Blätter entfernen, Luftfeuchte senken, für Luftbewegung zwischen den Pflanzen sorgen."],
+    ["Kleine schwarze Fliegen", "soil", ["Trauermücken: Ihre Larven leben in dauerhaft nasser Erde."], "Seltener gießen und die Oberfläche abtrocknen lassen. Gelbtafeln zeigen, wie stark der Befall ist."]];
+  const ABOUT = { "Root-Juice": "Wurzeln, nur in der Anzucht", "Bio-Grow": "Wachstumsdünger, läuft bis zum Ende mit", "Fish-Mix": "ersetzt Bio-Grow im Wachstum", "Bio-Bloom": "Blütedünger", "Top-Max": "Blütestimulator",
+    "Bio-Heaven": "Booster für die Nährstoffaufnahme", "Alg-A-Mic": "Algenextrakt, nur im Light-Mix-Schema", "Acti-Vera": "Pflanzenstärkung", CalMag: "bei Osmose- oder sehr weichem Wasser", Microbes: "Pulver, einmal pro Woche" };
+
+  // ------------------------------------------------------------ Zustand
+  let state = null;
+  try { state = C.normalize(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { state = null; }
+  let fresh = !state;
+  if (!state) state = C.defaults();
+  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: {}, clean: false, how: false };
+  const T = () => C.tentOf(state);
+  const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt."); } };
+  let undoState = null, toastTimer = 0;
+  function toast(msg, withUndo) {
+    $("toastText").textContent = msg;
+    $("toastUndo").style.display = withUndo ? "" : "none";
+    $("toast").classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("on"), withUndo ? 6000 : 3200);
+  }
+  /** Ändert den Zustand, speichert und zeichnet neu. msg zeigt einen Hinweis mit "Rückgängig". */
+  function change(fn, msg) {
+    const before = JSON.stringify(state);
+    fn(state);
+    persist();
+    render();
+    if (msg) { undoState = before; toast(msg, true); }
+  }
+  const checksToday = (t) => ((state.checks[t.id] || {})[C.iso(C.today())] || [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const stepOf = (t) => (ui.step[t.id] == null ? (ui.step[t.id] = checksToday(t).every(Boolean) ? 1 : 0) : ui.step[t.id]);
+
+  // ------------------------------------------------------------ kleine Bausteine
+  const field = (label, bind, value, opt = {}) => '<label class="f' + (opt.unit ? " unit" : "") + '"><span>' + esc(label) + '</span><input data-bind="' + bind + '" value="' + esc(value) + '" type="' + (opt.type || "text") + '" inputmode="' + (opt.mode || "decimal") + '" placeholder="' + esc(opt.ph || "") + '" autocomplete="off">' + (opt.unit ? "<em>" + esc(opt.unit) + "</em>" : "") + "</label>";
+  const seg = (act, opts, sel) => '<div class="seg">' + opts.map(([v, l]) => '<button data-act="' + act + '" data-v="' + esc(v) + '" class="' + (String(v) === String(sel) ? "on" : "") + '">' + esc(l) + "</button>").join("") + "</div>";
+  const pills = (act, opts, sel) => '<div class="pills">' + opts.map(([v, l]) => '<button class="pill ' + (String(v) === String(sel) ? "on" : "") + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(l) + "</button>").join("") + "</div>";
+  const tile = (v, l) => '<div class="tile"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
+  const stat = (v, l) => '<div class="stat"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
+  const hint = (t, ink) => '<p class="hint' + (ink ? " ink" : "") + '">' + esc(t) + "</p>";
+  const info = (title, text, warn, extra) => '<div class="info' + (warn ? " warn" : "") + '">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + (extra || "") + "</div>";
+  const bar = (f, c) => '<div class="bar"><i style="width:' + Math.round(Math.min(1, Math.max(0, f)) * 100) + "%" + (c ? ";background:" + c : "") + '"></i></div>';
+  const card = (title, html, glow) => '<section class="card' + (glow ? " glow" : "") + '">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + html + "</section>";
+
+  // ------------------------------------------------------------ Kopf
+  function renderTop() {
+    $("tents").innerHTML = state.tents.map((t) => {
+      const p = C.phaseNow(t), head = C.isSoil(t) ? "Erde" : t.vol + " L";
+      if (!C.isActive(t)) return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + (t.active === "off" ? "pausiert" : "leer") + "</small></button>";
+      return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + esc(head + " · " + C.stageName(p ? p.stage : t.stage) + (p ? " T" + p.day : "")) + "</small></button>";
+    }).join("");
+    const icons = { today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', care: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
+    const names = { today: "Heute", log: "Verlauf", cal: "Kalender", care: "Pflege", more: "Vorrat" };
+    $("nav").innerHTML = Object.keys(names).map((k) => '<button data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? "on" : "") + '"><svg viewBox="0 0 24 24">' + icons[k] + "</svg>" + names[k] + "</button>").join("");
+    document.body.classList.toggle("flower", (C.phaseNow(T()) || T()).stage === "Flower");
+  }
+  function hero(t, sub) {
+    const p = C.phaseNow(t), h = C.harvest(t), wks = C.num(t.bloomWeeks) || 9;
+    const frac = Math.min(1, Math.max(0, p && p.stage === "Flower" ? p.day / (wks * 7) : p ? p.day / 28 : 0.3));
+    const strains = t.strains.length ? t.strains.map((x) => (x.count > 1 ? x.count + "× " : "") + x.name).join(" · ") : "Unter „Zelt“ kannst du Startdatum und Sorten eintragen.";
+    return '<section class="card glow"><div class="hero"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + (326.7 * frac).toFixed(1) + ' 326.7"/></svg><div><b>' + (p ? p.day : t.week === "Initial" ? "0" : esc(t.week)) + "</b><span>" + (p ? "Tag" : "Woche") + '</span></div></div><div><div class="big">' + C.stageName(p ? p.stage : t.stage) + "</div><b>" + esc(t.name + " · " + sub) + "</b>" + (h ? '<div style="margin-top:4px;font-weight:700">' + C.harvestText(h) + "</div>" + hint("am " + C.long(h.date)) : p ? hint("zählt automatisch weiter") : "") + '</div></div><div class="row" style="margin-top:12px;align-items:center"><div style="flex:1">' + hint(strains, t.strains.length > 0) + '</div><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div></section>';
+  }
+  function reminderBoxes(t) {
+    return C.reminders(state).filter((r) => C.isDue(r) && (r.id === "cal" || r.tent === t.id)).map((r) => info(r.title, r.text, r.warn, r.id === "cal" ? '<div style="margin-top:8px"><button class="ghost" data-act="calibrated">Heute kalibriert</button></div>' : "")).join("");
+  }
+  function stepBar(labels, step) {
+    return '<div class="steps" id="steps">' + labels.map((l, i) => '<button data-act="step" data-v="' + i + '" class="' + (i === step ? "now" : i < step ? "done" : "") + '"><i>' + (i < step ? "✓" : i + 1) + "</i>" + l + "</button>").join("") + bar((step + 1) / labels.length) + "</div>";
+  }
+  const stepNav = (step, label) => '<div class="row">' + (step > 0 ? '<button class="ghost" data-act="step" data-v="' + (step - 1) + '">Zurück</button>' : "") + '<button class="btn" data-act="step" data-v="' + (step + 1) + '">' + esc(label) + "</button></div>";
+  function checkList(t) {
+    const cur = checksToday(t), items = C.isSoil(t) ? SOIL_CHECKS : HYDRO_CHECKS, done = cur.filter(Boolean).length;
+    return '<div class="row" style="align-items:center">' + bar(done / 9) + '<b style="font-size:14px;color:' + (done === 9 ? "var(--accent)" : "var(--muted)") + '">' + (done === 9 ? "Alles geprüft ✓" : done + " von 9") + "</b></div>" +
+      items.map(([a, b], i) => '<button class="check ' + (cur[i] ? "on" : "") + '" data-act="check" data-v="' + i + '"><i>' + (cur[i] ? "✓" : "") + "</i><div><b>" + esc(a) + "</b><span>" + esc(b) + "</span></div></button>").join("") +
+      (done < 9 ? '<button class="ghost" data-act="checkall" style="margin-top:8px">Alles in Ordnung</button>' : "");
+  }
+  const diary = (d, soil) => field("Notiz", "draft.note", d.note, { mode: "text", ph: soil ? "z. B. Töpfe waren sehr leicht" : "z. B. Blattspitzen leicht gelb" }) + field("Datum (leer = heute)", "draft.date", d.date, { type: "date", mode: "none" });
+
+  function idleTent(t) {
+    const off = t.active === "off";
+    return card(t.name + (off ? " ist pausiert" : " ist leer"), hint(off ? "Du hast dieses Zelt pausiert. Es gibt keinen Rundgang und keine Erinnerungen, bis du es wieder einschaltest." : "In diesem Zelt ist keine Sorte eingetragen. Die App behandelt es deshalb als leer: kein Rundgang und keine Erinnerungen.", true) +
+      (off ? "" : '<button class="btn" data-act="sheet" data-v="tent" style="margin:10px 0">Sorten eintragen</button>') + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="active" data-v="' + (off ? "auto" : "on") + '">' + (off ? "Zelt wieder einschalten" : "Trotzdem als aktiv nutzen") + '</button><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div>' +
+      hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
+  }
+
+  // ------------------------------------------------------------ Heute: Hydro
+  function hydroCalc(t) {
+    const liters = C.num(t.vol), target = C.num(t.target), actual = C.num(t.actual), maxMl = (C.num(state.maxL) > 0 ? C.num(state.maxL) : 1.5) * 1000;
+    const result = liters > 0 && target != null && actual != null ? C.addback(t.stage, t.week, liters, target, actual, maxMl) : null;
+    const so = C.soll(t.stage, t.week), own = C.num(t.stage === "Veg" ? t.phVeg : t.phFlower);
+    return { liters, target, actual, result, so, phTarget: own != null ? own : so.ph };
+  }
+  const outs = {
+    soll(t) { const k = hydroCalc(t); return '<div class="tiles">' + tile(C.fmt(k.phTarget, 1), "pH-Soll") + tile(k.so.tempText, "Wasser-Soll") + tile(k.liters > 0 ? C.fmt(k.so.cleanse * k.liters / 10, 1) + " mL" : "–", "Cleanse / Tag") + "</div>"; },
+    plan(t) { const ec = C.planEc(t.stage, t.week); return '<div class="item"><div>' + hint("Plan-EC laut Athena") + "<b>" + C.fmt(ec, 2) + " · " + C.planPpm(t.stage, t.week) + ' ppm</b></div><button class="ghost" data-act="useplan">Als Ziel</button></div>'; },
+    dosing(t) {
+      const k = hydroCalc(t), r = k.result, d = draft();
+      if (!r) return hint("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
+      if (r.message) return info(null, r.message);
+      const need = C.PRODUCTS.map((p, i) => i).filter((i) => r.total[i] > 0.0005), done = d.added.filter((i) => need.includes(i)), top = Math.max(...r.total);
+      return '<div class="row" style="align-items:flex-end"><div class="sum" style="flex:1">' + C.fmt(r.sum, 1) + " <small>mL</small></div>" + tile(r.buckets, "Eimer").replace('class="tile"', 'class="tile" style="flex:none"') + "</div>" + hint("Nährstoff gesamt · EC +" + C.fmt(k.target - k.actual, 2)) +
+        '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / need.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === need.length ? "Alles drin" : done.length + " von " + need.length + " drin") + "</b></div>" + hint("Antippen hakt eine Flasche ab, sobald sie im Eimer ist.") +
+        need.map((i) => '<button class="dose ' + (done.includes(i) ? "in" : "") + '" style="--c:' + color(C.PRODUCTS[i]) + '" data-act="added" data-v="' + i + '"><div class="r">' + (done.includes(i) ? "✓" : '<i class="dot"></i>') + "<b>" + C.PRODUCTS[i] + "</b><strong>" + C.fmt(r.total[i], 1) + '</strong> mL</div>' + bar(r.total[i] / top, color(C.PRODUCTS[i])) + '<span class="hint">' + C.fmt(r.total[i] / k.liters, 2) + " mL pro Liter" + (r.buckets > 1 ? " · je Eimer " + C.fmt(r.total[i] / r.buckets, 1) + " mL" : "") + "</span></button>").join("");
+    },
+    balance(t) {
+      const k = hydroCalc(t), b = C.balance(state, t, k.liters, C.num(draft().ph), k.phTarget);
+      return (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color("Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + " mL</b></div>" : "") + hint(b.text, b.est == null);
+    },
+    soilDose(t) {
+      const k = soilCalc(t), d = draft();
+      if (!k.liters) return hint("Trag die Gießmenge ein, dann steht hier, was in die Kanne kommt.");
+      let html;
+      if (k.sw.chart === C.FLUSH) html = info("Nur Wasser", "Letzte Woche vor der Ernte: Das Schema sieht nur noch klares Wasser vor, um die Erde auszuspülen.");
+      else if (k.sw.chart === C.HARVEST) html = info("Erntewoche", "Kein Dünger mehr. Trichome prüfen und ernten.");
+      else if (!k.plan.length) html = hint("Für diese Woche sieht das Schema bei deinen gewählten Flaschen nichts vor. Unter „Zelt“ kannst du weitere Flaschen anhaken.");
+      else {
+        const names = k.plan.map((l) => l.name), done = d.added.filter((n) => names.includes(n)), top = Math.max(...k.plan.map((l) => l.total));
+        html = '<div class="sum">' + C.fmt(k.sum, 1) + " <small>mL</small></div>" + hint("Dünger gesamt auf " + C.fmt(k.liters, 1) + " L" + (k.strength !== 100 ? " · " + C.fmt(k.strength, 0) + " % vom Schema" : "")) +
+          '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / names.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === names.length ? "Alles drin" : done.length + " von " + names.length + " drin") + "</b></div>" + hint("Antippen hakt eine Flasche ab, sobald sie in der Kanne ist.") +
+          k.plan.map((l) => '<button class="dose ' + (done.includes(l.name) ? "in" : "") + '" style="--c:' + color(l.name) + '" data-act="added" data-v="' + esc(l.name) + '"><div class="r">' + (done.includes(l.name) ? "✓" : '<i class="dot"></i>') + "<b>" + l.name + "</b><strong>" + C.fmt(l.total, 1) + "</strong> " + C.soilUnit(l.name) + "</div>" + bar(l.total / top, color(l.name)) + '<span class="hint">' + C.fmt(l.perLiter, 2) + " " + C.soilUnit(l.name) + " pro Liter</span></button>").join("");
+      }
+      const notes = [];
+      if (k.sw.chart <= 10) {
+        if (k.sw.chart === 1) notes.push("Laut BioBizz erst düngen, wenn die Pflanze 10–15 cm hoch ist oder 2–4 Blätter hat.");
+        if (t.soilOn.includes("Bio-Grow") && t.soilOn.includes("Fish-Mix")) notes.push("Bio-Grow und Fish-Mix ersetzen sich: Fish-Mix im Wachstum, ab der Blüte Bio-Grow.");
+        if (t.soilOn.includes("Alg-A-Mic") && t.substrate === "all") notes.push("Alg-A-Mic steht im All-Mix-Schema nicht und fehlt deshalb hier.");
+        if (t.soilOn.includes("Microbes")) notes.push("Microbes nur einmal pro Woche geben, bei hohem Bedarf zweimal.");
+        if (t.soilOn.includes("CalMag")) notes.push("CalMag: Menge zur Vorbeugung bei Osmose- oder sehr weichem Wasser.");
+        else if (state.water.ro) notes.push("Du nutzt Osmosewasser: BioBizz empfiehlt dann CalMag bei jedem Gießen. Unter „Zelt“ anhaken.");
+      }
+      return html + notes.map((n) => hint(n)).join("");
+    },
+    soilInfo(t) {
+      const k = soilCalc(t), plants = t.strains.reduce((a, x) => a + x.count, 0);
+      return (k.liters && plants > 1 ? hint("Das sind etwa " + C.fmt(k.liters / plants, 1) + " L je Pflanze bei " + plants + " Pflanzen.") : "") + '<div class="tiles">' + tile(C.stageName(k.sw.stage) + " W" + k.sw.week, "Phase") + tile("6,2–6,5", "pH-Ziel") + tile(t.substrate === "all" ? "All-Mix" : "Light-Mix", "Erde") + "</div>" + hint("BioBizz-Schema: " + C.soilWeekName(k.sw.chart) + ".");
+    },
+    soilPh(t) {
+      const k = soilCalc(t), ph = C.num(draft().ph);
+      if (ph == null) return "";
+      if (!k.liters) return hint("Mit Gießmenge rechnet die App die Menge aus.");
+      const f = C.phFix(ph, k.liters);
+      if (!f) return info(null, "pH " + C.fmt(ph, 1) + " passt. Nichts zugeben.");
+      return '<b style="font-size:30px;font-weight:900">≈ ' + C.fmt(f.ml, 1) + " mL " + f.product + "</b>" + hint((f.product === "Bio-Down" ? "Faustwert von BioBizz: 0,1 mL je Liter senkt den pH um etwa 0,5." : "Faustwert von BioBizz: 0,1 mL je Liter hebt den pH um etwa 0,1.") + " Dein Wasser kann anders reagieren: erst die Hälfte zugeben, umrühren, nachmessen.");
+    },
+    vpd(t) {
+      const cl = C.climate(t.stage, t.week), v = C.vpd(ui.air.t, ui.air.h), ok = v >= cl.vpdMin - 0.05 && v <= cl.vpdMax + 0.05;
+      return '<div class="row" style="align-items:center"><span class="hint" style="flex:1">Raumtemperatur</span><b>' + C.fmt(ui.air.t, 1) + ' °C</b></div><div class="row" style="align-items:center"><span class="hint" style="flex:1">Luftfeuchte</span><b>' + Math.round(ui.air.h) + ' %</b></div><div class="vpd" style="color:' + (ok ? "var(--accent)" : "var(--red)") + '">' + C.fmt(v, 2) + ' <small style="font-size:18px;color:var(--muted)">kPa</small></div>' +
+        hint(ok ? "Passt zum Soll von " + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + " kPa." : v < cl.vpdMin ? "Zu niedrig: Die Luft ist zu feucht oder zu kühl. Luftfeuchte senken oder Temperatur anheben." : "Zu hoch: Die Luft ist zu trocken oder zu warm. Luftfeuchte anheben oder Temperatur senken.", true);
+    }
+  };
+  const out = (name) => '<div data-out="' + name + '">' + outs[name](T()) + "</div>";
+  function refreshOuts() { document.querySelectorAll("[data-out]").forEach((el) => { el.innerHTML = outs[el.dataset.out](T()); }); }
+
+  function todayHydro(t) {
+    const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = hydroCalc(t);
+    let html = hero(t, C.weekLabel(t.week)) + reminderBoxes(t) + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
+    if (step === 0) html += card("Kontrolle vor dem Mischen", hint("Erst einmal durchs System schauen.") + checkList(t)) + stepNav(0, "Weiter zum Messen");
+    if (step === 1) html += card("Messen", field("Systemvolumen", "tent.vol", t.vol, { unit: "L" }) + '<div style="height:12px"></div>' +
+      (p ? hint("Phase und Woche kommen aus deinen Startdaten.") : seg("stage", [["Veg", "Wachstum"], ["Flower", "Blüte"]], t.stage) + '<div style="height:10px"></div>' + pills("week", C.weeks(t.stage).map((w) => [w, C.weekLabel(w)]), t.week)) +
+      out("plan") + '<div class="row">' + field("Ziel-EC", "tent.target", t.target) + field("Ist-EC gemessen", "tent.actual", t.actual) + '</div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="hint" style="flex:1">Ist-EC fein einstellen</span><button class="round" data-act="ec" data-v="-1">−</button><button class="round" data-act="ec" data-v="1">+</button></div><div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "5,4" }) + field("Wasser", "draft.temp", d.temp, { unit: "°C", ph: "19" }) + "</div>" + out("soll")) + stepNav(1, k.result && k.result.sum > 0 ? "Weiter zum Mischen" : "Weiter");
+    if (step === 2) html += card("Dosierung", out("dosing"), !!(k.result && !k.result.message)) +
+      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Addback nach Athena</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["18,9-L-Eimer zu 90 % mit Osmosewasser füllen, bei kleinen Addbacks zu 50 %.", "Flaschen einzeln in dieser Reihenfolge zugeben und nach jeder umrühren: Balance, Grow B, Grow A, Bloom B, Bloom A, PK, CaMg, Cleanse.", "Nie direkt in den Control Bucket kippen. Die Mischung langsam über etwa 25 Minuten einlaufen lassen.", "30 Minuten umwälzen, dann EC und pH nachmessen.", "Höchstens 500 mL je Flasche pro Eimer, sonst auf mehrere Eimer verteilen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
+    if (step === 3) html += card("Balance (pH anheben)", out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" }) + "</div>") + stepNav(3, "Weiter zum Speichern");
+    if (step === 4) html += card("Ins Tagebuch", '<button class="check ' + (d.change ? "on" : "") + '" data-act="dchange"><i>' + (d.change ? "✓" : "") + "</i><div><b>Kompletter Wasserwechsel</b><span>Zählt für die Wasserwechsel-Erinnerung.</span></div></button>" + diary(d, false) +
+      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">' + (k.result && k.result.sum > 0 ? "Als angemischt speichern" : "Nur Messung speichern") + "</button></div>" + hint("Nach dem Addback: etwa 25 Minuten einlaufen lassen, 30 Minuten umwälzen, dann nachmessen."));
+    return html;
+  }
+
+  // ------------------------------------------------------------ Heute: Erde
+  function soilCalc(t) {
+    const sw = C.soilWeek(t), l = C.num(t.waterL), liters = l > 0 ? l : null, st = C.num(t.strength), strength = st > 0 ? st : 100;
+    const plan = liters ? C.soilPlan(t.substrate, sw.chart, t.soilOn, liters, strength) : [];
+    return { sw, liters, strength, plan, sum: plan.filter((x) => C.soilUnit(x.name) === "mL").reduce((a, x) => a + x.total, 0) };
+  }
+  function todaySoil(t) {
+    const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = soilCalc(t), ph = C.num(d.ph), f = ph != null && k.liters ? C.phFix(ph, k.liters) : null;
+    const aid = f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down";
+    let html = hero(t, "Erde · " + (t.substrate === "all" ? "All-Mix" : "Light-Mix")) + reminderBoxes(t) + stepBar(["Kontrolle", "Wasser", "Mischen", "pH", "Speichern"], step);
+    if (step === 0) html += card("Kontrolle vor dem Gießen", hint("Erst nachsehen, ob die Pflanzen überhaupt Wasser brauchen.") + checkList(t)) + stepNav(0, "Weiter zum Gießwasser");
+    if (step === 1) {
+      const wk = t.stage === "Veg" ? [["1", "Woche 1"], ["2", "ab Woche 2"]] : Array.from({ length: Math.min(16, Math.max(2, Math.round(C.num(t.bloomWeeks) || 9))) }, (_, i) => [String(i + 1), "Woche " + (i + 1)]);
+      html += card("Gießwasser", '<div class="row">' + field("Gießmenge für das ganze Zelt", "tent.waterL", t.waterL, { unit: "L", ph: "10" }) + '<button class="round" data-act="water" data-v="-0.5">−</button><button class="round" data-act="water" data-v="0.5">+</button></div><div style="height:12px"></div>' +
+        (p ? "" : seg("stage", [["Veg", "Wachstum"], ["Flower", "Blüte"]], t.stage) + '<div style="height:10px"></div>' + pills("week", wk, t.stage === "Veg" && (parseInt(t.week, 10) || 1) >= 2 ? "2" : t.week)) + out("soilInfo") +
+        "<h3>Stärke</h3>" + seg("strength", [["50", "50 %"], ["75", "75 %"], ["100", "100 %"]], ["50", "75"].includes(t.strength) ? t.strength : "100") + hint("100 % ist das volle BioBizz-Schema. BioBizz selbst rät, lieber vorsichtig zu dosieren.")) + stepNav(1, "Weiter zum Mischen");
+    }
+    if (step === 2) html += card("Dosierung", out("soilDose"), k.plan.length > 0) +
+      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Gießen nach BioBizz</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["2–3 Mal pro Woche gießen. Es muss unten nichts herauslaufen.", "Mehrere Dünger dürfen zusammen ins gleiche Gießwasser.", "Wasser zuerst, dann die Flaschen einzeln einrühren, zum Schluss den pH auf 6,2–6,5 bringen.", "Lieber vorsichtig dosieren: An zu wenig Dünger stirbt eine Pflanze nicht, an zu viel schon.", "In der letzten Woche nur klares Wasser, dann ernten."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
+    if (step === 3) html += card("pH einstellen", hint("Erst alle Dünger einrühren, dann den pH messen. Ziel für Erde: 6,2–6,5.") + '<div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "6,8" }) + field("pH danach", "draft.phAfter", d.phAfter, { ph: "6,3" }) + '</div><div style="height:10px"></div>' + out("soilPh") + field(aid + " genutzt", "draft.phAid", d.phAid, { unit: "mL", ph: "0" })) + stepNav(3, "Weiter zum Speichern");
+    if (step === 4) html += card("Ins Tagebuch", diary(d, true) + '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">Als gegossen speichern</button></div>');
+    return html;
+  }
+  const r1 = (v) => Math.round(v * 10) / 10;
+  function saveEntry() {
+    const t = T(), d = draft(), picked = C.parseDate(d.date);
+    if (picked && picked > C.today()) return toast("Das Datum liegt in der Zukunft. Für Geplantes gibt es den Kalender.");
+    const ts = picked && C.iso(picked) !== C.iso(C.today()) ? picked.getTime() + 12 * 36e5 : Date.now();
+    let e;
+    if (C.isSoil(t)) {
+      const k = soilCalc(t);
+      if (!k.liters) return toast("Erst die Gießmenge in Litern eingeben.");
+      const used = {}, ph = C.num(d.ph), f = ph != null ? C.phFix(ph, k.liters) : null, aid = C.num(d.phAid);
+      k.plan.forEach((l) => { used[l.name] = r1(l.total); });
+      if (aid > 0) used[f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down"] = aid;
+      e = { id: C.newId("e"), ts, tent: t.id, stage: k.sw.stage, week: String(k.sw.week), vol: k.liters, target: 0, actual: 0, ph, phAfter: C.num(d.phAfter), bal: 0, temp: null, ml: [0, 0, 0, 0, 0, 0], sum: r1(k.sum), n: 1, change: false, note: d.note.trim().slice(0, 140), soil: used };
+    } else {
+      const k = hydroCalc(t);
+      if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
+      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: C.num(d.phAfter), bal: C.num(d.bal) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
+    }
+    delete ui.draft[t.id];
+    ui.step[t.id] = 1;
+    change((s) => { s.entries.push(e); if (!e.soil && e.sum > 0) C.tentOf(s).actual = C.fmt(e.target, 2); }, (e.soil ? "Gießgang" : e.sum > 0 ? "Addback" : "Messung") + " gespeichert · " + t.name);
+    window.scrollTo(0, 0);
+  }
+
+  // ------------------------------------------------------------ Diagramme (SVG)
+  function lineChart(id, pts, col, dec) {
+    if (!pts.length) return "";
+    const W = 340, H = 190, L = 36, R = 8, Tp = 10, B = 22, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (x1 === x0) x1 = x0 + 1;
+    if (y1 === y0) { y1 += 0.5; y0 -= 0.5; }
+    const padY = (y1 - y0) * 0.12; y0 = Math.max(0, y0 - padY); y1 += padY;
+    const px = (x) => L + (x - x0) / (x1 - x0) * (W - L - R), py = (y) => Tp + (1 - (y - y0) / (y1 - y0)) * (H - Tp - B);
+    const grid = [0, 1, 2, 3].map((i) => { const y = y0 + (y1 - y0) * i / 3; return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py(y) + '" y2="' + py(y) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (L - 6) + '" y="' + (py(y) + 4) + '" text-anchor="end" font-size="10" fill="#9db8a3">' + C.fmt(y, dec) + "</text>"; }).join("");
+    const path = pts.map((p, i) => (i ? "L" : "M") + px(p.x).toFixed(1) + " " + py(p.y).toFixed(1)).join(" ");
+    const area = path + " L" + px(pts[pts.length - 1].x).toFixed(1) + " " + (H - B) + " L" + px(pts[0].x).toFixed(1) + " " + (H - B) + " Z";
+    return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" data-chart="' + id + '">' + grid + '<path d="' + area + '" fill="' + col + '" opacity=".14"/><path d="' + path + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>' +
+      pts.map((p, i) => '<circle cx="' + px(p.x).toFixed(1) + '" cy="' + py(p.y).toFixed(1) + '" r="4" fill="' + (p.hollow ? "#14301f" : col) + '" stroke="' + col + '" stroke-width="2" data-tip="' + esc(p.tip) + '"/><circle cx="' + px(p.x).toFixed(1) + '" cy="' + py(p.y).toFixed(1) + '" r="14" fill="transparent" data-tip="' + esc(p.tip) + '"/>').join("") +
+      '<text x="' + L + '" y="' + (H - 6) + '" font-size="10" fill="#9db8a3">' + C.short(x0) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="10" fill="#9db8a3" text-anchor="end">' + C.short(x1) + '</text></svg><div class="tip" data-tipbox="' + id + '">' + esc(ui.tip[id] || "Punkt antippen zeigt die Werte.") + "</div>";
+  }
+  function barChart(id, bars, names) {
+    if (!bars.length) return "";
+    const W = 340, H = 200, L = 36, R = 8, Tp = 10, B = 22, top = Math.max(...bars.map((b) => b.values.reduce((a, v) => a + v, 0))) * 1.1 || 1, band = (W - L - R) / bars.length, bw = Math.min(30, band * 0.74);
+    const py = (y) => Tp + (1 - y / top) * (H - Tp - B);
+    const grid = [0, 1, 2, 3].map((i) => { const y = top * i / 3; return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py(y) + '" y2="' + py(y) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (L - 6) + '" y="' + (py(y) + 4) + '" text-anchor="end" font-size="10" fill="#9db8a3">' + C.fmt(y, 0) + "</text>"; }).join("");
+    const body = bars.map((b, i) => {
+      const cx = L + band * (i + 0.5); let y = H - B;
+      const tip = b.title + ": " + b.values.map((v, k) => (v > 0 ? names[k] + " " + C.fmt(v, 1) : null)).filter(Boolean).join(", ") + " · Summe " + C.fmt(b.values.reduce((a, v) => a + v, 0), 1) + " mL";
+      const segs = b.values.map((v, k) => { if (v <= 0) return ""; const h = v / top * (H - Tp - B); y -= h; return '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (y + 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h - 2).toFixed(1) + '" rx="4" fill="' + color(names[k]) + '"/>'; }).join("");
+      return segs + '<rect x="' + (cx - band / 2).toFixed(1) + '" y="' + Tp + '" width="' + band.toFixed(1) + '" height="' + (H - Tp - B) + '" fill="transparent" data-tip="' + esc(tip) + '"/>' + (i === 0 || i === bars.length - 1 ? '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" font-size="10" fill="#9db8a3" text-anchor="middle">' + C.short(b.x) + "</text>" : "");
+    }).join("");
+    const used = names.filter((n, k) => bars.some((b) => b.values[k] > 0));
+    return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" data-chart="' + id + '">' + grid + body + '</svg><div class="legend">' + used.map((n) => '<span><i class="dot" style="--c:' + color(n) + '"></i> ' + n + "</span>").join("") + '</div><div class="tip" data-tipbox="' + id + '">' + esc(ui.tip[id] || "Balken antippen zeigt die Mengen.") + "</div>";
+  }
+
+  // ------------------------------------------------------------ Verlauf
+  function entryLine(e) {
+    if (e.soil) { const fed = Object.keys(e.soil).filter((k) => e.soil[k] > 0); return (fed.length ? fed.map((k) => k + " " + C.fmt(e.soil[k], 1)).join(", ") : "nur Wasser") + (e.ph != null || e.phAfter != null ? " · pH " + (e.ph != null ? C.fmt(e.ph, 1) : "?") + (e.phAfter != null ? " → " + C.fmt(e.phAfter, 1) : "") : ""); }
+    const bits = ["EC " + C.fmt(e.actual, 2) + (e.sum > 0 ? " → " + C.fmt(e.target, 2) : "")];
+    if (e.sum > 0) bits.push(C.fmt(e.sum, 1) + " mL Nährstoff");
+    if (e.ph != null || e.phAfter != null) bits.push("pH " + (e.ph != null ? C.fmt(e.ph, 1) : "?") + (e.phAfter != null ? " → " + C.fmt(e.phAfter, 1) : ""));
+    if (e.bal > 0) bits.push("Balance " + C.fmt(e.bal, 1) + " mL");
+    if (e.temp != null) bits.push(C.fmt(e.temp, 1) + " °C");
+    if (e.change) bits.push("Wasserwechsel");
+    return bits.join(" · ");
+  }
+  function weekCard(t, entries) {
+    const d0 = C.today(), from = C.addDays(d0, -6).getTime(), before = C.addDays(d0, -13).getTime(), soil = C.isSoil(t);
+    const now = entries.filter((e) => e.ts >= from), prev = entries.filter((e) => e.ts >= before && e.ts < from);
+    if (!now.length && !prev.length) return "";
+    const sum = (es) => { const a = es.filter((e) => e.sum > 0 || e.soil), ph = es.map((e) => (e.phAfter != null ? e.phAfter : e.ph)).filter((v) => v != null); return { n: a.length, ml: a.reduce((x, e) => x + e.sum, 0), l: a.filter((e) => e.soil).reduce((x, e) => x + e.vol, 0), ph: ph.length ? ph.reduce((x, v) => x + v, 0) / ph.length : null, cost: C.cost(state, es) }; };
+    const a = sum(now), b = sum(prev), days = [6, 5, 4, 3, 2, 1, 0].map((k) => { const d = C.addDays(d0, -k); return [d, now.filter((e) => C.iso(C.dateOf(e.ts)) === C.iso(d)).reduce((x, e) => x + (soil ? (e.soil ? e.vol : 0) : e.sum), 0)]; }), top = Math.max(0.001, ...days.map((x) => x[1]));
+    return card("Deine Woche", hint("Die letzten 7 Tage in " + t.name + ", in Klammern die Woche davor.") + '<div class="days">' + days.map(([d, v]) => "<div>" + (v > 0 ? C.fmt(v, 0) : "&nbsp;") + '<u><i style="height:' + (v > 0 ? Math.max(8, v / top * 100) : 3) + "%" + (v > 0 ? "" : ";background:rgba(255,255,255,.08)") + '"></i></u>' + ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()] + "</div>").join("") + "</div>" + hint(soil ? "Liter gegossen je Tag" : "mL Nährstoff je Tag") +
+      '<div class="tiles">' + tile(a.n + " (" + b.n + ")", soil ? "Gießgänge" : "Addbacks") + tile(C.volumeText(a.ml), "Dünger (" + C.volumeText(b.ml) + ")") + '</div><div class="tiles">' + (soil ? tile(C.fmt(a.l, 0) + " L", "Wasser (" + C.fmt(b.l, 0) + " L)") : "") + tile(a.ph != null ? C.fmt(a.ph, 1) : "–", "pH im Schnitt" + (b.ph != null ? " (" + C.fmt(b.ph, 1) + ")" : "")) + (a.cost != null || b.cost != null ? tile(C.euro(a.cost || 0), "Kosten (" + C.euro(b.cost || 0) + ")") : "") + "</div>");
+  }
+  function runLine(st, r, end) {
+    const [veg, fl] = C.phaseDays(r.vegStart, r.flowerStart, end), bits = [];
+    if (veg != null) bits.push(veg + " Tage Wachstum");
+    if (fl != null) bits.push(fl + " Tage Blüte");
+    bits.push(st.count + (st.soil ? " Gießgänge" : " Addbacks"), C.volumeText(st.nutrientMl) + (st.soil ? " Dünger" : " Nährstoff"));
+    if (r.yield != null) bits.push("Ertrag " + C.fmt(r.yield, 0) + " g");
+    return bits.join(" · ");
+  }
+  function renderLog(t) {
+    const entries = C.current(state, t.id), soil = C.isSoil(t), mixes = entries.filter((e) => e.sum > 0), waterings = entries.filter((e) => e.soil), h = C.harvest(t), cost = C.cost(state, entries);
+    let html = "";
+    if (soil) { const lw = waterings[waterings.length - 1]; html += '<div class="row">' + stat(lw ? C.ago(lw.ts) : "–", "Zuletzt gegossen") + stat(waterings.length, "Gießgänge") + '</div><div class="row">' + stat(C.fmt(waterings.reduce((a, e) => a + e.vol, 0), 0) + " L", "Wasser gesamt") + stat(C.volumeText(waterings.reduce((a, e) => a + e.sum, 0)), "Dünger gesamt") + "</div>"; }
+    else { const lm = mixes[mixes.length - 1], lc = entries.filter((e) => e.change).pop(); html += '<div class="row">' + stat(lm ? C.ago(lm.ts) : "–", "Zuletzt angemischt") + stat(lc ? C.ago(lc.ts) : "–", "Letzter Wasserwechsel") + '</div><div class="row">' + stat(mixes.length, "Addbacks") + stat(C.volumeText(mixes.reduce((a, e) => a + e.sum, 0)), "Nährstoff gesamt") + "</div>"; }
+    if (h || cost != null) html += '<div class="row">' + (h ? stat(C.short(h.date), C.harvestText(h)) : "") + (cost != null ? stat(C.euro(cost), "Düngerkosten bisher") : "") + "</div>";
+    html += weekCard(t, entries);
+    if (!entries.length) html += card(null, hint("Noch nichts gespeichert. Unter „Heute“ den Rundgang bis zum Speichern durchgehen, dann erscheinen hier deine Diagramme."));
+    else if (soil) {
+      html += card("Gießmenge", hint("Liter je Gießgang") + lineChart("liters", waterings.map((e) => ({ x: e.ts, y: e.vol, tip: C.short(e.ts) + ": " + C.fmt(e.vol, 1) + " L, " + (e.sum > 0 ? C.fmt(e.sum, 1) + " mL Dünger" : "nur Wasser") })), "#338ced", 1));
+      const main = ["Bio-Grow", "Fish-Mix", "Bio-Bloom", "Top-Max", "Bio-Heaven", "Alg-A-Mic", "Root-Juice"], fed = waterings.filter((e) => e.sum > 0).slice(-20);
+      if (fed.length) html += card("Dünger je Gießgang", hint("mL gesamt, nach Flasche. „Weitere“ fasst Acti-Vera, CalMag und pH-Mittel zusammen.") + barChart("fed", fed.map((e) => ({ x: e.ts, title: C.short(e.ts), values: main.map((n) => e.soil[n] || 0).concat(Object.keys(e.soil).filter((n) => !main.includes(n) && C.soilUnit(n) === "mL").reduce((a, n) => a + e.soil[n], 0)) })), main.concat("Weitere")));
+    } else {
+      const pts = [];
+      entries.forEach((e) => { pts.push({ x: e.ts, y: e.actual, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.actual, 2) + (e.sum > 0 ? ", nach Addback " + C.fmt(e.target, 2) : "") }); if (e.sum > 0) pts.push({ x: e.ts, y: e.target, tip: C.short(e.ts) + ": nach Addback " + C.fmt(e.target, 2) }); });
+      html += card("EC im Tank", hint("Zacken nach oben = Addback. Dazwischen siehst du, wie der EC wandert.") + lineChart("ec", pts, "#338ced", 2));
+      if (mixes.length) html += card("Nährstoff je Addback", hint("mL gesamt, nach Flasche") + barChart("mix", mixes.slice(-20).map((e) => ({ x: e.ts, title: C.short(e.ts), values: e.ml })), C.PRODUCTS));
+    }
+    const phE = entries.filter((e) => e.ph != null || e.phAfter != null);
+    if (phE.length) { const pts = []; phE.forEach((e) => { if (e.ph != null) pts.push({ x: e.ts, y: e.ph, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.ph, 1) }); if (e.phAfter != null) pts.push({ x: e.ts, y: e.phAfter, tip: C.short(e.ts) + ": danach " + C.fmt(e.phAfter, 1) }); }); html += card(soil ? "pH des Gießwassers" : "pH im Tank", hint("Vor und nach dem Einstellen") + lineChart("ph", pts, "#9887ef", 1)); }
+    html += card("Einträge", (entries.length ? "" : hint("Keine Einträge in diesem Zelt.")) + entries.slice().reverse().slice(0, 60).map((e) => '<div class="item"><div><b>' + C.short(e.ts) + " · " + C.stageName(e.stage) + " " + (e.week === "Initial" ? "Start" : "W" + e.week) + " · " + (e.soil ? C.fmt(e.vol, 1) + " L gegossen" : C.fmt(e.vol, 0) + " L") + "</b>" + hint(entryLine(e)) + (e.note ? hint(e.note, true) : "") + '</div><button class="x" data-act="delentry" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button></div>').join("") + '<div class="row" style="margin-top:12px"><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>');
+    const runs = state.runs.filter((r) => r.tent === t.id).sort((a, b) => b.end - a.end);
+    html += card("Durchgänge", '<div class="item"><div><b>Laufender Durchgang</b>' + hint(runLine(C.runStats(entries), { vegStart: t.vegStart, flowerStart: t.flowerStart }, C.today())) + "</div></div>" +
+      runs.map((r) => '<div class="item"><div><b>' + esc(r.name) + " · bis " + C.short(r.end) + "</b>" + hint(runLine(C.runStats(state.entries.filter((e) => e.run === r.id)), r, C.dateOf(r.end))) + ((r.strains || []).length ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") + '</div><button class="x" data-act="delrun" data-v="' + esc(r.id) + '" aria-label="Durchgang löschen">✕</button></div>').join("") +
+      '<div class="row" style="margin-top:12px"><button class="ghost" data-act="sheet" data-v="close">Durchgang abschließen</button></div>' + hint("Mit Ertrag je Sorte. Die Einträge wandern ins Archiv, das Zelt startet leer."));
+    return html;
+  }
+
+  // ------------------------------------------------------------ Kalender
+  function renderCal(t) {
+    const t0 = C.today();
+    if (!ui.calMonth) ui.calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
+    const m = ui.calMonth, first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, count = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const byDay = {}; state.entries.filter((e) => e.tent === t.id).forEach((e) => { const k = C.iso(C.dateOf(e.ts)); (byDay[k] = byDay[k] || []).push(e); });
+    const tasks = state.tasks.filter((k) => !k.tent || k.tent === t.id);
+    let grid = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => "<span>" + d + "</span>").join("") + "<span></span>".repeat(offset);
+    for (let d = 1; d <= count; d++) {
+      const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), p = C.phaseOn(t, day), es = byDay[k] || [], ts = tasks.filter((x) => x.date === k);
+      grid += '<button data-act="calsel" data-v="' + k + '" class="' + (k === C.iso(t0) ? "today " : "") + (k === ui.calSel ? "sel" : "") + '">' + d + "<small>" + (p ? (p.stage === "Veg" ? "W" : "B") + p.day : "&nbsp;") + "</small><em>" + (es.some((e) => e.sum > 0 || e.soil) ? '<i style="background:var(--accent)"></i>' : es.length ? '<i style="background:var(--blue)"></i>' : "") + (ts.length ? '<i style="background:#e24d8b"></i>' : "") + "</em></button>";
+    }
+    const sel = C.parseDate(ui.calSel) || t0, selP = C.phaseOn(t, sel), dayE = (byDay[ui.calSel] || []).sort((a, b) => a.ts - b.ts), dayT = tasks.filter((x) => x.date === ui.calSel);
+    let html = card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (C.isSoil(t) ? "Gegossen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>W = Wachstumstag, B = Blütetag</span></div>');
+    html += card(C.long(sel) + (selP ? " · " + C.stageName(selP.stage) + " Tag " + selP.day : ""), (dayE.length || dayT.length ? "" : hint("Nichts eingetragen.")) +
+      dayE.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + hint(entryLine(e) + (e.note ? " · " + e.note : "")) + "</div></div>").join("") +
+      dayT.map((k) => '<div class="item"><button class="check ' + (k.done ? "on" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i><div><b>" + esc(k.title) + '</b></div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>').join("") +
+      '<div class="row">' + field("Aufgabe für diesen Tag", "ui.task", ui.task || "", { mode: "text", ph: "z. B. Entlauben" }) + '<button class="ghost" data-act="addtask">Planen</button></div>');
+    const tpl = C.taskTemplate(state, t);
+    html += card("Vorlage für den Durchgang", hint("Wie trainierst du die Pflanzen in " + t.name + "?") + pills("training", C.TRAININGS, t.training) + '<div style="height:10px"></div>' +
+      (!C.parseDate(t.vegStart) && !C.parseDate(t.flowerStart) ? hint("Sobald unter „Zelt“ ein Startdatum eingetragen ist, kann die App die üblichen Termine für dich anlegen.") : !t.training ? hint("Wähl oben dein Training, dann zeigt die App die passenden Termine.") : !tpl.length ? hint("Alle üblichen Termine sind schon angelegt oder vorbei.") :
+        hint("Legt " + tpl.length + " Aufgaben an, passend zu deinen Startdaten und zum Training:") + tpl.map((k) => hint(C.short(C.parseDate(k.date)) + "  " + k.title, true)).join("") + '<button class="ghost" data-act="template">Termine anlegen</button>' + hint("Die Tage sind übliche Praxis und nur Vorschläge: Jede Sorte wächst anders, also an der Pflanze prüfen.")));
+    const next = tasks.filter((k) => !k.done && k.date >= C.iso(t0)).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 8);
+    html += card("Als Nächstes", next.length ? next.map((k) => '<div class="row" style="padding:6px 0"><span style="flex:1">' + esc(k.title) + '</span><span class="hint" style="margin:0">' + C.short(C.parseDate(k.date)) + "</span></div>").join("") : hint("Nichts geplant."));
+    return html;
+  }
+
+  // ------------------------------------------------------------ Pflege
+  function renderCare(t) {
+    const soil = C.isSoil(t), mine = state.checks[t.id] || {}, d0 = C.today(), cl = C.climate(t.stage, t.week), liters = C.num(t.vol);
+    let html = card("Tägliche Kontrolle · " + t.name, checkList(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>");
+    html += card("Problem-Helfer", hint("Was siehst du an der Pflanze?") + PROBLEMS.filter((p) => !p[1] || p[1] === (soil ? "soil" : "hydro")).map((p, i) => '<button class="dose" data-act="problem" data-v="' + i + '" style="' + (ui.problem === i ? "border-color:var(--accent)" : "") + '"><div class="r"><b>' + esc(p[0]) + '</b><b style="color:var(--accent)">' + (ui.problem === i ? "–" : "+") + "</b></div>" + (ui.problem === i ? '<p class="hint" style="color:var(--accent);font-weight:700">Übliche Ursachen</p>' + p[2].map((c) => hint("• " + c, true)).join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Als Nächstes prüfen</p>' + hint(p[3], true) : "") + "</button>").join("") + hint("Das sind die häufigsten Ursachen, keine sichere Diagnose. Immer nur eine Sache ändern und ein paar Tage beobachten."));
+    html += card("Klima und VPD", hint("Athena-Soll für " + C.stageName(t.stage) + ", " + C.weekLabel(t.week)) + '<div class="tiles">' + tile(cl.temp, "Raum") + tile(cl.rh, "Luftfeuchte") + '</div><div class="tiles">' + tile(C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1), "VPD kPa") + tile(cl.ppfd, "Licht PPFD") + tile(cl.co2, "CO₂ ppm") + "</div><h3>VPD ausrechnen</h3>" +
+      '<input type="range" min="15" max="35" step="0.5" value="' + ui.air.t + '" data-air="t" aria-label="Raumtemperatur"><input type="range" min="20" max="95" step="1" value="' + ui.air.h + '" data-air="h" aria-label="Luftfeuchte">' + out("vpd") + hint("Gerechnet wird der VPD der Raumluft. Am Blatt ist der Wert meist etwas kleiner."));
+    if (!soil) {
+      html += card("Wasserwechsel", hint("Nach Athena: voller Wechsel zwischen Blütetag 26 und 32 und 10–14 Tage vor der Ernte.") + (liters > 0 ? '<div class="tiles">' + tile(C.fmt(1.06 * liters, 1) + " mL", "Cleanse beim Wechsel") + tile(C.fmt(liters, 0) + " L", "Frischwasser") + "</div>" : "") + hint("Den Wechsel trägst du im Rundgang ein: im letzten Schritt „Kompletter Wasserwechsel“ anhaken."));
+      html += card(null, '<button class="row tap" data-act="clean" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Reinigung zwischen Durchgängen</b><b style="color:var(--accent);font-size:24px">' + (ui.clean ? "–" : "+") + "</b></button>" + (ui.clean ? (liters > 0 ? '<div class="tiles">' + tile(C.fmt(7.8 * liters, 0) + " mL", "Renew normal") + tile(C.fmt(15.6 * liters, 0) + " mL", "Renew stark") + tile(C.fmt(7.8 * liters, 0) + " mL", "Reset") + "</div>" : "") + info("Schutz tragen", "Brille, Handschuhe und lange Kleidung. Athena schreibt für diese Mittel volle Schutzausrüstung vor.", true) + ["Einweichen: System ablassen, Netztöpfe heraus, Filter reinigen. Mit Osmosewasser füllen, Mittel zugeben, über Nacht umwälzen.", "Schrubben: ablassen, Eimer innen schrubben, vor allem Wasserlinie und Luftleitungen. Filter erneut reinigen.", "Spülen: mit Osmosewasser füllen, 20–30 Minuten umwälzen, ablassen. Das Ganze wiederholen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : ""));
+    }
+    return html;
+  }
+
+  // ------------------------------------------------------------ Vorrat
+  function renderStock() {
+    const list = C.stock(state);
+    return card("Flaschen-Vorrat", hint("Die Zählung startet je Flasche, sobald du eine neue anbrichst. Ab dann wird alles abgezogen, was du speicherst.") + list.map((x) => {
+      const unit = C.soilUnit(x.name), b = x.bottle, soilP = C.isSoilProduct(x.name), q = encodeURIComponent((soilP ? "BioBizz " : "Athena Blended ") + x.name);
+      let h = '<div style="margin-top:16px"><div class="row" style="align-items:center"><i class="dot" style="--c:' + color(x.name) + '"></i><b style="flex:1;font-size:16px">' + x.name + '</b><button class="ghost" data-act="newbottle" data-v="' + esc(x.name) + '">' + (ui.newBottle === x.name ? "Abbrechen" : "Neue Flasche") + "</button></div>";
+      if (b && x.rest != null) h += '<div style="margin:8px 0 6px">' + bar(x.rest / b.ml, color(x.name)) + '</div><b style="font-size:20px">' + C.fmt(x.rest, 0) + " " + unit + '</b> <span class="hint">übrig von ' + (unit === "g" ? C.fmt(b.ml, 0) + " g" : C.fmt(Math.floor(b.ml / 10) / 100, 2) + " L") + "</span>" + hint("Angebrochen " + C.ago(b.ts) + (b.price != null ? " · " + C.euro(b.price) : "") + (x.weeksLeft != null ? " · reicht noch etwa " + (x.weeksLeft >= 1 ? C.fmt(x.weeksLeft, 0) + " Wochen" : "unter 1 Woche") : "") + (x.weekly > 0 ? " · Verbrauch etwa " + C.fmt(x.weekly, 0) + " " + unit + " pro Woche" : "")) + (x.weeksLeft != null && x.weeksLeft < 2 ? info(null, x.name + " wird knapp. Jetzt nachbestellen?", true) : "");
+      else h += hint("Noch nicht gestartet. Tippe auf „Neue Flasche“, sobald du eine anbrichst." + (x.weekly > 0 ? " Verbrauch etwa " + C.fmt(x.weekly, 0) + " " + unit + " pro Woche." : ""));
+      if (ui.newBottle === x.name) h += field("Preis der Flasche (freiwillig)", "ui.price", ui.price || "", { unit: "€", ph: "29,90" }) + hint("Welche Größe?") + '<div class="row" style="flex-wrap:wrap">' + (unit === "g" ? [[150, "150 g"]] : soilP ? [[500, "0,5 L"], [1000, "1 L"], [5000, "5 L"]] : [[946, "0,94 L"], [3785, "3,78 L"]]).map(([ml, l]) => '<button class="ghost" data-act="startbottle" data-v="' + ml + '">' + l + "</button>").join("") + "</div>" + '<div class="row">' + field("andere Größe", "ui.other", ui.other || "", { unit: unit }) + '<button class="ghost" data-act="startbottle" data-v="other">Starten</button></div>';
+      h += '<div class="row" style="flex-wrap:wrap;margin-top:6px"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '">Preisvergleich</a><a class="link" target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '">eBay, günstigste zuerst</a></div></div>';
+      return h;
+    }).join(""));
+  }
+
+  // ------------------------------------------------------------ Fenster: Einrichtung, Zelt, Einstellungen, Abschluss
+  const sheetWrap = (title, body, closable) => '<div class="head"><b>' + esc(title) + "</b>" + (closable ? '<button class="x" data-act="closesheet" aria-label="Schließen">✕</button>' : "") + '</div><div class="body">' + body + "</div>";
+  function sheetSetup() {
+    const su = ui.setup;
+    if (!su.mode) return sheetWrap("Willkommen", '<b style="font-size:26px;font-weight:900">Wie baust du an?</b>' + hint("Die App zeigt dir danach nur, was zu deinem Anbau passt. Das lässt sich später in den Einstellungen ändern.") +
+      [["hydro", "Hydro", "RDWC mit Athena: Addbacks nach EC, Wasserwechsel, Balance."], ["soil", "Erde", "BioBizz: Gießwasser je Liter nach Schema, Gieß-Tagebuch, pH für Erde."], ["both", "Beides", "Hydro und Erde nebeneinander, je Zelt wählbar."]].map(([v, a, b]) => '<button class="choice" data-act="sumode" data-v="' + v + '"><b>' + a + "</b>" + hint(b) + "</button>").join("") + '<button class="link" data-act="import">Ich habe schon ein Backup</button>');
+    return sheetWrap("Willkommen", hint("Kurz einrichten, dann kann es losgehen. Alles lässt sich später ändern, und deine Daten bleiben auf diesem Gerät.") + '<button class="link" data-act="sumode" data-v="">‹ Anbauart ändern</button>' +
+      card("Deine Zelte", su.tents.map((x, i) => '<div class="row">' + field("Name", "su.tents." + i + ".name", x.name, { mode: "text" }) + (x.medium === "hydro" ? field("Volumen", "su.tents." + i + ".vol", x.vol, { unit: "L" }) : "") + (su.tents.length > 1 ? '<button class="x" data-act="sudel" data-v="' + i + '">✕</button>' : "") + "</div>" + (su.mode === "both" ? '<div style="height:8px"></div>' + seg("sumedium" + i, [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], x.medium) : "") + '<div style="height:12px"></div>').join("") + '<button class="ghost" data-act="suadd">+ Weiteres Zelt</button>' + (su.mode !== "soil" ? hint("Volumen = die Wassermenge, die im laufenden System steht.") : "")) +
+      card("Dein Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("suro", [["1", "Ja"], ["0", "Nein"]], su.ro ? "1" : "0") + field("EC deines Wassers (freiwillig)", "su.ec", su.ec, { unit: "mS", ph: "0,01" })) + '<button class="btn" data-act="sugo">Los geht\'s</button>');
+  }
+  function sheetTent() {
+    const t = T(), soil = C.isSoil(t), p = C.phaseNow(t);
+    const longest = Math.max(0, ...t.strains.map((x) => parseInt(x.flowerDays, 10) || 0).filter((n) => n >= 30 && n <= 150)), lw = Math.floor((longest + 6) / 7);
+    return sheetWrap(t.name, card("Zelt", '<div class="row">' + field("Name", "tent.name", t.name, { mode: "text" }) + (soil ? "" : field("Volumen", "tent.vol", t.vol, { unit: "L" })) + "</div>" + (state.mode === "both" ? '<div style="height:10px"></div>' + seg("medium", [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], t.medium) : "") + field("Lampe (für Gramm pro Watt)", "tent.watts", t.watts, { unit: "W" }) + "<h3>Status</h3>" + seg("active", [["auto", "Automatisch"], ["on", "Aktiv"], ["off", "Pausiert"]], t.active) +
+        hint(t.active === "on" ? "Immer aktiv, auch ohne eingetragene Sorte." : t.active === "off" ? "Pausiert: kein Rundgang und keine Erinnerungen für dieses Zelt." : t.strains.length ? "Automatisch: aktiv, weil eine Sorte eingetragen ist." : "Automatisch: Ohne eingetragene Sorte gilt das Zelt als leer, also kein Rundgang und keine Erinnerungen.")) +
+      (soil ? card("Erde und Dünger", seg("substrate", [["light", "Light-Mix"], ["all", "All-Mix"]], t.substrate) + hint(t.substrate === "all" ? "All-Mix ist kräftig vorgedüngt, das Schema gibt deshalb weniger Bio-Grow." : "Light-Mix ist nur leicht vorgedüngt. Das gleiche Schema gilt für Coco-Mix.") + "<h3>Deine BioBizz-Flaschen</h3>" + C.SOIL_PRODUCTS.map((n) => '<button class="check ' + (t.soilOn.includes(n) ? "on" : "") + '" data-act="soilon" data-v="' + n + '"><i>' + (t.soilOn.includes(n) ? "✓" : "") + "</i><div><b>" + n + "</b><span>" + ABOUT[n] + "</span></div></button>").join("") + field("Ans Gießen erinnern nach", "tent.waterDays", t.waterDays, { unit: "Tagen" })) : "") +
+      card("Phasen", field("Wachstum seit", "tent.vegStart", t.vegStart, { type: "date", mode: "none" }) + field("Blüte seit", "tent.flowerStart", t.flowerStart, { type: "date", mode: "none" }) + field("Blütedauer", "tent.bloomWeeks", t.bloomWeeks, { unit: "Wochen" }) + hint(p ? "Heute: " + C.stageName(p.stage) + " Tag " + p.day + ". Tage und Woche zählen von selbst weiter." : "Mit Startdatum zählt die App Wachstums- und Blütetage von selbst.") + "<h3>Training</h3>" + pills("training", C.TRAININGS, t.training) + hint("Danach richtet sich die Vorlage im Kalender.")) +
+      card("Sorten", (t.strains.length ? "" : hint("Noch keine Sorte eingetragen.")) + t.strains.map((x, i) => '<div class="row">' + field("Sorte", "strain." + i + ".name", x.name, { mode: "text" }) + field("Pflanzen", "strain." + i + ".count", x.count, { mode: "numeric" }).replace('class="f"', 'class="f" style="flex:.5"') + '<button class="x" data-act="delstrain" data-v="' + i + '">✕</button></div><div class="row">' + field("Züchter", "strain." + i + ".breeder", x.breeder, { mode: "text", ph: "freiwillig" }) + field("Blütezeit", "strain." + i + ".flowerDays", x.flowerDays, { unit: "Tage", mode: "numeric" }).replace('class="f unit"', 'class="f unit" style="flex:.7"') + '</div><div style="height:12px"></div>').join("") + '<button class="ghost" data-act="addstrain">+ Sorte</button>' +
+        (longest && String(lw) !== String(t.bloomWeeks) ? info(null, "Längste Blütezeit laut Züchter: " + longest + " Tage, also etwa " + lw + " Wochen. Eingestellt sind " + t.bloomWeeks + " Wochen.", false, '<div style="margin-top:8px"><button class="ghost" data-act="bloomweeks" data-v="' + lw + '">Auf ' + lw + " Wochen stellen</button></div>") : "")) +
+      (soil ? "" : card("Sollwerte", '<div class="row">' + field("pH Wachstum", "tent.phVeg", t.phVeg, { ph: "Athena" }) + field("pH Blüte", "tent.phFlower", t.phFlower, { ph: "Athena" }) + "</div>" + field("Wasserwechsel erinnern alle", "tent.changeDays", t.changeDays, { unit: "Tage" }) + hint("Leer lassen: dann gilt das Athena-Soll der Woche. 0 Tage schaltet den festen Abstand ab."))) +
+      '<div class="row"><button class="ghost" data-act="addtent">+ Weiteres Zelt</button>' + (state.tents.length > 1 ? '<button class="ghost red" data-act="deltent">Zelt löschen</button>' : "") + "</div>", true);
+  }
+  function sheetOptions() {
+    const hosted = location.protocol === "https:";
+    return sheetWrap("Einstellungen", card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
+      card("Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("ro", [["1", "Ja"], ["0", "Nein"]], state.water.ro ? "1" : "0") + '<div class="row">' + field("EC Leitungswasser", "water.tapEc", state.water.tapEc, { unit: "mS" }) + field("EC nach Osmose", "water.roEc", state.water.roEc, { unit: "mS" }) + "</div>" + hint("Werte über 10 gelten als µS/cm und werden umgerechnet.")) +
+      card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt, solange sie dort ohne Passwort gesichert wurden.")) +
+      card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
+      card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.")) +
+      card("Über die App", hint("GrowPilot Web", true) + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
+  }
+  function sheetClose() {
+    const t = T(), c = ui.close;
+    return sheetWrap("Durchgang abschließen", card(t.name, field("Name des Durchgangs", "close.name", c.name, { mode: "text", ph: "z. B. Winter 2026" })) + card("Ertrag", (t.strains.length ? t.strains.map((x, i) => field((x.count > 1 ? x.count + "× " : "") + (x.name || "Sorte " + (i + 1)), "close.grams." + i, c.grams[i] || "", { unit: "g" })).join("") : field("Ertrag gesamt", "close.total", c.total, { unit: "g" }))) + card("Notiz", field("Notiz", "close.note", c.note, { mode: "text" })) + '<button class="btn" data-act="closerun">Abschließen und archivieren</button>', true);
+  }
+  function renderSheet() {
+    const el = $("sheet"), which = !state.setupDone ? "setup" : ui.sheet;
+    el.classList.toggle("on", !!which);
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : "";
+  }
+
+  // ------------------------------------------------------------ Zeichnen
+  function render() {
+    renderTop();
+    const t = T();
+    $("main").innerHTML = ui.tab === "today" ? (!C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : ui.tab === "care" ? renderCare(t) : renderStock();
+    renderSheet();
+  }
+
+  // ------------------------------------------------------------ Eingaben
+  function setPath(path, value) {
+    const p = path.split("."), t = T();
+    if (p[0] === "tent") t[p[1]] = value;
+    else if (p[0] === "draft") draft()[p[1]] = value;
+    else if (p[0] === "water") state.water[p[1]] = value;
+    else if (p[0] === "s") state[p[1]] = value;
+    else if (p[0] === "ui") ui[p[1]] = value;
+    else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
+    else if (p[0] === "strain") t.strains[+p[1]][p[2]] = p[2] === "count" ? Math.max(1, parseInt(value, 10) || 1) : value;
+    else if (p[0] === "close") { if (p[1] === "grams") ui.close.grams[+p[2]] = value; else ui.close[p[1]] = value; }
+    return ["tent", "water", "s", "strain"].includes(p[0]);
+  }
+  document.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (el.dataset.air) { ui.air[el.dataset.air] = parseFloat(el.value); refreshOuts(); return; }
+    if (!el.dataset.bind) return;
+    if (setPath(el.dataset.bind, el.value)) persist();
+    refreshOuts();
+  });
+  document.addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (el.id === "file") return importFile(el);
+    if (el.dataset.bind && /^(tent\.(vegStart|flowerStart|bloomWeeks|name|vol)|strain\.)/.test(el.dataset.bind)) { const y = $("sheet").scrollTop; render(); $("sheet").scrollTop = y; }
+  });
+  function importFile(input) {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      let s = null;
+      try { s = C.normalize(JSON.parse(String(r.result))); } catch (e) { s = null; }
+      input.value = "";
+      if (!s) return toast("Das ist keine gültige Backup-Datei. Backups aus der Android-App müssen ohne Passwort gesichert sein.");
+      undoState = JSON.stringify(state); state = s; fresh = false; ui.sheet = null; persist(); render(); toast("Backup geladen", true);
+    };
+    r.readAsText(f);
+  }
+  function download(name, type, text) {
+    const blob = new Blob([text], { type }), file = typeof File === "function" ? new File([blob], name, { type }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const actions = {
+    tab(v) { ui.tab = v; render(); window.scrollTo(0, 0); },
+    tent(v) { change((s) => { s.cur = v; s.tents.forEach((t) => { const p = C.phaseNow(t); if (p && !C.isSoil(t)) { t.stage = p.stage; t.week = p.week; } else if (p) t.stage = p.stage; }); }); },
+    sheet(v) { if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
+    closesheet() { ui.sheet = null; persist(); render(); },
+    step(v) { ui.step[T().id] = Math.min(4, Math.max(0, +v)); render(); const el = $("steps"); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
+    check(v) { change((s) => { const t = C.tentOf(s), k = C.iso(C.today()), days = (s.checks[t.id] = s.checks[t.id] || {}), list = (days[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(); list[+v] = list[+v] ? 0 : 1; days[k] = list; const limit = C.iso(C.addDays(C.today(), -120)); Object.keys(days).forEach((d) => { if (d < limit) delete days[d]; }); }); },
+    checkall() { change((s) => { const t = C.tentOf(s); (s.checks[t.id] = s.checks[t.id] || {})[C.iso(C.today())] = [1, 1, 1, 1, 1, 1, 1, 1, 1]; }); },
+    stage(v) { change((s) => { const t = C.tentOf(s); t.stage = v; if (C.isSoil(t)) t.week = "1"; else if (!C.weeks(v).includes(t.week)) t.week = C.weeks(v)[0]; }); },
+    week(v) { change((s) => { C.tentOf(s).week = v; }); },
+    useplan() { change((s) => { const t = C.tentOf(s); t.target = C.fmt(C.planEc(t.stage, t.week), 2); }); },
+    ec(v) { change((s) => { const t = C.tentOf(s); t.actual = C.fmt(Math.min(5, Math.max(0, (C.num(t.actual) || 0) + v * 0.01)), 2); }); },
+    water(v) { change((s) => { const t = C.tentOf(s); t.waterL = C.fmt(Math.min(500, Math.max(0.5, (C.num(t.waterL) || 0) + +v)), 1); }); },
+    strength(v) { change((s) => { C.tentOf(s).strength = v; }); },
+    added(v) { const d = draft(), key = C.isSoil(T()) ? v : +v, i = d.added.indexOf(key); if (i >= 0) d.added.splice(i, 1); else d.added.push(key); refreshOuts(); },
+    how() { ui.how = !ui.how; render(); }, clean() { ui.clean = !ui.clean; render(); },
+    dchange() { draft().change = !draft().change; render(); },
+    save: saveEntry,
+    calibrated() { change((s) => { s.cal = Date.now(); }, "Kalibrierung eingetragen"); },
+    delentry(v) { change((s) => { s.entries = s.entries.filter((e) => e.id !== v); }, "Eintrag gelöscht"); },
+    delrun(v) { change((s) => { s.runs = s.runs.filter((r) => r.id !== v); s.entries = s.entries.filter((e) => e.run !== v); }, "Durchgang gelöscht"); },
+    csv() { download("growpilot-tagebuch-" + C.iso(C.today()) + ".csv", "text/csv", C.csv(state)); },
+    export() { download("growpilot-backup-" + C.iso(C.today()) + ".json", "application/json", JSON.stringify(state)); },
+    import() { $("file").click(); },
+    share() {
+      const url = location.protocol === "https:" ? location.href.split("#")[0] : null;
+      if (!url) return toast("Erst die Seite über ihren Link im Internet öffnen, dann lässt sie sich teilen.");
+      if (navigator.share) navigator.share({ title: "GrowPilot", text: "GrowPilot: Rechner und Tagebuch für Hydro (Athena RDWC) und Erde (BioBizz). In Safari öffnen und zum Home-Bildschirm hinzufügen.", url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link kopiert"));
+      else toast(url);
+    },
+    calmove(v) { ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + +v, 1); render(); },
+    calsel(v) { ui.calSel = v; render(); },
+    addtask() { const title = (ui.task || "").trim(); if (!title) return toast("Erst eintragen, was geplant ist."); ui.task = ""; change((s) => { s.tasks.push({ id: C.newId("k"), date: ui.calSel, title: title.slice(0, 80), tent: s.cur, done: false, remind: true }); }, "Aufgabe geplant"); },
+    taskdone(v) { change((s) => { const k = s.tasks.find((x) => x.id === v); if (k) k.done = !k.done; }); },
+    deltask(v) { change((s) => { s.tasks = s.tasks.filter((x) => x.id !== v); }, "Aufgabe gelöscht"); },
+    training(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).training = v; }); $("sheet").scrollTop = y; },
+    template() { const tpl = C.taskTemplate(state, T()); change((s) => { s.tasks.push(...tpl); }, tpl.length + " Aufgaben angelegt"); },
+    problem(v) { ui.problem = ui.problem === +v ? -1 : +v; render(); },
+    newbottle(v) { ui.newBottle = ui.newBottle === v ? null : v; ui.price = ""; ui.other = ""; render(); },
+    startbottle(v) {
+      const name = ui.newBottle, ml = v === "other" ? C.num(ui.other) : +v, paid = C.num(ui.price);
+      if (!name || !(ml > 0)) return toast("Erst eine Größe eintragen.");
+      ui.newBottle = null;
+      change((s) => { s.stock[name] = { ml, ts: Date.now(), price: paid > 0 ? paid : null }; if (paid > 0) s.prices[name] = paid / ml; }, name + ": neue Packung gestartet");
+    },
+    medium(v) { const y = $("sheet").scrollTop; change((s) => { const t = C.tentOf(s); t.medium = v; if (v === "soil") { t.week = "1"; if (s.water.ro && !t.soilOn.includes("CalMag")) t.soilOn.push("CalMag"); } else if (!C.weeks(t.stage).includes(t.week)) t.week = C.weeks(t.stage)[0]; }); $("sheet").scrollTop = y; },
+    substrate(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).substrate = v; }); $("sheet").scrollTop = y; },
+    soilon(v) { const y = $("sheet").scrollTop; change((s) => { const t = C.tentOf(s); t.soilOn = C.SOIL_PRODUCTS.filter((p) => (p === v ? !t.soilOn.includes(p) : t.soilOn.includes(p))); }); $("sheet").scrollTop = y; },
+    addstrain() { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).strains.push({ id: C.newId("s"), name: "", count: 1, breeder: "", flowerDays: "" }); }); $("sheet").scrollTop = y; },
+    delstrain(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).strains.splice(+v, 1); }); $("sheet").scrollTop = y; },
+    active(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).active = v; }); $("sheet").scrollTop = y; },
+    bloomweeks(v) { change((s) => { C.tentOf(s).bloomWeeks = String(v); }); },
+    addtent() { change((s) => { const id = C.newId("t"), soil = s.mode === "soil"; s.tents.push(C.newTent(id, "Zelt " + (s.tents.length + 1), "20", soil ? { medium: "soil", week: "1", soilOn: C.SOIL_DEFAULT.concat(s.water.ro ? ["CalMag"] : []) } : {})); s.cur = id; }, "Neues Zelt angelegt"); $("sheet").scrollTop = 0; },
+    deltent() { const t = T(); ui.sheet = null; change((s) => { s.tents = s.tents.filter((x) => x.id !== t.id); s.cur = s.tents[0].id; s.entries = s.entries.filter((e) => e.tent !== t.id); s.runs = s.runs.filter((r) => r.tent !== t.id); }, "„" + t.name + "“ gelöscht"); },
+    mode(v) { change((s) => { s.mode = v; if (v === "soil") s.tents.forEach((t) => { if (!C.isSoil(t)) { t.medium = "soil"; t.week = "1"; } }); if (v === "hydro") s.tents.forEach((t) => { if (C.isSoil(t)) { t.medium = "hydro"; if (!C.weeks(t.stage).includes(t.week)) t.week = C.weeks(t.stage)[0]; } }); }); },
+    ro(v) { change((s) => { s.water.ro = v === "1"; }); },
+    closerun() {
+      const t = T(), c = ui.close, grams = t.strains.map((x, i) => C.num(c.grams[i])), total = t.strains.length ? (grams.some((g) => g != null) ? grams.reduce((a, g) => a + (g || 0), 0) : null) : C.num(c.total), id = C.newId("r");
+      ui.sheet = null;
+      change((s) => {
+        s.runs.push({ id, tent: t.id, name: c.name.trim() || "Durchgang " + (s.runs.filter((r) => r.tent === t.id).length + 1), end: Date.now(), yield: total, vegStart: t.vegStart, flowerStart: t.flowerStart, strains: t.strains.map((x, i) => ({ name: x.name || "Sorte " + (i + 1), count: x.count, grams: grams[i], breeder: x.breeder, flowerDays: x.flowerDays })), photos: [], note: c.note.trim() });
+        s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
+        const cur = C.tentOf(s); cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
+      }, "Durchgang abgeschlossen");
+    },
+    sumode(v) { ui.setup.mode = v; if (v === "soil" || v === "hydro") ui.setup.tents.forEach((x) => { x.medium = v; }); renderSheet(); $("sheet").scrollTop = 0; },
+    suadd() { ui.setup.tents.push({ name: "Zelt " + (ui.setup.tents.length + 1), vol: "", medium: ui.setup.mode === "soil" ? "soil" : "hydro" }); renderSheet(); },
+    sudel(v) { ui.setup.tents.splice(+v, 1); renderSheet(); },
+    suro(v) { ui.setup.ro = v === "1"; renderSheet(); },
+    sugo() {
+      const su = ui.setup, tents = su.tents.map((x, i) => { const v = C.num(x.vol), name = x.name.trim() || "Zelt " + (i + 1); return x.medium === "soil" ? C.newTent("t" + (i + 1), name, "20", { medium: "soil", week: "1", soilOn: C.SOIL_DEFAULT.concat(su.ro ? ["CalMag"] : []) }) : v > 0 ? C.newTent("t" + (i + 1), name, x.vol.trim()) : null; }).filter(Boolean);
+      if (!tents.length) return toast("Bitte bei mindestens einem Hydro-Zelt das Volumen in Litern eintragen.");
+      const s = C.defaults(); s.tents = tents; s.cur = tents[0].id; s.mode = su.mode; s.setupDone = true; s.water.ro = su.ro;
+      if (C.num(su.ec) != null) s.water[su.ro ? "roEc" : "tapEc"] = su.ec.trim();
+      state = s; fresh = false; persist(); render(); window.scrollTo(0, 0);
+    }
+  };
+  document.addEventListener("click", (ev) => {
+    const tipEl = ev.target.closest("[data-tip]");
+    if (tipEl) { const svg = tipEl.closest("[data-chart]"), id = svg.dataset.chart; ui.tip[id] = tipEl.dataset.tip; const box = document.querySelector('[data-tipbox="' + id + '"]'); if (box) box.textContent = tipEl.dataset.tip; return; }
+    const el = ev.target.closest("[data-act]");
+    if (!el) return;
+    let act = el.dataset.act, v = el.dataset.v;
+    if (act.indexOf("sumedium") === 0) { ui.setup.tents[+act.slice(8)].medium = v; return renderSheet(); }
+    if (actions[act]) actions[act](v);
+  });
+  $("optBtn").addEventListener("click", () => actions.sheet("options"));
+  $("toastUndo").addEventListener("click", () => { if (undoState) { state = C.normalize(JSON.parse(undoState)) || state; undoState = null; persist(); render(); } $("toast").classList.remove("on"); });
+  render();
+})();
+</script></body></html>
