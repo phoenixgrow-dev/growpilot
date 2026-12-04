@@ -472,6 +472,15 @@ const Core = (function () {
     return { grams, perPlant: grams != null && plants > 0 ? grams / plants : null, perWatt: grams != null && watts > 0 ? grams / watts : null, kwh, powerCost: power,
       perKwh: grams != null && kwh > 0 ? grams / kwh : null, cost: c, totalCost: total, totalPerGram: grams > 0 && total != null ? total / grams : null };
   }
+  /** Flaschen, die gerade wirklich gebraucht werden (wie Logic.inUse in der App). */
+  function inUse(s, soil) {
+    const tents = s.tents.filter((t) => isSoil(t) === soil && isActive(t));
+    if (soil) return (tents.length ? tents : s.tents.filter(isSoil)).reduce((a, t) => a.concat(t.soilOn), []);
+    if (!tents.length) return STOCK_NAMES.slice();
+    const out = ["Balance"];
+    tents.forEach((t) => { const p = phaseNow(t), dose = perGallon(p ? p.stage : t.stage, p ? p.week : t.week, 1, 0); PRODUCTS.forEach((n, i) => { if (dose[i] > 0.0005 && !out.includes(n)) out.push(n); }); });
+    return out;
+  }
   /** Was bis zur Ernte noch gebraucht wird. Erde nach Schema, Hydro geschätzt aus den letzten drei Wochen (ohne die letzte Blütewoche). */
   function demand(s) {
     const now = Date.now(), need = {}, guessed = {};
@@ -621,7 +630,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, powerCost, runKpi, demand, stretch };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, powerCost, runKpi, demand, stretch, inUse };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -1118,7 +1127,7 @@ if (typeof module !== "undefined") module.exports = Core;
     return '<svg class="bottle" viewBox="0 0 28 44" style="--h:' + h + 'px"><rect x="8" y="0" width="12" height="7" rx="2.5" fill="' + c + '"/><clipPath id="bc"><rect x="1" y="9" width="26" height="34" rx="7"/></clipPath><rect x="1" y="9" width="26" height="34" rx="7" fill="rgba(255,255,255,.08)"/><g clip-path="url(#bc)"><rect class="fill" x="1" y="' + (43 - h) + '" width="26" height="' + h + '" fill="' + c + '"/></g><rect x="1" y="9" width="26" height="34" rx="7" fill="none" stroke="' + c + '" stroke-opacity=".65" stroke-width="1.5"/></svg>';
   }
   function renderStock() {
-    const soilT = C.isSoil(T()), mine = (x) => C.isSoilProduct(x.name) === soilT, list = C.stock(state).filter(mine), need = C.demand(state).filter(mine), amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), missing = need.filter((x) => x.missing > 0);
+    const soilT = C.isSoil(T()), mine = (x) => C.isSoilProduct(x.name) === soilT, fitting = C.stock(state).filter(mine), use = C.inUse(state, soilT), hidden = fitting.filter((x) => !use.includes(x.name) && !(x.rest > 0) && !(x.weekly > 0)), list = ui.allBottles ? fitting : fitting.filter((x) => !hidden.includes(x)), need = C.demand(state).filter(mine), amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), missing = need.filter((x) => x.missing > 0);
     return (need.length ? card("Bedarf bis zur Ernte", hint(soilT ? "So viel brauchen deine Erde-Zelte noch bis zum Erntetermin, gerechnet nach dem BioBizz-Schema und deiner Gießmenge." : "So viel brauchen deine Hydro-Zelte noch bis zum Erntetermin, geschätzt aus deinem Verbrauch der letzten Wochen.") +
       need.map((x) => '<div style="margin-top:14px"><div class="row" style="align-items:center"><i class="dot" style="--c:' + color(x.name) + '"></i><b style="flex:1;font-size:16px">' + x.name + "</b><b>" + (x.estimated ? "ca. " : "") + amount(x.name, x.need) + "</b></div>" + (x.rest == null ? hint("Vorrat nicht gezählt. Unten „Neue Flasche“ antippen, dann sieht die App, ob es reicht.") : '<div style="margin:6px 0 4px">' + bar(x.rest / x.need, x.missing > 0 ? "#f2a93b" : color(x.name)) + "</div>" + (x.missing > 0 ? '<p class="hint" style="color:#f2a93b;font-weight:700">Es fehlen ' + amount(x.name, x.missing) + " · im Vorrat " + amount(x.name, x.rest) + "</p>" : hint("Reicht. Im Vorrat sind " + amount(x.name, x.rest) + "."))) + "</div>").join("") +
       (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:14px">Einkaufsliste teilen</button>' : "")) : "") + card("Flaschen-Vorrat", hint("Die Zählung startet je Flasche, sobald du eine neue anbrichst. Ab dann wird alles abgezogen, was du speicherst.") + (state.tents.some((t) => C.isSoil(t) !== soilT) ? hint("Gezeigt wird, was zu " + T().name + " gehört (" + (soilT ? "Erde · BioBizz" : "Hydro · Athena") + "). Für die anderen Flaschen oben das Zelt wechseln.") : "") + list.map((x) => {
@@ -1129,7 +1138,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (ui.newBottle === x.name) h += field("Preis der Flasche (freiwillig)", "ui.price", ui.price || "", { unit: "€", ph: "29,90" }) + hint("Welche Größe?") + '<div class="row" style="flex-wrap:wrap">' + (unit === "g" ? [[150, "150 g"]] : soilP ? [[500, "0,5 L"], [1000, "1 L"], [5000, "5 L"]] : [[946, "0,94 L"], [3785, "3,78 L"]]).map(([ml, l]) => '<button class="ghost" data-act="startbottle" data-v="' + ml + '">' + l + "</button>").join("") + "</div>" + '<div class="row">' + field("andere Größe", "ui.other", ui.other || "", { unit: unit }) + '<button class="ghost" data-act="startbottle" data-v="other">Starten</button></div>';
       h += '<div class="row" style="flex-wrap:wrap;margin-top:6px"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '">Preisvergleich</a><a class="link" target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '">eBay, günstigste zuerst</a></div></div>';
       return h;
-    }).join(""));
+    }).join("") + (hidden.length ? '<button class="link" data-act="allbottles" style="margin-top:10px">' + (ui.allBottles ? "Nicht gebrauchte Flaschen ausblenden" : "Weitere Flaschen zeigen (" + hidden.map((x) => x.name).join(", ") + ")") + "</button>" + (ui.allBottles ? "" : hint(soilT ? "Ausgeblendet ist, was unter „Zelt“ nicht angehakt ist." : "Ausgeblendet ist, was das Athena-Schema in der aktuellen Phase nicht dosiert.")) : ""));
   }
 
   // ------------------------------------------------------------ Fenster: Einrichtung, Zelt, Einstellungen, Abschluss
@@ -1370,6 +1379,7 @@ if (typeof module !== "undefined") module.exports = Core;
       Vault.open(ui.pending, ui.pw).then((r) => { if (!r) return toast("Das Passwort stimmt nicht."); ui.pw = ""; applyBackup(r.text); });
     },
     cmp(v) { ui.cmp = v; render(); },
+    allbottles() { ui.allBottles = !ui.allBottles; render(); },
     addheight() {
       const cm = C.num(ui.hcm), lamp = C.num(ui.hlamp);
       if (!(cm > 0 && cm <= 500)) return toast("Erst die Höhe in cm eingeben.");
