@@ -347,7 +347,7 @@ const Core = (function () {
   const newId = (p) => p + Date.now().toString(36) + Math.floor(100 + Math.random() * 900);
   function newTent(id, name, vol, extra) {
     return Object.assign({ id, name, vol, stage: "Veg", week: "3", target: "0,50", actual: "0,30", vegStart: "", flowerStart: "", phVeg: "", phFlower: "", bloomWeeks: "9", changeDays: "0",
-      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15" }, extra || {});
+      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15", calmag: "normal" }, extra || {});
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
@@ -472,6 +472,15 @@ const Core = (function () {
     return { grams, perPlant: grams != null && plants > 0 ? grams / plants : null, perWatt: grams != null && watts > 0 ? grams / watts : null, kwh, powerCost: power,
       perKwh: grams != null && kwh > 0 ? grams / kwh : null, cost: c, totalCost: total, totalPerGram: grams > 0 && total != null ? total / grams : null };
   }
+  // BioBizz Nutrient Schedule 2021, CalMag „Deficiency correction“, Substrate: 0,3–0,8 · 0,5–0,8 · 0,8–1,2 mL/L; „mehr“ nimmt den oberen Wert.
+  const CALMAG_MORE = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 1.2, 1.2], SOFT_EC = 0.4;
+  /** Gießplan eines Erde-Zelts fürs Einrühren: CalMag zuerst; bei „mehr“ die obere Mangel-Menge, unabhängig von der Stärke (wie Logic.soilPlan). */
+  function tentPlan(t, chart, liters, strength) {
+    const raw = soilPlan(t.substrate, chart, t.soilOn, liters, strength), plan = raw.filter((x) => x.name === "CalMag").concat(raw.filter((x) => x.name !== "CalMag"));
+    if (t.calmag !== "more" || chart < 1 || chart > 10) return plan;
+    const dose = CALMAG_MORE[chart - 1];
+    return plan.map((x) => (x.name === "CalMag" ? Object.assign({}, x, { perLiter: dose, total: dose * liters }) : x));
+  }
   /** Flaschen, die gerade wirklich gebraucht werden (wie Logic.inUse in der App). */
   function inUse(s, soil) {
     const tents = s.tents.filter((t) => isSoil(t) === soil && isActive(t));
@@ -494,7 +503,7 @@ const Core = (function () {
         const recent = entries.filter((e) => e.soil && now - e.ts <= 14 * DAY).length, perWeek = recent >= 2 ? Math.min(7, Math.max(1, recent / 2)) : 2.5, strength = num(t.strength) > 0 ? num(t.strength) : 100;
         for (let day = 0; day < h.daysLeft; day += 7) {
           const p = phaseOn(t, addDays(today(), day)), stage = p ? p.stage : t.stage, week = p ? Math.floor((p.day - 1) / 7) + 1 : (parseInt(t.week, 10) || 1), share = Math.min(7, h.daysLeft - day) / 7;
-          soilPlan(t.substrate, chartWeek(stage, week, num(t.bloomWeeks) || 9), t.soilOn, liters, strength).forEach((l) => { need[l.name] = (need[l.name] || 0) + l.total * perWeek * share; });
+          tentPlan(t, chartWeek(stage, week, num(t.bloomWeeks) || 9), liters, strength).forEach((l) => { need[l.name] = (need[l.name] || 0) + l.total * perWeek * share; });
         }
       } else {
         const recent = entries.filter((e) => e.ts >= now - 21 * DAY && !e.soil);
@@ -630,7 +639,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, powerCost, runKpi, demand, stretch, inUse };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -850,8 +859,11 @@ if (typeof module !== "undefined") module.exports = Core;
         if (t.soilOn.includes("Bio-Grow") && t.soilOn.includes("Fish-Mix")) notes.push("Bio-Grow und Fish-Mix ersetzen sich: Fish-Mix im Wachstum, ab der Blüte Bio-Grow.");
         if (t.soilOn.includes("Alg-A-Mic") && t.substrate === "all") notes.push("Alg-A-Mic steht im All-Mix-Schema nicht und fehlt deshalb hier.");
         if (t.soilOn.includes("Microbes")) notes.push("Microbes nur einmal pro Woche geben, bei hohem Bedarf zweimal.");
-        if (t.soilOn.includes("CalMag")) notes.push("CalMag: Menge zur Vorbeugung bei Osmose- oder sehr weichem Wasser.");
+        const tapEc = C.ecMs(state.water.tapEc);
+        if (t.soilOn.includes("CalMag") && t.calmag === "more") notes.push("CalMag: erhöhte Menge gegen Mangel (obere BioBizz-Angabe). Sind die Flecken weg, unter „Zelt“ wieder auf Vorbeugung stellen.");
+        else if (t.soilOn.includes("CalMag")) notes.push("CalMag: Menge zur Vorbeugung bei Osmose- oder sehr weichem Wasser. Zeigen sich trotzdem rostbraune Flecken, unter „Zelt“ auf „Mangel beheben“ stellen.");
         else if (state.water.ro) notes.push("Du nutzt Osmosewasser: BioBizz empfiehlt dann CalMag bei jedem Gießen. Unter „Zelt“ anhaken.");
+        else if (tapEc != null && tapEc < C.SOFT_EC) notes.push("Dein Leitungswasser ist weich (EC " + C.fmt(tapEc, 2) + "). Faustregel unter Growern, keine BioBizz-Angabe: unter 0,4 mS lohnt sich CalMag bei jedem Gießen. Unter „Zelt“ anhaken.");
       }
       return html + notes.map((n) => hint(n)).join("");
     },
@@ -894,7 +906,7 @@ if (typeof module !== "undefined") module.exports = Core;
   // ------------------------------------------------------------ Heute: Erde
   function soilCalc(t) {
     const sw = C.soilWeek(t), l = C.num(t.waterL), liters = l > 0 ? l : null, st = C.num(t.strength), strength = st > 0 ? st : 100;
-    const raw = liters ? C.soilPlan(t.substrate, sw.chart, t.soilOn, liters, strength) : [], plan = raw.filter((x) => x.name === "CalMag").concat(raw.filter((x) => x.name !== "CalMag"));   // CalMag zuerst, wie im BioBizz-Datenblatt
+    const plan = liters ? C.tentPlan(t, sw.chart, liters, strength) : [];   // CalMag zuerst, wie im BioBizz-Datenblatt
     return { sw, liters, strength, plan, sum: plan.filter((x) => C.soilUnit(x.name) === "mL").reduce((a, x) => a + x.total, 0) };
   }
   function todaySoil(t) {
@@ -1160,7 +1172,7 @@ if (typeof module !== "undefined") module.exports = Core;
         '<div class="row" style="flex-wrap:wrap">' + C.ADLITES.map(([n, w]) => '<button class="ghost" data-act="adddev" data-v="' + n + '">' + n + " · " + w + " W</button>").join("") + '<button class="ghost" data-act="adddev" data-v="">+ Andere</button></div>' +
         (t.devices || []).map((d, i) => '<div class="item" style="display:block"><div class="row">' + field("Gerät", "dev." + i + ".name", d.name, { mode: "text" }) + field("Leistung", "dev." + i + ".watts", d.watts, { unit: "W" }).replace('class="f unit"', 'class="f unit" style="flex:.6"') + '<button class="x" data-act="deldev" data-v="' + i + '" aria-label="Gerät entfernen">✕</button></div><div class="row">' + field("Stunden im Wachstum", "dev." + i + ".hVeg", d.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "dev." + i + ".hFlower", d.hFlower, { unit: "h" }) + "</div></div>").join("") +
         hint("IR heißt bei Mars Hydro das Far Red (730–745 nm). Nutzt du nur eine Leiste aus dem Set, die Wattzahl halbieren.") + out("power")) +
-      (soil ? card("Erde und Dünger", seg("substrate", [["light", "Light-Mix"], ["all", "All-Mix"]], t.substrate) + hint(t.substrate === "all" ? "All-Mix ist kräftig vorgedüngt, das Schema gibt deshalb weniger Bio-Grow." : "Light-Mix ist nur leicht vorgedüngt. Das gleiche Schema gilt für Coco-Mix.") + "<h3>Deine BioBizz-Flaschen</h3>" + C.SOIL_PRODUCTS.map((n) => '<button class="check ' + (t.soilOn.includes(n) ? "on" : "") + '" data-act="soilon" data-v="' + n + '"><i>' + (t.soilOn.includes(n) ? "✓" : "") + "</i><div><b>" + n + "</b><span>" + ABOUT[n] + "</span></div></button>").join("") + field("Ans Gießen erinnern nach", "tent.waterDays", t.waterDays, { unit: "Tagen" })) : "") +
+      (soil ? card("Erde und Dünger", seg("substrate", [["light", "Light-Mix"], ["all", "All-Mix"]], t.substrate) + hint(t.substrate === "all" ? "All-Mix ist kräftig vorgedüngt, das Schema gibt deshalb weniger Bio-Grow." : "Light-Mix ist nur leicht vorgedüngt. Das gleiche Schema gilt für Coco-Mix.") + "<h3>Deine BioBizz-Flaschen</h3>" + C.SOIL_PRODUCTS.map((n) => '<button class="check ' + (t.soilOn.includes(n) ? "on" : "") + '" data-act="soilon" data-v="' + n + '"><i>' + (t.soilOn.includes(n) ? "✓" : "") + "</i><div><b>" + n + "</b><span>" + ABOUT[n] + "</span></div></button>").join("") + (t.soilOn.includes("CalMag") ? "<h3>CalMag-Menge</h3>" + seg("calmag", [["normal", "Vorbeugung"], ["more", "Mangel beheben"]], t.calmag === "more" ? "more" : "normal") + hint(t.calmag === "more" ? "Obere BioBizz-Angabe gegen Mangel: 0,8 mL je Liter bis Woche 8, danach 1,2. Gilt unabhängig von der eingestellten Stärke." : "BioBizz-Schema zur Vorbeugung bei Osmose- oder weichem Wasser: 0,3 mL je Liter bis Woche 6, dann 0,5, zum Schluss 0,8.") : "") + field("Ans Gießen erinnern nach", "tent.waterDays", t.waterDays, { unit: "Tagen" })) : "") +
       card("Phasen", field("Wachstum seit", "tent.vegStart", t.vegStart, { type: "date", mode: "none" }) + field("Blüte seit", "tent.flowerStart", t.flowerStart, { type: "date", mode: "none" }) + field("Blütedauer", "tent.bloomWeeks", t.bloomWeeks, { unit: "Wochen" }) + hint(p ? "Heute: " + C.stageName(p.stage) + " Tag " + p.day + ". Tage und Woche zählen von selbst weiter." : "Mit Startdatum zählt die App Wachstums- und Blütetage von selbst.") + "<h3>Training</h3>" + pills("training", C.TRAININGS, t.training) + hint("Danach richtet sich die Vorlage im Kalender.")) +
       card("Sorten", (t.strains.length ? "" : hint("Noch keine Sorte eingetragen.")) + t.strains.map((x, i) => '<div class="row">' + field("Sorte", "strain." + i + ".name", x.name, { mode: "text" }) + field("Pflanzen", "strain." + i + ".count", x.count, { mode: "numeric" }).replace('class="f"', 'class="f" style="flex:.5"') + '<button class="x" data-act="delstrain" data-v="' + i + '">✕</button></div><div class="row">' + field("Züchter", "strain." + i + ".breeder", x.breeder, { mode: "text", ph: "freiwillig" }) + field("Blütezeit", "strain." + i + ".flowerDays", x.flowerDays, { unit: "Tage", mode: "numeric" }).replace('class="f unit"', 'class="f unit" style="flex:.7"') + '</div><div style="height:12px"></div>').join("") + '<button class="ghost" data-act="addstrain">+ Sorte</button>' +
         (longest && String(lw) !== String(t.bloomWeeks) ? info(null, "Längste Blütezeit laut Züchter: " + longest + " Tage, also etwa " + lw + " Wochen. Eingestellt sind " + t.bloomWeeks + " Wochen.", false, '<div style="margin-top:8px"><button class="ghost" data-act="bloomweeks" data-v="' + lw + '">Auf ' + lw + " Wochen stellen</button></div>") : "")) +
@@ -1380,6 +1392,7 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     cmp(v) { ui.cmp = v; render(); },
     allbottles() { ui.allBottles = !ui.allBottles; render(); },
+    calmag(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).calmag = v; }); $("sheet").scrollTop = y; },
     addheight() {
       const cm = C.num(ui.hcm), lamp = C.num(ui.hlamp);
       if (!(cm > 0 && cm <= 500)) return toast("Erst die Höhe in cm eingeben.");
