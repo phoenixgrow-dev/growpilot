@@ -460,7 +460,7 @@ const Core = (function () {
     return [v ? Math.max(0, daysBetween(v, f || end)) : null, f ? Math.max(0, daysBetween(f, end)) : null];
   }
   /** Abgeschlossener Durchgang in der Fassung zum Teilen: Kennzahlen und Wochenwerte, ohne Notizen und Kosten. Gleiches Format wie die Android-App. */
-  function shareRun(s, r) {
+  function shareRun(s, r, tips, withSteps) {
     const es = s.entries.filter((e) => e.run === r.id).sort((a, b) => a.ts - b.ts), soil = es.some((e) => e.soil), pd = phaseDays(r.vegStart, r.flowerStart, dateOf(r.end)), groups = {};
     es.forEach((e) => { const k = e.stage + "|" + (parseInt(e.week, 10) || 0); (groups[k] = groups[k] || []).push(e); });
     const weeks = Object.keys(groups).map((k) => {
@@ -468,8 +468,16 @@ const Core = (function () {
       return { stage: k.split("|")[0], week: +k.split("|")[1], ec: soil || !fed.length ? null : Math.max(...fed.map((e) => e.target)), mlPerL: soil && fed.length ? avg(fed.map((e) => e.sum / e.vol)) : null, ph: phs.length ? avg(phs) : null };
     }).sort((a, b) => (a.stage === b.stage ? a.week - b.week : a.stage === "Veg" ? -1 : 1));
     const mixes = es.filter((e) => e.sum > 0 || e.soil), tent = s.tents.find((t) => t.id === r.tent);
+    const v = parseDate(r.vegStart), f = parseDate(r.flowerStart), endDay = dateOf(r.end);
+    const steps = withSteps === false ? [] : s.tasks.filter((k) => k.done && k.tent === r.tent).map((k) => {
+      const d = parseDate(k.date);
+      if (!d || d > endDay) return null;
+      if (f && d >= f) return { stage: "Flower", day: daysBetween(f, d) + 1, title: k.title };
+      if (v && d >= v) return { stage: "Veg", day: daysBetween(v, d) + 1, title: k.title };
+      return null;
+    }).filter(Boolean).sort((a, b) => (a.stage === b.stage ? a.day - b.day : a.stage === "Veg" ? -1 : 1));
     return { growpilot_run: 1, id: r.id, from: (s.shareName || "").trim(), name: r.name, soil, end: r.end, grams: r.yield == null ? null : r.yield, plants: (r.strains || []).reduce((a, y) => a + (y.count || 0), 0),
-      lightW: r.lightW == null ? null : r.lightW, kwh: r.kwh == null ? null : r.kwh, vegDays: pd[0], flowerDays: pd[1], nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), count: mixes.length, training: tent ? tent.training || "" : "", note: "",
+      lightW: r.lightW == null ? null : r.lightW, kwh: r.kwh == null ? null : r.kwh, vegDays: pd[0], flowerDays: pd[1], nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), count: mixes.length, training: tent ? tent.training || "" : "", note: String(tips || "").trim().slice(0, 400), steps,
       strains: (r.strains || []).map((y) => ({ name: y.name, count: y.count, grams: y.grams == null ? null : y.grams, breeder: y.breeder || "", flowerDays: y.flowerDays || "" })), weeks };
   }
   /** Prüft eine empfangene Datei; null, wenn es kein geteilter Durchgang ist. Texte werden gekürzt. */
@@ -477,7 +485,8 @@ const Core = (function () {
     if (!o || o.growpilot_run !== 1) return null;
     const n = (v) => (typeof v === "number" && isFinite(v) ? v : null), t = (v, len) => String(v == null ? "" : v).slice(0, len);
     return { growpilot_run: 1, id: t(o.id || "x", 40), from: t(o.from, 30), name: t(o.name || "Durchgang", 50), soil: !!o.soil, end: n(o.end) || 0, grams: n(o.grams), plants: Math.min(999, Math.max(0, parseInt(o.plants, 10) || 0)), lightW: n(o.lightW), kwh: n(o.kwh),
-      vegDays: n(o.vegDays), flowerDays: n(o.flowerDays), nutrientMl: n(o.nutrientMl) || 0, count: parseInt(o.count, 10) || 0, training: t(o.training, 10), note: t(o.note, 200),
+      vegDays: n(o.vegDays), flowerDays: n(o.flowerDays), nutrientMl: n(o.nutrientMl) || 0, count: parseInt(o.count, 10) || 0, training: t(o.training, 10), note: t(o.note, 400),
+      steps: (Array.isArray(o.steps) ? o.steps : []).slice(0, 60).map((x) => ({ stage: x.stage === "Flower" ? "Flower" : "Veg", day: Math.min(400, Math.max(1, parseInt(x.day, 10) || 1)), title: t(x.title, 80) })),
       strains: (Array.isArray(o.strains) ? o.strains : []).slice(0, 20).map((y) => ({ name: t(y.name, 40), count: Math.max(1, parseInt(y.count, 10) || 1), grams: n(y.grams), breeder: t(y.breeder, 40), flowerDays: t(y.flowerDays, 3) })),
       weeks: (Array.isArray(o.weeks) ? o.weeks : []).slice(0, 40).map((w) => ({ stage: w.stage === "Flower" ? "Flower" : "Veg", week: Math.min(30, Math.max(0, parseInt(w.week, 10) || 0)), ec: n(w.ec), mlPerL: n(w.mlPerL), ph: n(w.ph) })) };
   }
