@@ -244,6 +244,10 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 .phlabels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .phlabels b{color:var(--ink)}
 .drop{width:54px;flex:none}
+
+.newsrow{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.newsrow .num{flex:none;width:30px;height:30px;font-size:15px}
+.newsrow b{font-size:17px}
 </style>
 </head>
 <body>
@@ -1475,7 +1479,7 @@ if (typeof module !== "undefined") module.exports = Core;
       card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
       card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
       card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>') +
-      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
+      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button><button class="link" data-act="news">Das ist neu</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
   }
   function sheetClose() {
     const t = T(), c = ui.close;
@@ -1485,6 +1489,20 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Alles zählt von selbst", "Trag im Zelt Startdatum und Sorten ein. Dann zählt die App Wochen und Tage bis zur Ernte und füllt den Kalender mit Vorlagen."],
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
+  // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
+  const NEWS_ID = 1, NEWS_KEY = "growpilot-news";
+  const NEWS = [
+    ["Klima auf einen Blick", "Auf „Heute“ zeigen Zeiger Luft, VPD und Feuchte aus deiner letzten Messung von Hand, darunter steht das Soll der Woche. Ohne Messung siehst du das Soll."],
+    ["pH-Leiste", "Im pH-Schritt siehst du auf einer farbigen Leiste, wo du stehst: umrandet das Ziel, Punkt = gemessen, Ring = danach."],
+    ["Wasser auf einen Blick", "In den Einstellungen bei „Wasser“ steht, was wirklich ins System kommt und ob dein Wasser weich ist."],
+    ["Soll-Band im Verlauf", "Die Kurve „Klima im Zelt“ zeigt das VPD-Soll der Woche als helles Band."],
+    ["Ohne Internet", "GrowPilot startet auch offline. Updates kommen von selbst, sobald du wieder online öffnest."]
+  ];
+  const newsSeen = () => { try { return Number(localStorage.getItem(NEWS_KEY)) || 0; } catch (e) { return NEWS_ID; } };
+  const newsMark = () => { try { localStorage.setItem(NEWS_KEY, String(NEWS_ID)); } catch (e) {} };
+  function sheetNews() {
+    return '<div class="intro"><b style="color:var(--accent);font-size:18px;font-weight:900">GrowPilot</b><h2 style="margin:6px 0 14px;font-size:30px">Das ist neu</h2>' + NEWS.map((n, i) => '<div class="newsrow"><span class="num on">' + (i + 1) + "</span><div><b>" + esc(n[0]) + "</b>" + hint(n[1]) + "</div></div>").join("") + '<button class="btn" style="width:100%;margin-top:14px" data-act="newsdone">Alles klar</button></div>';
+  }
   function sheetIntro() {
     const i = Math.min(INTRO.length - 1, ui.intro), last = i === INTRO.length - 1;
     const pics = ['<div class="row" style="justify-content:center;align-items:center">' + [1, 2, 3, 4, 5].map((n) => '<span class="num' + (n <= 3 ? " on" : "") + (n === 3 ? " big" : "") + '">' + n + "</span>").join("") + "</div>",
@@ -1523,7 +1541,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : state.introSeen === false && ui.sheet !== "filepass" ? "intro" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -1640,6 +1658,8 @@ if (typeof module !== "undefined") module.exports = Core;
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
     intronext() { ui.intro++; renderSheet(); $("sheet").scrollTop = 0; },
+    newsdone() { newsMark(); ui.sheet = null; render(); },
+    news() { ui.sheet = "news"; render(); $("sheet").scrollTop = 0; },
     introdone() { ui.intro = 0; change((s) => { s.introSeen = true; }); },
     introagain() { ui.sheet = null; ui.intro = 0; change((s) => { s.introSeen = false; }); $("sheet").scrollTop = 0; },
     tent(v) { ui.fresh = true; change((s) => { s.cur = v; s.tents.forEach((t) => { const p = C.phaseNow(t); if (p && !C.isSoil(t)) { t.stage = p.stage; t.week = p.week; } else if (p) t.stage = p.stage; }); }); },
@@ -1848,6 +1868,8 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   window.addEventListener("offline", () => toast("Kein Internet. GrowPilot läuft weiter, deine Daten werden wie gewohnt gespeichert."));
   if (navigator.onLine === false) setTimeout(() => toast("Kein Internet. Du nutzt die zuletzt geladene Version, alles wird wie gewohnt gespeichert."), 600);
+  // Frisch eingerichtet: nichts zeigen, nur merken. Nach einem Update: einmal „Das ist neu“.
+  if (!lockedRaw) { if (!state.setupDone || state.introSeen === false) newsMark(); else if (newsSeen() < NEWS_ID && !ui.sheet) ui.sheet = "news"; }
   $("optBtn").addEventListener("click", () => actions.sheet("options"));
   $("toastUndo").addEventListener("click", () => { if (undoState) { state = C.normalize(JSON.parse(undoState)) || state; undoState = null; persist(); render(); } $("toast").classList.remove("on"); });
   render();
