@@ -826,7 +826,7 @@ if (typeof module !== "undefined") module.exports = Core;
   else try { state = C.normalize(JSON.parse(stored || "null")); } catch (e) { state = null; }
   let fresh = !state && !lockedRaw;
   if (!state) state = C.defaults();
-  const ui = { tab: "home", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, badge: -1, year: 0, checkList: false, clean: false, how: false };
+  const ui = { tab: "home", dry: {}, step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, badge: -1, year: 0, checkList: false, clean: false, how: false };
   const T = () => C.tentOf(state);
   const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
   const persist = () => {
@@ -1356,6 +1356,12 @@ if (typeof module !== "undefined") module.exports = Core;
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
+    // Trocknung: Ernten, die getrennt vom Zelt trocknen
+    html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
+      const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
+      const names = r.strains.length ? r.strains.map((x) => (x.count > 1 ? x.count + "× " : "") + x.name) : ["Ertrag gesamt (trocken)"];
+      return card("Trocknung · " + tn, '<p class="hint ink"><b style="font-size:22px">Trockentag ' + days + "</b></p>" + hint("Geerntet am " + C.short(r.end) + (r.wetG ? " · nass " + C.fmt(r.wetG, 0) + " g" : "") + ". Fertig ist es, wenn dünne Zweige beim Biegen knacken statt sich zu biegen.") + names.map((n, i) => field(n, "dry." + r.id + "." + i, d[i] || "", { unit: "g" })).join("") + '<button class="btn" style="margin-top:10px" data-act="drydone" data-v="' + esc(r.id) + '">Fertig getrocknet</button>');
+    }).join("");
     let week = "";
     for (let k = 0; k < 7; k++) {
       const day = C.addDays(t0, k), key = C.iso(day), ts = state.tasks.filter((x) => x.date === key && !x.done);
@@ -1534,6 +1540,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const NEWS_ID = 2, NEWS_KEY = "growpilot-news";
   const NEWS = [
     ["Übersicht als Startseite", "Alle Zelte auf einen Blick: Phase, letzte Werte, letzter Eintrag und was heute fällig ist. Darunter die nächsten sieben Tage. Ein Zelt antippen öffnet den Rundgang."],
+    ["Trocknen getrennt vom Zelt", "Am Erntetag kannst du „Woanders trocknen“ wählen. Das Zelt ist sofort frei, die Ernte läuft in der Übersicht unter „Trocknung“ weiter, bis du das Trockengewicht einträgst."],
     ["Kalender mit Legende", "Unter dem Monat steht, was am gewählten Tag war oder ansteht. Ohne Auswahl zeigt er heute."],
     ["Klima auf einen Blick", "Auf „Heute“ zeigen Zeiger Luft, VPD und Feuchte aus deiner letzten Messung von Hand, darunter steht das Soll der Woche. Ohne Messung siehst du das Soll."],
     ["pH-Leiste", "Im pH-Schritt siehst du auf einer farbigen Leiste, wo du stehst: umrandet das Ziel, Punkt = gemessen, Ring = danach."],
@@ -1559,7 +1566,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const items = [["Trichome geprüft", "Der letzte Check passt zu deinem Ziel."], ["Zuletzt nur Wasser", C.isSoil(t) ? "BioBizz: in der letzten Woche nur klares Wasser." : "Athena: die letzten 1–2 Wochen gespült."], ["Werkzeug bereit", "Saubere Schere, Handschuhe, Unterlage."], ["Trockenplatz bereit", "Dunkel, kühl und mit etwas Luftbewegung."]];
     return sheetWrap("Erntetag · " + t.name, card("1 · Vor dem Schnitt", items.map((x, i) => '<button class="check ' + (hv.checks[i] ? "on" : "") + '" data-act="hvcheck" data-v="' + i + '"><i>' + (hv.checks[i] ? "✓" : "") + "</i><div><b>" + x[0] + "</b><span>" + x[1] + "</span></div></button>").join("")) +
       card("2 · Nassgewicht", hint("Direkt nach dem Schnitt wiegen, mit Stielen so wie du trocknest. Freiwillig, aber damit siehst du später, wie viel beim Trocknen verloren geht.") + Array.from({ length: n }, (_, i) => { const x = t.strains[i]; return field(!x ? "Nassgewicht gesamt" : (x.count > 1 ? x.count + "× " : "") + (x.name || "Sorte " + (i + 1)), "harvest.wet." + i, hv.wet[i] || "", { unit: "g" }); }).join("")) +
-      card("3 · Trocknen", hint("Ab jetzt zählt die App die Trockentage und stoppt Rundgang und Erinnerungen für dieses Zelt. Ist alles trocken, trägst du das Trockengewicht ein und der Durchgang wird archiviert.") + '<button class="btn" data-act="doharvest" style="margin-top:12px">Ernte eintragen</button>'), true);
+      card("3 · Trocknen", '<button class="check ' + (hv.away ? "on" : "") + '" data-act="hvaway"><i>' + (hv.away ? "✓" : "") + "</i><div><b>Woanders trocknen, zum Beispiel im VCure</b><span>Das Zelt ist sofort wieder frei.</span></div></button>" + hint(hv.away ? "Die Ernte erscheint in der Übersicht unter „Trocknung“. Dort trägst du später das Trockengewicht ein." : "Ab jetzt zählt die App die Trockentage und stoppt Rundgang und Erinnerungen für dieses Zelt. Ist alles trocken, trägst du das Trockengewicht ein und der Durchgang wird archiviert.") + '<button class="btn" data-act="doharvest" style="margin-top:12px">Ernte eintragen</button>'), true);
   }
   function sheetDone() {
     const r = state.runs.find((x) => x.id === ui.done);
@@ -1624,6 +1631,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (p[0] === "tent") t[p[1]] = value;
     else if (p[0] === "draft") draft()[p[1]] = value;
     else if (p[0] === "water") state.water[p[1]] = value;
+    else if (p[0] === "dry") (ui.dry[p[1]] = ui.dry[p[1]] || [])[+p[2]] = value;
     else if (p[0] === "s") state[p[1]] = value;
     else if (p[0] === "ui") ui[p[1]] = value;
     else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
@@ -1707,7 +1715,7 @@ if (typeof module !== "undefined") module.exports = Core;
     introdone() { ui.intro = 0; change((s) => { s.introSeen = true; }); },
     introagain() { ui.sheet = null; ui.intro = 0; change((s) => { s.introSeen = false; }); $("sheet").scrollTop = 0; },
     tent(v) { ui.fresh = true; change((s) => { s.cur = v; s.tents.forEach((t) => { const p = C.phaseNow(t); if (p && !C.isSoil(t)) { t.stage = p.stage; t.week = p.week; } else if (p) t.stage = p.stage; }); }); },
-    sheet(v) { if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; if (v === "harvest") ui.harvest = { checks: [0, 0, 0, 0], wet: [] }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
+    sheet(v) { if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; if (v === "harvest") ui.harvest = { checks: [0, 0, 0, 0], wet: [], away: 0 }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
     closesheet() { ui.sheet = null; persist(); render(); },
     step(v) { ui.step[T().id] = Math.min(4, Math.max(0, +v)); render(); const el = $("steps"); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
     check(v) { change((s) => { const t = C.tentOf(s), k = C.iso(C.today()), days = (s.checks[t.id] = s.checks[t.id] || {}), list = (days[k] || [0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(); list[+v] = list[+v] ? 0 : 1; days[k] = list; const limit = C.iso(C.addDays(C.today(), -120)); Object.keys(days).forEach((d) => { if (d < limit) delete days[d]; }); }); },
@@ -1771,7 +1779,31 @@ if (typeof module !== "undefined") module.exports = Core;
     budcolor(v) { const p = v.split("|"), y = $("sheet").scrollTop; change((st) => { const x = C.tentOf(st).strains[+p[0]]; if (x) x.color = p[1] || ""; }); $("sheet").scrollTop = y; },
     copytent() { change((st) => { const src = C.tentOf(st), id = C.newId("t"), cp = JSON.parse(JSON.stringify(src)); Object.assign(cp, { id, name: (src.name + " 2").slice(0, 24), vegStart: "", flowerStart: "", stage: "Veg", week: C.isSoil(src) ? "1" : "Initial", harvestTs: 0, wet: [], seedCost: "", soilCost: "" }); cp.strains.forEach((x) => { x.id = C.newId("s"); }); (cp.devices || []).forEach((d) => { d.id = C.newId("d"); }); st.tents.push(cp); st.cur = id; }, "Zelt kopiert"); $("sheet").scrollTop = 0; },
     hvcheck(v) { ui.harvest.checks[+v] = ui.harvest.checks[+v] ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
-    doharvest() { const wet = ui.harvest.wet.slice(); ui.sheet = null; ui.fresh = true; change((st) => { const t = C.tentOf(st); t.harvestTs = Date.now(); t.wet = wet.map((v) => String(v || "")); }, "Ernte eingetragen"); burst(); window.scrollTo(0, 0); },
+    hvaway() { ui.harvest.away = ui.harvest.away ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
+    drydone(v) {
+      const r = state.runs.find((x) => x.id === v); if (!r) return;
+      const d = ui.dry[v] || [], grams = (r.strains.length ? r.strains : [null]).map((_, i) => C.num(d[i])), total = grams.some((g) => g != null) ? grams.reduce((a, g) => a + (g || 0), 0) : null;
+      if (total == null) return toast("Erst das Trockengewicht eintragen.");
+      ui.sheet = "done"; ui.done = v;
+      change((st) => { const run = st.runs.find((x) => x.id === v); run.yield = total; run.strains.forEach((x, i) => { x.grams = grams[i]; }); run.drying = false; }, "Trocknung abgeschlossen");
+    },
+    doharvest() {
+      if (ui.harvest.away) {
+        // Trocknen getrennt vom Zelt: Durchgang sofort ins Archiv, Zelt frei, Trockengewicht kommt später über die Übersicht
+        const t = T(), now = Date.now(), id = C.newId("r"), wetG = ui.harvest.wet.reduce((a, v) => a + (C.num(v) || 0), 0), extra = C.extraCost(t);
+        ui.sheet = null; ui.fresh = true; ui.tab = "home";
+        change((s) => {
+          const cur = C.tentOf(s), lw = C.lightWatts(cur);
+          s.runs.push({ id, tent: t.id, wetG: wetG > 0 ? wetG : null, extraCost: extra, name: "Durchgang " + (s.runs.filter((r) => r.tent === t.id).length + 1), end: now, yield: null, vegStart: t.vegStart, flowerStart: t.flowerStart, strains: t.strains.map((x, i) => ({ name: x.name || "Sorte " + (i + 1), count: x.count, grams: null, breeder: x.breeder, flowerDays: x.flowerDays })), photos: [], note: "", kwh: C.energyKwh(cur, t.vegStart, t.flowerStart, C.dateOf(now)), lightW: lw > 0 ? lw : null, drying: true, dryDev: "" });
+          s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
+          s.trichomes.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
+          s.heights.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
+          cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
+        }, "Ernte eingetragen, das Zelt ist frei");
+        burst(); window.scrollTo(0, 0); return;
+      }
+      const wet = ui.harvest.wet.slice(); ui.sheet = null; ui.fresh = true; change((st) => { const t = C.tentOf(st); t.harvestTs = Date.now(); t.wet = wet.map((v) => String(v || "")); }, "Ernte eingetragen"); burst(); window.scrollTo(0, 0);
+    },
     unharvest() { change((st) => { const t = C.tentOf(st); t.harvestTs = 0; t.wet = []; }, "Ernte zurückgenommen"); },
     guidedone() { ui.guide = false; if (ui.sheet === "guide") ui.sheet = null; render(); $("sheet").scrollTop = 0; },
     donedone() { ui.sheet = null; ui.done = null; render(); },
