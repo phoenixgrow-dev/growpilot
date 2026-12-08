@@ -248,6 +248,13 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 .newsrow{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
 .newsrow .num{flex:none;width:30px;height:30px;font-size:15px}
 .newsrow b{font-size:17px}
+
+.agenda{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:6px;color:var(--ink);font:inherit;font-size:14px}
+.agenda.sel{background:rgba(255,255,255,.06)}
+.agenda>b{flex:none;width:52px}
+.agenda>b.now{color:var(--accent)}
+.agenda .past{color:var(--muted)}
+.agenda>span{display:flex;flex-direction:column;gap:2px}
 </style>
 </head>
 <body>
@@ -1328,7 +1335,7 @@ if (typeof module !== "undefined") module.exports = Core;
 
   // ------------------------------------------------------------ Kalender
   function renderCal(t) {
-    const t0 = C.today();
+    const t0 = C.today(), wdShort = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     if (!ui.calMonth) ui.calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
     const m = ui.calMonth, first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, count = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     const byDay = {}; state.entries.filter((e) => e.tent === t.id).forEach((e) => { const k = C.iso(C.dateOf(e.ts)); (byDay[k] = byDay[k] || []).push(e); });
@@ -1338,10 +1345,18 @@ if (typeof module !== "undefined") module.exports = Core;
       const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), p = C.phaseOn(t, day), es = byDay[k] || [], ts = tasks.filter((x) => x.date === k);
       grid += '<button data-act="calsel" data-v="' + k + '" class="' + (k === C.iso(t0) ? "today " : "") + (k === ui.calSel ? "sel" : "") + '">' + d + "<small>" + (p ? (p.stage === "Veg" ? "W" : "B") + p.day : "&nbsp;") + "</small><em>" + (es.some((e) => e.sum > 0 || e.soil) ? '<i style="background:var(--accent)"></i>' : es.length ? '<i style="background:var(--blue)"></i>' : "") + (ts.length ? '<i style="background:#e24d8b"></i>' : "") + "</em></button>";
     }
+    // Legende zum Monat: Tag für Tag, was gemacht wurde und was ansteht; antippen wählt den Tag
+    let agenda = "";
+    for (let d = 1; d <= count; d++) {
+      const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), es = (byDay[k] || []).slice().sort((a, b) => a.ts - b.ts), ts = tasks.filter((x) => x.date === k), past = day < t0;
+      if (!es.length && !ts.length) continue;
+      const lines = es.map((e) => [e.sum > 0 || e.soil ? "var(--accent)" : "var(--blue)", e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" + (e.sum > 0 ? " mit Dünger" : ", nur Wasser") : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung · EC " + C.fmt(e.actual, 2), false]).concat(ts.map((x) => ["#e24d8b", x.title, x.done]));
+      agenda += '<button class="agenda' + (k === ui.calSel ? " sel" : "") + '" data-act="calsel" data-v="' + k + '"><b class="' + (k === C.iso(t0) ? "now" : past ? "past" : "") + '">' + wdShort[day.getDay()] + " " + d + ".</b><span>" + lines.map((l) => '<span class="' + (l[2] || past ? "past" : "") + '"><i class="dot" style="--c:' + l[0] + '"></i> ' + esc(l[1]) + (l[2] ? " ✓" : "") + "</span>").join("") + "</span></button>";
+    }
     const sel = C.parseDate(ui.calSel) || t0, selP = C.phaseOn(t, sel), dayE = (byDay[ui.calSel] || []).sort((a, b) => a.ts - b.ts), dayT = tasks.filter((x) => x.date === ui.calSel);
     const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     let html = card("Die nächsten Wochen", '<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b><i></i></button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
-    html += card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (C.isSoil(t) ? "Gegossen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>W = Wachstumstag, B = Blütetag</span></div>');
+    html += card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (C.isSoil(t) ? "Gegossen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>W = Wachstumstag, B = Blütetag</span></div><p class="hint" style="color:var(--accent);font-weight:700;margin-top:12px">In diesem Monat</p>' + (agenda || hint("In diesem Monat ist nichts eingetragen oder geplant.")));
     html += card(C.long(sel) + (selP ? " · " + C.stageName(selP.stage) + " Tag " + selP.day : ""), (dayE.length || dayT.length ? "" : hint("Nichts eingetragen.")) +
       dayE.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + hint(entryLine(e) + (e.note ? " · " + e.note : "")) + "</div></div>").join("") +
       dayT.map((k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i><div><b>" + esc(k.title) + '</b></div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>').join("") +
