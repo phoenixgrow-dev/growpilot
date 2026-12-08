@@ -255,6 +255,11 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 .agenda>b.now{color:var(--accent)}
 .agenda .past{color:var(--muted)}
 .agenda>span{display:flex;flex-direction:column;gap:2px}
+
+.hometent{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid color-mix(in srgb,var(--tc) 35%,transparent);border-radius:24px;padding:16px;margin-bottom:14px}
+.hometent.on{border:2px solid var(--tc)}
+.hometent .hint{margin:6px 0 0}
+.agenda .dot,.hometent .dot{margin-right:4px}
 </style>
 </head>
 <body>
@@ -821,7 +826,7 @@ if (typeof module !== "undefined") module.exports = Core;
   else try { state = C.normalize(JSON.parse(stored || "null")); } catch (e) { state = null; }
   let fresh = !state && !lockedRaw;
   if (!state) state = C.defaults();
-  const ui = { tab: "today", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, badge: -1, year: 0, checkList: false, clean: false, how: false };
+  const ui = { tab: "home", step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, badge: -1, year: 0, checkList: false, clean: false, how: false };
   const T = () => C.tentOf(state);
   const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
   const persist = () => {
@@ -869,8 +874,8 @@ if (typeof module !== "undefined") module.exports = Core;
       if (!C.isActive(t)) return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + (C.isDrying(t) ? "trocknet" : t.active === "off" ? "pausiert" : "leer") + "</small></button>";
       return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + esc(head + " · " + C.stageName(p ? p.stage : t.stage) + (p ? " T" + p.day : "")) + "</small></button>";
     }).join("");
-    const icons = { today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', care: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
-    const names = { today: "Heute", log: "Verlauf", cal: "Kalender", care: "Pflege", more: "Vorrat" };
+    const icons = { home: '<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>', today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', care: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
+    const names = { home: "Übersicht", today: "Heute", log: "Verlauf", cal: "Kalender", care: "Pflege", more: "Vorrat" };
     $("nav").innerHTML = Object.keys(names).map((k) => '<button data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? "on" : "") + '"><svg viewBox="0 0 24 24">' + icons[k] + "</svg>" + names[k] + "</button>").join("");
     document.body.classList.toggle("flower", (C.phaseNow(T()) || T()).stage === "Flower");
     const own = (ACCENTS.find((a) => a[0] === (T().accent || "")) || ACCENTS[0])[2];
@@ -1333,9 +1338,37 @@ if (typeof module !== "undefined") module.exports = Core;
     return html;
   }
 
+  // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
+  function renderHome() {
+    const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
+    let html = state.tents.map((t) => {
+      const act = C.isActive(t), p = C.phaseNow(t), h = act ? C.harvest(t) : null, col = (ACCENTS.find((a) => a[0] === (t.accent || "")) || ACCENTS[0])[2] || (t.stage === "Flower" ? "#f2a93b" : "#9be15d");
+      let body = '<div class="row" style="align-items:center"><div style="flex:1"><b style="font-size:21px;font-weight:900">' + esc(t.name) + '</b><div style="color:' + col + ';font-weight:700">' + esc(act && p ? C.stageName(p.stage) + " Tag " + p.day + (h && h.daysLeft >= 0 ? " · " + C.harvestText(h) : "") : C.isDrying(t) ? "trocknet" : t.active === "off" ? "pausiert" : "leer") + '</div></div><b style="color:' + col + ';font-size:14px">Rundgang ›</b></div>';
+      if (act) {
+        const es = C.current(state, t.id), m = es.filter((e) => e.airT != null && e.rh != null && Date.now() - e.ts < 3 * DAY).sort((a, b) => b.ts - a.ts)[0], last = es[es.length - 1];
+        if (m) {
+          const cl = C.climate(t.stage, t.week), v = C.vpd(m.airT, m.rh), off = v > cl.vpdMax + 0.05 ? "über" : v < cl.vpdMin - 0.05 ? "unter" : "";
+          body += '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(m.airT, 1) + " °C", "Luft") + tile(C.fmt(m.rh, 0) + " %", "Feuchte") + tile(C.fmt(v, 2) + " kPa", "VPD") + '</div><p class="hint"' + (off ? ' style="color:var(--red)"' : "") + ">" + esc("Von Hand gemessen am " + C.short(m.ts) + " · VPD " + (off ? off + " dem Soll" : "im Soll") + " (" + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + ")") + "</p>";
+        }
+        body += '<p class="hint ink">' + esc(!last ? "Noch kein Eintrag in diesem Durchgang." : last.soil ? "Zuletzt gegossen " + C.ago(last.ts) + " · " + C.fmt(last.vol, 1) + " L" : (last.sum > 0 ? "Letzter Addback " : last.change ? "Wasserwechsel " : "Letzte Messung ") + C.ago(last.ts) + " · EC " + C.fmt(last.sum > 0 ? last.target : last.actual, 2) + (last.ph != null ? " · pH " + C.fmt(last.ph, 1) : "")) + "</p>";
+        const due = state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).map((k) => ["#e24d8b", k.title]).concat(C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).map((r) => ["#00a888", r.title]));
+        body += due.map((l) => '<div style="font-weight:600;font-size:14px"><i class="dot" style="--c:' + l[0] + '"></i> ' + esc(l[1]) + "</div>").join("");
+      }
+      return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
+    }).join("");
+    let week = "";
+    for (let k = 0; k < 7; k++) {
+      const day = C.addDays(t0, k), key = C.iso(day), ts = state.tasks.filter((x) => x.date === key && !x.done);
+      if (!ts.length) continue;
+      week += '<button class="agenda" data-act="tab" data-v="cal"><b class="' + (k === 0 ? "now" : "") + '">' + (k === 0 ? "heute" : k === 1 ? "morgen" : wd[day.getDay()] + " " + day.getDate() + ".") + "</b><span>" + ts.map((x) => { const tn = (state.tents.find((y) => y.id === x.tent) || {}).name; return '<span><i class="dot" style="--c:#e24d8b"></i> ' + esc(x.title + (tn && many ? " · " + tn : "")) + "</span>"; }).join("") + "</span></button>";
+    }
+    html += card("Die nächsten 7 Tage", (week || hint("In den nächsten sieben Tagen steht nichts an.")) + '<button class="link" data-act="tab" data-v="cal">Zum Kalender</button>');
+    return html;
+  }
+
   // ------------------------------------------------------------ Kalender
   function renderCal(t) {
-    const t0 = C.today(), wdShort = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    const t0 = C.today();
     if (!ui.calMonth) ui.calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
     const m = ui.calMonth, first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, count = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     const byDay = {}; state.entries.filter((e) => e.tent === t.id).forEach((e) => { const k = C.iso(C.dateOf(e.ts)); (byDay[k] = byDay[k] || []).push(e); });
@@ -1345,18 +1378,11 @@ if (typeof module !== "undefined") module.exports = Core;
       const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), p = C.phaseOn(t, day), es = byDay[k] || [], ts = tasks.filter((x) => x.date === k);
       grid += '<button data-act="calsel" data-v="' + k + '" class="' + (k === C.iso(t0) ? "today " : "") + (k === ui.calSel ? "sel" : "") + '">' + d + "<small>" + (p ? (p.stage === "Veg" ? "W" : "B") + p.day : "&nbsp;") + "</small><em>" + (es.some((e) => e.sum > 0 || e.soil) ? '<i style="background:var(--accent)"></i>' : es.length ? '<i style="background:var(--blue)"></i>' : "") + (ts.length ? '<i style="background:#e24d8b"></i>' : "") + "</em></button>";
     }
-    // Legende zum Monat: Tag für Tag, was gemacht wurde und was ansteht; antippen wählt den Tag
-    let agenda = "";
-    for (let d = 1; d <= count; d++) {
-      const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), es = (byDay[k] || []).slice().sort((a, b) => a.ts - b.ts), ts = tasks.filter((x) => x.date === k), past = day < t0;
-      if (!es.length && !ts.length) continue;
-      const lines = es.map((e) => [e.sum > 0 || e.soil ? "var(--accent)" : "var(--blue)", e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" + (e.sum > 0 ? " mit Dünger" : ", nur Wasser") : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung · EC " + C.fmt(e.actual, 2), false]).concat(ts.map((x) => ["#e24d8b", x.title, x.done]));
-      agenda += '<button class="agenda' + (k === ui.calSel ? " sel" : "") + '" data-act="calsel" data-v="' + k + '"><b class="' + (k === C.iso(t0) ? "now" : past ? "past" : "") + '">' + wdShort[day.getDay()] + " " + d + ".</b><span>" + lines.map((l) => '<span class="' + (l[2] || past ? "past" : "") + '"><i class="dot" style="--c:' + l[0] + '"></i> ' + esc(l[1]) + (l[2] ? " ✓" : "") + "</span>").join("") + "</span></button>";
-    }
     const sel = C.parseDate(ui.calSel) || t0, selP = C.phaseOn(t, sel), dayE = (byDay[ui.calSel] || []).sort((a, b) => a.ts - b.ts), dayT = tasks.filter((x) => x.date === ui.calSel);
     const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     let html = card("Die nächsten Wochen", '<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b><i></i></button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
-    html += card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (C.isSoil(t) ? "Gegossen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>W = Wachstumstag, B = Blütetag</span></div><p class="hint" style="color:var(--accent);font-weight:700;margin-top:12px">In diesem Monat</p>' + (agenda || hint("In diesem Monat ist nichts eingetragen oder geplant.")));
+    html += card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (C.isSoil(t) ? "Gegossen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>W = Wachstumstag, B = Blütetag</span></div><p class="hint" style="color:var(--accent);font-weight:700;margin-top:12px">' + esc(C.short(sel) + (ui.calSel === C.iso(t0) ? " · heute" : "") + (selP ? " · " + C.stageName(selP.stage) + " Tag " + selP.day : "")) + "</p>" +
+      (dayE.length || dayT.length ? '<div class="agenda"><span>' + dayE.map((e) => '<span><i class="dot" style="--c:' + (e.sum > 0 || e.soil ? "var(--accent)" : "var(--blue)") + '"></i> ' + esc(e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" + (e.sum > 0 ? " mit Dünger" : ", nur Wasser") : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) + " · EC " + C.fmt(e.actual, 2) + " → " + C.fmt(e.target, 2) : e.change ? "Wasserwechsel" : "Messung · EC " + C.fmt(e.actual, 2)) + "</span>").join("") + dayT.map((x) => '<span class="' + (x.done ? "past" : "") + '"><i class="dot" style="--c:#e24d8b"></i> ' + esc(x.title) + (x.done ? " ✓" : "") + "</span>").join("") + "</span></div>" : hint("Für diesen Tag ist nichts eingetragen oder geplant.")));
     html += card(C.long(sel) + (selP ? " · " + C.stageName(selP.stage) + " Tag " + selP.day : ""), (dayE.length || dayT.length ? "" : hint("Nichts eingetragen.")) +
       dayE.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + hint(entryLine(e) + (e.note ? " · " + e.note : "")) + "</div></div>").join("") +
       dayT.map((k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i><div><b>" + esc(k.title) + '</b></div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>').join("") +
@@ -1505,8 +1531,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 1, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 2, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Übersicht als Startseite", "Alle Zelte auf einen Blick: Phase, letzte Werte, letzter Eintrag und was heute fällig ist. Darunter die nächsten sieben Tage. Ein Zelt antippen öffnet den Rundgang."],
+    ["Kalender mit Legende", "Unter dem Monat steht, was am gewählten Tag war oder ansteht. Ohne Auswahl zeigt er heute."],
     ["Klima auf einen Blick", "Auf „Heute“ zeigen Zeiger Luft, VPD und Feuchte aus deiner letzten Messung von Hand, darunter steht das Soll der Woche. Ohne Messung siehst du das Soll."],
     ["pH-Leiste", "Im pH-Schritt siehst du auf einer farbigen Leiste, wo du stehst: umrandet das Ziel, Punkt = gemessen, Ring = danach."],
     ["Wasser auf einen Blick", "In den Einstellungen bei „Wasser“ steht, was wirklich ins System kommt und ob dein Wasser weich ist."],
@@ -1563,7 +1591,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function render() {
     renderTop();
     const t = T();
-    $("main").innerHTML = ui.tab === "today" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : ui.tab === "care" ? renderCare(t) : renderStock();
+    $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : ui.tab === "care" ? renderCare(t) : renderStock();
     renderSheet();
     const li = state.setupDone && !lockedRaw ? C.light(t) : null;
     document.body.classList.toggle("night", !!li && !li.on);
@@ -1669,6 +1697,7 @@ if (typeof module !== "undefined") module.exports = Core;
     viaLink();
   }
   const actions = {
+    hometent(v) { ui.tab = "today"; actions.tent(v); window.scrollTo(0, 0); },
     tab(v) { ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
