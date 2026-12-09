@@ -292,6 +292,281 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
 <input type="file" id="file" hidden>
 <script>
+const GUIDE = {
+ "note": "Alle Zeiten und Mengen hier sind Faustregeln aus der Praxis. Sorten reagieren verschieden: Richte dich immer nach deiner Pflanze.",
+ "groups": [
+  {
+   "title": "Training",
+   "intro": "Mit Training lenkst du, wie die Pflanze wächst: flacher, breiter, mit mehr gleich hohen Trieben. So kommt Licht an mehr Blüten.",
+   "items": [
+    {
+     "id": "topping",
+     "title": "Toppen",
+     "short": "Die Spitze abschneiden, damit zwei Haupttriebe entstehen.",
+     "art": "topping",
+     "level": "leicht",
+     "was": "Du schneidest die oberste Triebspitze ab. Die Pflanze verteilt ihre Kraft dann auf die beiden Triebe darunter und wächst buschiger statt wie ein Tannenbaum.",
+     "wann": "Im Wachstum, wenn die Pflanze vier bis sechs Blattpaare hat und gesund aussieht. Nicht mehr in der Blüte.",
+     "so": [
+      "Saubere, scharfe Schere nehmen und vorher desinfizieren.",
+      "Den Haupttrieb knapp über einem Blattpaar gerade abschneiden.",
+      "Ein paar Tage Ruhe geben: kein weiteres Training, normal weiter versorgen.",
+      "Nach etwa einer Woche siehst du zwei neue Haupttriebe."
+     ],
+     "achtung": "Die Pflanze braucht einige Tage Erholung. Wer oft toppt, verlängert das Wachstum."
+    },
+    {
+     "id": "fim",
+     "title": "FIM",
+     "short": "Die Spitze nur anschneiden, das kann bis zu vier Triebe geben.",
+     "art": "fim",
+     "level": "mittel",
+     "was": "Statt die Spitze ganz zu entfernen, schneidest du nur den größten Teil des jüngsten Blattbüschels weg. Aus dem Rest können drei oder vier Triebe wachsen. Das Ergebnis ist weniger vorhersehbar als beim Toppen.",
+     "wann": "Im Wachstum ab etwa fünf Blattpaaren.",
+     "so": [
+      "Das jüngste Blattbüschel an der Spitze zwischen zwei Finger nehmen.",
+      "Etwa drei Viertel davon gerade abschneiden, ein kleiner Rest bleibt stehen.",
+      "Ein paar Tage Ruhe geben.",
+      "Die neuen Triebe erscheinen etwas zerzaust, das wächst sich aus."
+     ],
+     "achtung": "Klappt nicht immer. Manchmal entstehen nur zwei Triebe wie beim Toppen."
+    },
+    {
+     "id": "lst",
+     "title": "LST (Herunterbinden)",
+     "short": "Triebe sanft zur Seite biegen und festbinden.",
+     "art": "lst",
+     "level": "leicht",
+     "was": "LST heißt Low Stress Training. Du biegst den Haupttrieb und später die Seitentriebe nach außen und bindest sie fest. Die Pflanze wird flach und breit, alle Spitzen bekommen ähnlich viel Licht.",
+     "wann": "Im Wachstum, sobald der Stiel lang genug und noch biegsam ist. In der frühen Blüte nur noch nachführen.",
+     "so": [
+      "Weichen Pflanzendraht oder Schnur nehmen, nichts Scharfes.",
+      "Den Haupttrieb langsam zur Seite biegen und am Topfrand befestigen.",
+      "Alle paar Tage nachführen: was nach oben schießt, wieder nach außen ziehen.",
+      "Seitentriebe genauso verteilen, bis ein flaches Blätterdach entsteht."
+     ],
+     "achtung": "Langsam biegen. Am besten kurz vor dem Gießen, dann sind die Triebe weicher. Die Schnur darf nicht einschneiden."
+    },
+    {
+     "id": "scrog",
+     "title": "ScrOG (Netz)",
+     "short": "Triebe unter einem Netz verteilen, bis jedes Feld gefüllt ist.",
+     "art": "scrog",
+     "level": "mittel",
+     "was": "ScrOG heißt Screen of Green. Über den Pflanzen hängt ein Netz. Jeden Trieb, der durchwächst, fädelst du zurück unter das Netz und ins nächste freie Feld. So entsteht eine gleichmäßige Fläche aus Blütenspitzen.",
+     "wann": "Netz im Wachstum einhängen. Einfädeln bis etwa zum Ende des Streckens in der Blüte, danach wachsen die Spitzen nach oben durch.",
+     "so": [
+      "Netz etwa 20 bis 25 cm über den Töpfen spannen.",
+      "Triebe, die durchs Netz wachsen, zurück unter das Netz ziehen und ins Nachbarfeld legen.",
+      "So weitermachen, bis die meisten Felder besetzt sind.",
+      "Unter dem Netz aufräumen: was kein Licht bekommt, entfernen."
+     ],
+     "achtung": "Die Pflanze steht danach fest im Netz und lässt sich nicht mehr verschieben."
+    },
+    {
+     "id": "supercrop",
+     "title": "Supercropping",
+     "short": "Einen Trieb weich drücken und umknicken, ohne dass er bricht.",
+     "art": "supercrop",
+     "level": "schwer",
+     "was": "Du drückst einen Trieb an einer Stelle zwischen den Fingern weich und knickst ihn zur Seite. Die Stelle verheilt zu einem dicken Knoten. So bremst du Triebe, die zu hoch werden.",
+     "wann": "Im späten Wachstum und in den ersten Wochen der Blüte, solange die Triebe noch biegsam sind.",
+     "so": [
+      "Die Stelle zwischen Daumen und Zeigefinger sanft rollen, bis das Innere nachgibt.",
+      "Den Trieb dann langsam zur Seite umlegen.",
+      "Wenn nötig mit Draht oder Band stützen.",
+      "Nach einigen Tagen richtet sich die Spitze wieder zum Licht auf."
+     ],
+     "achtung": "Reißt die Haut auf, die Stelle mit Band umwickeln. Nichts für geschwächte Pflanzen."
+    },
+    {
+     "id": "defol",
+     "title": "Entlauben",
+     "short": "Große Blätter entfernen, die Blüten und Luft den Weg versperren.",
+     "art": "defol",
+     "level": "mittel",
+     "was": "Du nimmst gezielt große Fächerblätter weg, die Blütenansätze beschatten oder die Luft im Inneren stauen. Mehr Licht und Luft im Bestand senken auch das Schimmelrisiko.",
+     "wann": "Üblich sind zwei Termine in der Blüte: um Tag 21 und noch einmal um Tag 42. Im Wachstum nur wenig.",
+     "so": [
+      "Mit den Blättern anfangen, die andere Triebe verdecken.",
+      "Blattstiel nah am Trieb abknipsen oder abschneiden.",
+      "Lieber in zwei Runden als alles auf einmal.",
+      "Danach ein paar Tage beobachten, bevor du weitermachst."
+     ],
+     "achtung": "Blätter sind die Kraftwerke der Pflanze. Zu viel auf einmal bremst sie spürbar."
+    },
+    {
+     "id": "lollipop",
+     "title": "Lollipopping",
+     "short": "Das untere Drittel freiräumen, damit die Kraft nach oben geht.",
+     "art": "lollipop",
+     "level": "leicht",
+     "was": "Unten im Schatten wachsen nur kleine, luftige Blüten. Du entfernst dort Triebe und Blätter. Die Pflanze sieht danach aus wie ein Lutscher: unten kahl, oben voll.",
+     "wann": "Kurz vor der Blüte und noch einmal um die dritte Blütewoche, oft zusammen mit dem Entlauben.",
+     "so": [
+      "Von unten anfangen: alles, was das Blätterdach nie erreichen wird.",
+      "Kleine Triebe und Blätter im unteren Drittel sauber abschneiden.",
+      "Die Hauptäste selbst bleiben stehen.",
+      "Schnittstellen in Ruhe trocknen lassen."
+     ],
+     "achtung": "Nicht höher als etwa ein Drittel freiräumen."
+    },
+    {
+     "id": "mainline",
+     "title": "Mainlining",
+     "short": "Durch mehrfaches Toppen eine gleichmäßige Gabel mit acht Trieben aufbauen.",
+     "art": "mainline",
+     "level": "schwer",
+     "was": "Du toppst früh, entfernst alles darunter und bindest die zwei Triebe waagerecht. Jeden der beiden toppst du wieder. Aus zwei werden vier, aus vier acht gleich starke Triebe, die alle am selben Knoten hängen.",
+     "wann": "Früh im Wachstum beginnen. Rechne mit zwei bis vier Wochen mehr Wachstumszeit.",
+     "so": [
+      "Über dem dritten Blattpaar toppen und alles darunter entfernen.",
+      "Die beiden Triebe waagerecht auseinanderbinden.",
+      "Jeden Trieb nach ein paar Blattpaaren erneut toppen.",
+      "Wiederholen, bis acht Triebe stehen, und gleich hoch halten."
+     ],
+     "achtung": "Braucht Geduld und eine gesunde Pflanze. Zwischen den Schritten immer erholen lassen."
+    },
+    {
+     "id": "sog",
+     "title": "SOG (viele kleine)",
+     "short": "Viele kleine Pflanzen dicht an dicht, fast ohne Wachstumsphase.",
+     "art": "sog",
+     "level": "leicht",
+     "was": "SOG heißt Sea of Green. Statt wenige große Pflanzen zu formen, stellst du viele kleine eng zusammen und schickst sie früh in die Blüte. Jede bildet vor allem eine Hauptblüte.",
+     "wann": "Von Anfang an geplant: meist mit Stecklingen, nach ein bis zwei Wochen Wachstum in die Blüte.",
+     "so": [
+      "Viele gleich große Pflanzen in kleinen Töpfen dicht stellen.",
+      "Nur kurz wachsen lassen, dann auf Blüte umstellen.",
+      "Untere Seitentriebe entfernen, damit die Hauptblüte alles bekommt.",
+      "Gleichmäßig gießen und auf gleiche Höhe achten."
+     ],
+     "achtung": "Viele Pflanzen heißt viel Gießarbeit. Achte darauf, was bei dir erlaubt ist."
+    }
+   ]
+  },
+  {
+   "title": "Fachbegriffe",
+   "intro": "Die wichtigsten Wörter kurz erklärt.",
+   "items": [
+    {
+     "id": "ec",
+     "title": "EC",
+     "short": "Wie viel Dünger im Wasser gelöst ist.",
+     "text": "EC ist die elektrische Leitfähigkeit. Je mehr Nährsalze im Wasser, desto höher der Wert. Gemessen wird in mS/cm. Reines Osmosewasser liegt nahe 0. Mit dem EC steuerst du, wie stark du düngst."
+    },
+    {
+     "id": "ph",
+     "title": "pH",
+     "short": "Wie sauer oder basisch das Wasser ist.",
+     "text": "Der pH-Wert entscheidet, welche Nährstoffe die Wurzeln aufnehmen können. In Hydro liegt der übliche Bereich bei etwa 5,5 bis 6,2, in Erde etwas höher. Liegt er daneben, zeigt die Pflanze Mängel, obwohl genug Dünger da ist."
+    },
+    {
+     "id": "vpd",
+     "title": "VPD",
+     "short": "Wie stark die Luft Wasser aus den Blättern zieht.",
+     "text": "VPD heißt Dampfdruckdefizit und ergibt sich aus Temperatur und Luftfeuchte. Zu niedrig: Die Pflanze verdunstet kaum und nimmt wenig auf. Zu hoch: Sie verliert zu viel Wasser und macht dicht. Die App zeigt dir das Soll je Woche."
+    },
+    {
+     "id": "rdwc",
+     "title": "RDWC",
+     "short": "Wurzeln hängen im Wasser, das im Kreis gepumpt wird.",
+     "text": "RDWC heißt Recirculating Deep Water Culture. Mehrere Töpfe sind mit einem Tank verbunden. Eine Pumpe wälzt die Nährlösung um, Luftsteine bringen Sauerstoff hinein. Es gibt keine Erde, alles kommt über das Wasser."
+    },
+    {
+     "id": "addback",
+     "title": "Addback",
+     "short": "Nachfüllen von Dünger auf den Zielwert.",
+     "text": "Die Pflanzen nehmen Wasser und Nährstoffe ungleich auf. Beim Addback misst du den EC und gibst so viel Dünger nach, dass der Zielwert wieder stimmt. Die App rechnet die Mengen aus."
+    },
+    {
+     "id": "wasserwechsel",
+     "title": "Wasserwechsel",
+     "short": "Die ganze Nährlösung ablassen und frisch ansetzen.",
+     "text": "Mit der Zeit verschiebt sich das Verhältnis der Nährstoffe im Tank. Ein Wechsel setzt alles auf Anfang. Die App erinnert dich nach dem Abstand, den du im Zelt eingestellt hast."
+    },
+    {
+     "id": "osmosewasser",
+     "title": "Osmosewasser",
+     "short": "Gefiltertes Wasser fast ohne gelöste Stoffe.",
+     "text": "Eine Umkehrosmose-Anlage filtert Kalk und Salze aus dem Leitungswasser. So startest du bei einem EC nahe 0 und bestimmst selbst, was die Pflanze bekommt. Dafür braucht es meist Calcium und Magnesium dazu."
+    },
+    {
+     "id": "calmag",
+     "title": "CalMag",
+     "short": "Calcium und Magnesium als Zusatz.",
+     "text": "Beide braucht die Pflanze in größeren Mengen. Weiches Wasser und Osmosewasser enthalten davon kaum etwas, deshalb gibt man sie extra dazu."
+    },
+    {
+     "id": "runoff",
+     "title": "Runoff",
+     "short": "Das Wasser, das beim Gießen unten herausläuft.",
+     "text": "In Erde und Kokos misst man EC und pH des Ablaufs. Ein deutlich höherer EC als beim Gießwasser zeigt, dass sich Salze im Topf sammeln."
+    },
+    {
+     "id": "stretch",
+     "title": "Stretch",
+     "short": "Der Wachstumsschub nach der Umstellung auf Blüte.",
+     "text": "In den ersten zwei bis drei Blütewochen strecken sich die Pflanzen stark, je nach Sorte bis aufs Doppelte. Plane die Höhe vorher ein. Die App misst den Stretch, wenn du Höhen einträgst."
+    },
+    {
+     "id": "trichome",
+     "title": "Trichome",
+     "short": "Die Harzdrüsen auf Blüten und Blättern.",
+     "text": "Unter der Lupe sehen sie aus wie kleine Pilze. Ihre Farbe zeigt die Reife: klar ist zu früh, milchig ist reif, bernsteinfarben ist spät. Die App hat dafür den Trichom-Check in der Pflege."
+    },
+    {
+     "id": "internodien",
+     "title": "Internodien",
+     "short": "Der Abstand zwischen zwei Blattpaaren am Stiel.",
+     "text": "Kurze Abstände geben kompakte Pflanzen mit dichten Blüten. Lange Abstände entstehen oft durch zu wenig Licht oder zu viel Wärme."
+    },
+    {
+     "id": "phänotyp",
+     "title": "Phänotyp",
+     "short": "Wie eine einzelne Pflanze einer Sorte tatsächlich ausfällt.",
+     "text": "Samen derselben Sorte unterscheiden sich in Wuchs, Geruch und Blütezeit. Jede dieser Ausprägungen nennt man Phänotyp. Stecklinge einer Pflanze sind dagegen gleich."
+    },
+    {
+     "id": "steckling",
+     "title": "Steckling",
+     "short": "Ein abgeschnittener Trieb, der eigene Wurzeln bildet.",
+     "text": "Ein Steckling, auch Klon genannt, ist genetisch gleich mit seiner Mutterpflanze. Er braucht hohe Luftfeuchte, bis die Wurzeln da sind. Dafür gibt es in der App den Reiter Anzucht."
+    },
+    {
+     "id": "ppfd",
+     "title": "PPFD",
+     "short": "Wie viel nutzbares Licht bei der Pflanze ankommt.",
+     "text": "PPFD wird in µmol je Quadratmeter und Sekunde gemessen. Der Wert hängt von Lampe, Dimmstufe und Abstand ab. Über den Tag zusammengezählt ergibt er den DLI, die Lichtmenge pro Tag."
+    },
+    {
+     "id": "lichtzyklus",
+     "title": "Lichtzyklus",
+     "short": "Wie viele Stunden Licht und Dunkelheit am Tag.",
+     "text": "Üblich sind 18 Stunden Licht im Wachstum und 12 Stunden in der Blüte. Erst die langen Nächte lösen bei den meisten Sorten die Blüte aus. Automatik-Sorten blühen unabhängig davon."
+    },
+    {
+     "id": "spülen",
+     "title": "Spülen",
+     "short": "Am Ende nur noch Wasser oder schwache Lösung geben.",
+     "text": "Viele Grower geben in den letzten Tagen vor der Ernte kaum noch Dünger. Im Athena-Schema ist dafür die neunte Blütewoche ohne Dünger vorgesehen."
+    },
+    {
+     "id": "curing",
+     "title": "Curing",
+     "short": "Das langsame Nachreifen nach dem Trocknen.",
+     "text": "Nach dem Trocknen lagern die Blüten kühl und bei gleichmäßiger Feuchte. Dabei bauen sich Blattgrün und Restfeuchte ab, Geruch und Geschmack werden runder. Der VCure macht das automatisch."
+    },
+    {
+     "id": "wurzelfäule",
+     "title": "Wurzelfäule",
+     "short": "Braune, schleimige Wurzeln durch Keime im Wasser.",
+     "text": "Die häufigste Ursache in Hydro ist zu warmes Wasser mit zu wenig Sauerstoff. Gesunde Wurzeln sind weiß und riechen frisch. Halte das Wasser kühl und gut belüftet."
+    }
+   ]
+  }
+ ]
+};
 /* GrowPilot Web – Rechenkern und Logik ohne Oberfläche.
  * Gleiche Werte und gleiches Datenformat wie die Android-App (Calc.kt, Soil.kt, Store.kt).
  * Die Zahlen sind gegen Athenas Addback-Rechner und das BioBizz-Schema 2021 geprüft (web/test.js): nicht "verbessern". */
@@ -440,7 +715,7 @@ const Core = (function () {
   const newId = (p) => p + Date.now().toString(36) + Math.floor(100 + Math.random() * 900);
   function newTent(id, name, vol, extra) {
     return Object.assign({ id, name, vol, stage: "Veg", week: "3", target: "0,50", actual: "0,30", vegStart: "", flowerStart: "", phVeg: "", phFlower: "", bloomWeeks: "9", changeDays: "0",
-      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15", calmag: "normal", potL: "", lightOn: "", accent: "", harvestTs: 0, wet: [], seedCost: "", soilCost: "", dimPct: "", dimDays: "28" }, extra || {});
+      strains: [], watts: "", medium: "hydro", substrate: "light", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15", calmag: "normal", potL: "", lightOn: "", accent: "", harvestTs: 0, wet: [], seedCost: "", soilCost: "", dimPct: "", dimDays: "28", vegWeeks: "" }, extra || {});
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
@@ -565,6 +840,51 @@ const Core = (function () {
     return wh > 0 ? wh / 1000 : null;
   }
   // Hauptlampe startet gedimmt und ist am Tag dimDays auf 100 %; ohne Angabe volle Leistung. Wie Logic.dimFactor in der App.
+  // Auswertung in Worten: wie Logic.insights in der App (gleiche Schwellen und Texte)
+  function insights(s, t) {
+    const out = [], all = current(s, t.id), f = fmt, avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+    const drift = (v) => { if (v.length < 4) return null; const h = Math.floor(v.length / 2); return avg(v.slice(-h)) - avg(v.slice(0, h)); };
+    const pairs = (v) => v.slice(1).map((b, i) => [v[i], b]);
+    if (isSoil(t)) {
+      const w = all.filter((e) => e.soil).slice(-8);
+      if (w.length < 3) return out;
+      const gaps = pairs(w).map(([a, b]) => (b.ts - a.ts) / DAY), dg = drift(gaps);
+      out.push({ title: "Gießrhythmus", tone: 0, text: "Du gießt im Schnitt alle " + f(avg(gaps), 1) + " Tage." + (dg != null && dg <= -0.5 ? " Die Abstände werden kürzer: Die Pflanzen trinken mehr." : dg != null && dg >= 0.5 ? " Die Abstände werden länger." : " Der Abstand ist gleichmäßig.") });
+      const vols = w.map((e) => e.vol).filter((v) => v > 0), dv = drift(vols);
+      if (vols.length >= 3) out.push({ title: "Gießmenge", tone: 0, text: "Im Schnitt " + f(avg(vols), 1) + " L je Gießgang" + (dv != null && dv >= 0.5 ? ", Tendenz steigend." : dv != null && dv <= -0.5 ? ", Tendenz fallend." : ", ohne klare Tendenz.") });
+      const ro = w.map((e) => e.roEc).filter((v) => typeof v === "number");
+      if (ro.length >= 3) {
+        const ch = ro[ro.length - 1] - ro[0];
+        out.push(ch >= 0.3 ? { title: "Runoff", tone: 2, text: "Der EC im Ablauf ist von " + f(ro[0], 2) + " auf " + f(ro[ro.length - 1], 2) + " gestiegen. Faustregel: Dann sammeln sich Salze im Topf, einmal mit mehr Wasser durchgießen." }
+          : ch <= -0.3 ? { title: "Runoff", tone: 0, text: "Der EC im Ablauf ist von " + f(ro[0], 2) + " auf " + f(ro[ro.length - 1], 2) + " gefallen. Die Pflanzen holen sich, was im Topf ist." }
+          : { title: "Runoff", tone: 1, text: "Der EC im Ablauf ist stabil bei etwa " + f(avg(ro), 2) + "." });
+      }
+      const ph = w.map((e) => e.ph).filter((v) => typeof v === "number");
+      if (ph.length >= 3) { const lo = Math.min(...ph), hi = Math.max(...ph), wide = hi - lo > 0.6; out.push({ title: "pH des Gießwassers", tone: wide ? 2 : 1, text: "Im Schnitt " + f(avg(ph), 1) + ", zwischen " + f(lo, 1) + " und " + f(hi, 1) + "." + (wide ? " Das schwankt recht stark, versuch gleichmäßiger einzustellen." : "") }); }
+      return out;
+    }
+    const m = all.filter((e) => !e.soil).slice(-9);
+    if (m.length < 3) return out;
+    const ps = pairs(m).filter(([, b]) => !b.change);
+    const ec = ps.map(([a, b]) => { const set = a.sum > 0 || a.change ? a.target : a.actual; return set > 0 && b.actual > 0 ? b.actual - set : null; }).filter((v) => v != null);
+    if (ec.length >= 2) { const d = avg(ec); out.push(d >= 0.05 ? { title: "EC", tone: 2, text: "Der EC steigt zwischen den Messungen im Schnitt um " + f(d, 2) + ". Die Pflanzen nehmen mehr Wasser als Nährstoffe auf. Faustregel: Den Ziel-EC etwas niedriger wählen." } : d <= -0.05 ? { title: "EC", tone: 1, text: "Der EC fällt zwischen den Messungen im Schnitt um " + f(-d, 2) + ". Die Pflanzen fressen gut, das ist beim Addback der normale Fall." } : { title: "EC", tone: 1, text: "Der EC bleibt zwischen den Messungen fast gleich. Wasser und Nährstoffe gehen im selben Verhältnis weg." }); }
+    const phd = ps.map(([a, b]) => { const set = a.phAfter != null ? a.phAfter : a.ph; return set != null && b.ph != null ? b.ph - set : null; }).filter((v) => v != null);
+    if (phd.length >= 2) { const d = avg(phd); out.push(d >= 0.15 ? { title: "pH", tone: 0, text: "Der pH steigt zwischen den Messungen im Schnitt um " + f(d, 1) + ". Bei gut fressenden Pflanzen ist ein langsamer Anstieg üblich." } : d <= -0.15 ? { title: "pH", tone: 2, text: "Der pH fällt zwischen den Messungen im Schnitt um " + f(-d, 1) + ". Faustregel: Fällt er schnell, lohnt ein Blick auf Wurzeln und Wasser." } : { title: "pH", tone: 1, text: "Der pH bleibt zwischen den Messungen stabil." }); }
+    const temps = m.map((e) => e.temp).filter((v) => typeof v === "number");
+    if (temps.length >= 3) { const d = drift(temps), a3 = avg(temps.slice(-3)); out.push({ title: "Wassertemperatur", tone: a3 > 22 ? 2 : 0, text: "Zuletzt im Schnitt " + f(a3, 1) + " °C" + (d != null && d >= 0.5 ? ", Tendenz steigend." : d != null && d <= -0.5 ? ", Tendenz fallend." : ", ohne klare Tendenz.") + (a3 > 22 ? " Faustregel: Über 22 °C steigt das Risiko für Wurzelprobleme." : "") }); }
+    const gaps = pairs(m).map(([a, b]) => (b.ts - a.ts) / DAY);
+    if (gaps.length) out.push({ title: "Rhythmus", tone: 0, text: "Du misst im Schnitt alle " + f(avg(gaps), 1) + " Tage." });
+    return out;
+  }
+  // Geplante Wachstumsdauer, echte Wachstumswoche und Ausblick auf Blüte und Ernte: wie Logic.vegPlan/vegWeekReal/outlook in der App
+  function vegPlan(t) { const n = Math.round(num(t.vegWeeks)); return n >= 1 && n <= 52 ? n : null; }
+  function vegWeekReal(t) { const p = phaseNow(t); return p && p.stage === "Veg" ? Math.floor((p.day - 1) / 7) + 1 : null; }
+  function outlook(t) {
+    const v = parseDate(t.vegStart), n = vegPlan(t);
+    if (parseDate(t.flowerStart) || !v || !n) return null;
+    const f = addDays(v, n * 7), b = num(t.bloomWeeks);
+    return { flower: f, harvest: b > 0 ? addDays(f, Math.round(b * 7)) : null };
+  }
   function dimFactor(t, day) {
     const p0 = num(t.dimPct);
     if (p0 == null) return 1;
@@ -808,7 +1128,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -984,7 +1304,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function timeline(t) {
     const v = C.parseDate(t.vegStart), f = C.parseDate(t.flowerStart), t0 = C.today(), bloom = Math.min(20, Math.max(1, Math.round(C.num(t.bloomWeeks) || 9))), weeks = [];
     if (!v && !f) return "";
-    if (v) { const n = Math.min(16, Math.max(1, Math.ceil(Math.max(1, C.daysBetween(v, f || C.addDays(t0, 1))) / 7))); for (let i = 0; i < n; i++) weeks.push({ flower: false, n: i + 1, from: C.addDays(v, i * 7) }); }
+    if (v) { const plan = f ? 0 : C.vegPlan(t) || 0, n = Math.min(30, Math.max(1, plan, Math.ceil(Math.max(1, C.daysBetween(v, f || C.addDays(t0, 1))) / 7))); for (let i = 0; i < n; i++) weeks.push({ flower: false, n: i + 1, from: C.addDays(v, i * 7) }); if (!f && plan) for (let i = 0; i < bloom; i++) weeks.push({ flower: true, n: i + 1, from: C.addDays(v, (n + i) * 7), plan: true }); }
     if (f) for (let i = 0; i < bloom; i++) weeks.push({ flower: true, n: i + 1, from: C.addDays(f, i * 7) });
     let now = -1;
     weeks.forEach((w, i) => { if (w.from <= t0) now = i; });
@@ -993,6 +1313,8 @@ if (typeof module !== "undefined") module.exports = Core;
     if (w) {
       const to = C.addDays(w.from, 6), when = sel === now ? "läuft gerade" : sel < now ? "vorbei" : "in " + C.daysBetween(t0, w.from) + " Tagen";
       const tasks = state.tasks.filter((k) => k.tent === t.id).filter((k) => { const d = C.parseDate(k.date); return d && d >= w.from && d <= to; }).slice(0, 3).map((k) => k.title);
+      if (!w.flower && w.n > 4 && !C.isSoil(t)) tasks.push("Verlängertes Wachstum: gerechnet wird mit den Athena-Werten der Woche 4.");
+      if (w.plan) tasks.push("Geplant. Sobald du „Blüte seit“ einträgst, zählt die Seite ab diesem Tag.");
       if (w.flower && w.n === bloom) tasks.push("Letzte Woche: Trichome prüfen, Ernte vorbereiten.");
       else if (w.flower && w.n <= 3) tasks.push("Stretch: die Pflanzen wachsen jetzt am stärksten in die Höhe.");
       html += '<div class="row" style="align-items:center;margin-top:8px"><i class="dot" style="--c:' + (w.flower ? "#f2a93b" : "#9be15d") + '"></i><b style="flex:1;font-size:15px">' + (w.flower ? "Blüte" : "Wachstum") + " Woche " + w.n + '</b><span class="hint" style="margin:0;font-size:12px">' + C.short(w.from) + " – " + C.short(to) + " · " + when + "</span></div>" + (tasks.length ? hint(tasks.join(" · ")) : "");
@@ -1347,6 +1669,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const kwhNow = C.energyKwh(t, t.vegStart, t.flowerStart, C.today()), powerNow = C.powerCost(state, kwhNow);
     if (kwhNow != null) html += '<div class="row">' + stat(C.fmt(kwhNow, 0) + " kWh", "Lichtstrom bisher") + (powerNow != null ? stat(C.euro(powerNow), "Stromkosten bisher") : "") + "</div>";
     html += weekCard(t, entries);
+    { const ins = C.insights(state, t); if (ins.length) html += card("Auswertung in Worten", ins.map((i) => '<p class="hint ink" style="display:flex;gap:10px;align-items:flex-start"><i class="dot" style="--c:' + (i.tone === 2 ? "#f2a93b" : i.tone === 1 ? "#9be15d" : "#9db8a3") + ';margin-top:7px;flex:none"></i><span><b>' + esc(i.title) + "</b><br>" + esc(i.text) + "</span></p>").join("") + hint("Gerechnet aus deinen letzten Einträgen. Die Deutungen sind Faustregeln, keine Diagnose.")); }
     if (C.isActive(t)) html += heightCard(t);
     const clim = entries.filter((e) => e.airT != null && e.rh != null);
     const soll = C.climate(t.stage, t.week);
@@ -1423,6 +1746,7 @@ if (typeof module !== "undefined") module.exports = Core;
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
         hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
     }
+    html += card("Wissen", kloniSays("", "Toppen, LST, ScrOG, EC, VPD … Ich erkläre dir alle Trainingsmethoden und Begriffe Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
     const pw = C.powerAll(state);
     if (pw) {
       const pr = pw.price, eur = (k) => (pr ? " = " + C.euro(k * pr) : "");
@@ -1572,7 +1896,7 @@ if (typeof module !== "undefined") module.exports = Core;
         (t.devices || []).map((d, i) => '<div class="item" style="display:block"><div class="row">' + field("Gerät", "dev." + i + ".name", d.name, { mode: "text" }) + field("Leistung", "dev." + i + ".watts", d.watts, { unit: "W" }).replace('class="f unit"', 'class="f unit" style="flex:.6"') + '<button class="x" data-act="deldev" data-v="' + i + '" aria-label="Gerät entfernen">✕</button></div><div class="row">' + field("Stunden im Wachstum", "dev." + i + ".hVeg", d.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "dev." + i + ".hFlower", d.hFlower, { unit: "h" }) + "</div></div>").join("") +
         hint("IR heißt bei Mars Hydro das Far Red (730–745 nm). Nutzt du nur eine Leiste aus dem Set, die Wattzahl halbieren.") + out("power")) +
       (soil ? card("Erde und Dünger", seg("substrate", [["light", "Light-Mix"], ["all", "All-Mix"]], t.substrate) + hint(t.substrate === "all" ? "All-Mix ist kräftig vorgedüngt, das Schema gibt deshalb weniger Bio-Grow." : "Light-Mix ist nur leicht vorgedüngt. Das gleiche Schema gilt für Coco-Mix.") + "<h3>Deine BioBizz-Flaschen</h3>" + C.SOIL_PRODUCTS.map((n) => '<button class="check ' + (t.soilOn.includes(n) ? "on" : "") + '" data-act="soilon" data-v="' + n + '"><i>' + (t.soilOn.includes(n) ? "✓" : "") + "</i><div><b>" + n + "</b><span>" + ABOUT[n] + "</span></div></button>").join("") + (t.soilOn.includes("CalMag") ? "<h3>CalMag-Menge</h3>" + seg("calmag", [["normal", "Vorbeugung"], ["more", "Mangel beheben"]], t.calmag === "more" ? "more" : "normal") + hint(t.calmag === "more" ? "Obere BioBizz-Angabe gegen Mangel: 0,8 mL je Liter bis Woche 8, danach 1,2. Gilt unabhängig von der eingestellten Stärke." : "BioBizz-Schema zur Vorbeugung bei Osmose- oder weichem Wasser: 0,3 mL je Liter bis Woche 6, dann 0,5, zum Schluss 0,8.") : "") + '<div class="row">' + field("Ans Gießen erinnern nach", "tent.waterDays", t.waterDays, { unit: "Tagen" }) + field("Topfgröße", "tent.potL", t.potL || "", { unit: "L", ph: "11" }) + "</div>" + hint("Mit der Topfgröße schlägt der Rundgang eine Gießmenge vor.")) : "") +
-      card("Phasen", field("Wachstum seit", "tent.vegStart", t.vegStart, { type: "date", mode: "none" }) + field("Blüte seit", "tent.flowerStart", t.flowerStart, { type: "date", mode: "none" }) + field("Blütedauer", "tent.bloomWeeks", t.bloomWeeks, { unit: "Wochen" }) + hint(p ? "Heute: " + C.stageName(p.stage) + " Tag " + p.day + ". Tage und Woche zählen von selbst weiter." : "Mit Startdatum zählt die App Wachstums- und Blütetage von selbst.") + "<h3>Training</h3>" + pills("training", C.TRAININGS, t.training) + hint("Danach richtet sich die Vorlage im Kalender.")) +
+      card("Phasen", field("Wachstum seit", "tent.vegStart", t.vegStart, { type: "date", mode: "none" }) + field("Wachstum geplant", "tent.vegWeeks", t.vegWeeks || "", { unit: "Wochen", ph: "offen", mode: "numeric" }) + hint((() => { const o = C.outlook(t); return o ? "Damit beginnt die Blüte um den " + C.short(o.flower.getTime()) + (o.harvest ? ", Ernte um den " + C.short(o.harvest.getTime()) : "") + ". " : ""; })() + "Das Wachstum darf so lange dauern, wie du willst: Es läuft, bis du „Blüte seit“ einträgst. Die geplante Dauer ist nur für Zeitleiste und Ausblick." + (C.isSoil(t) ? "" : " Das Athena-Schema hat vier Wachstumswochen; ab Woche 5 rechnet die Seite mit den Werten der Woche 4 weiter.")) + field("Blüte seit", "tent.flowerStart", t.flowerStart, { type: "date", mode: "none" }) + field("Blütedauer", "tent.bloomWeeks", t.bloomWeeks, { unit: "Wochen" }) + hint(p ? "Heute: " + C.stageName(p.stage) + " Tag " + p.day + ". Tage und Woche zählen von selbst weiter." : "Mit Startdatum zählt die App Wachstums- und Blütetage von selbst.") + "<h3>Training</h3>" + pills("training", C.TRAININGS, t.training) + hint("Danach richtet sich die Vorlage im Kalender.")) +
       card("Sorten", (t.strains.length ? "" : hint("Noch keine Sorte eingetragen.")) + t.strains.map((x, i) => '<div class="row">' + field("Sorte", "strain." + i + ".name", x.name, { mode: "text" }) + field("Pflanzen", "strain." + i + ".count", x.count, { mode: "numeric" }).replace('class="f"', 'class="f" style="flex:.5"') + '<button class="x" data-act="delstrain" data-v="' + i + '">✕</button></div><div class="row">' + field("Züchter", "strain." + i + ".breeder", x.breeder, { mode: "text", ph: "freiwillig" }) + field("Blütezeit", "strain." + i + ".flowerDays", x.flowerDays, { unit: "Tage", mode: "numeric" }).replace('class="f unit"', 'class="f unit" style="flex:.7"') + "</div>" + hint("Blütenfarbe im Bild") + '<div class="pills">' + BUDS.map((b) => '<button class="pill ' + ((x.color || "") === b[0] ? "on" : "") + '" data-act="budcolor" data-v="' + i + "|" + b[0] + '">' + b[1] + "</button>").join("") + "</div>" + (x.name.trim() ? field("Meine Notiz zu dieser Sorte", "snote." + i, state.strainNotes[x.name.trim().toLowerCase()] || "", { mode: "text", ph: "z. B. streckt stark, früh toppen" }) : "") + '<div style="height:12px"></div>').join("") + '<button class="ghost" data-act="addstrain">+ Sorte</button>' +
         (longest && String(lw) !== String(t.bloomWeeks) ? info(null, "Längste Blütezeit laut Züchter: " + longest + " Tage, also etwa " + lw + " Wochen. Eingestellt sind " + t.bloomWeeks + " Wochen.", false, '<div style="margin-top:8px"><button class="ghost" data-act="bloomweeks" data-v="' + lw + '">Auf ' + lw + " Wochen stellen</button></div>") : "")) +
       (soil ? "" : card("Sollwerte", '<div class="row">' + field("pH Wachstum", "tent.phVeg", t.phVeg, { ph: "Athena" }) + field("pH Blüte", "tent.phFlower", t.phFlower, { ph: "Athena" }) + "</div>" + field("Wasserwechsel erinnern alle", "tent.changeDays", t.changeDays, { unit: "Tage" }) + hint("Leer lassen: dann gilt das Athena-Soll der Woche. 0 Tage schaltet den festen Abstand ab."))) +
@@ -1601,8 +1925,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 5, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 7, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Wissen und Auswertung", "In der Übersicht findest du „Wissen“: Trainingsmethoden und Fachbegriffe für Einsteiger. Im Verlauf fasst „Auswertung in Worten“ deine letzten Einträge in Sätzen zusammen."],
+    ["Wachstum planen", "In den Zelt-Einstellungen kannst du eintragen, wie viele Wochen das Wachstum dauern soll. Die Zeitleiste zeigt dann den ganzen Plan samt Blüte und Erntetermin."],
     ["Tour mit Kloni", "Kloni, der kleine Steckling, führt neue Nutzer durch die Einrichtung und einmal durch alle Reiter. Noch einmal ansehen: Einstellungen, ganz unten."],
     ["Anzucht", "In der Übersicht kannst du Samen und Stecklinge führen, bis sie ins Zelt umziehen, mit Tageszähler."],
     ["Strom gesamt", "Die Übersicht rechnet den Lichtstrom aller laufenden Zelte zusammen: heute, auf 30 Tage und bisher. In den Zelt-Einstellungen kannst du eintragen, mit wie viel Prozent die Lampe startet und ab welchem Tag sie voll läuft."],
@@ -1617,6 +1943,17 @@ if (typeof module !== "undefined") module.exports = Core;
   ];
   const newsSeen = () => { try { return Number(localStorage.getItem(NEWS_KEY)) || 0; } catch (e) { return NEWS_ID; } };
   const newsMark = () => { try { localStorage.setItem(NEWS_KEY, String(NEWS_ID)); } catch (e) {} };
+  // Wissen: Trainingsmethoden und Fachbegriffe; die Texte kommen aus guide/guide.json (GUIDE), dieselben wie in der App
+  function sheetWissen() {
+    const all = GUIDE.groups.reduce((a, g) => a.concat(g.items), []), it = all.find((x) => x.id === ui.wissen);
+    if (it) return sheetWrap(it.title, '<p style="font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 12px">' + esc(it.short) + "</p>" + (it.text ? '<p style="font-size:16px;line-height:1.55;margin:0">' + esc(it.text) + "</p>" : "") +
+      (it.was ? card("Was ist das?", '<p class="hint ink">' + esc(it.was) + "</p>") : "") + (it.wann ? card("Wann?", '<p class="hint ink">' + esc(it.wann) + "</p>") : "") +
+      (it.so ? card("So geht's", it.so.map((x, i) => '<p class="hint ink" style="display:flex;gap:10px"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-content:center;font-size:13px">' + (i + 1) + "</b><span>" + esc(x) + "</span></p>").join("")) : "") +
+      (it.achtung ? info("Darauf achten", it.achtung, true) : "") + (it.level ? hint("Schwierigkeit: " + it.level + ". Das sind Faustregeln aus der Praxis, richte dich nach deiner Pflanze.") : "") +
+      '<button class="ghost" data-act="wissen" data-v="" style="margin-top:14px">Zurück zur Übersicht</button>');
+    return sheetWrap("Wissen", kloniSays("Wissen mit Kloni", "Hier erkläre ich dir die Trainingsmethoden und die wichtigsten Begriffe. Tipp einfach an, was dich interessiert.") + hint(GUIDE.note) +
+      GUIDE.groups.map((g) => card(g.title, hint(g.intro) + g.items.map((x) => '<button class="choice" data-act="wissen" data-v="' + esc(x.id) + '" style="margin-top:8px;padding:10px 12px"><b style="font-size:16px">' + esc(x.title) + (x.level ? ' <small style="color:' + (x.level === "schwer" ? "#eb6263" : x.level === "mittel" ? "#f2a93b" : "#9be15d") + '">' + x.level + "</small>" : "") + "</b><span>" + esc(x.short) + "</span></button>").join(""))).join(""));
+  }
   function sheetNews() {
     return '<div class="intro"><b style="color:var(--accent);font-size:18px;font-weight:900">GrowPilot</b><h2 style="margin:6px 0 14px;font-size:30px">Das ist neu</h2>' + NEWS.map((n, i) => '<div class="newsrow"><span class="num on">' + (i + 1) + "</span><div><b>" + esc(n[0]) + "</b>" + hint(n[1]) + "</div></div>").join("") + '<button class="btn" style="width:100%;margin-top:14px" data-act="newsdone">Alles klar</button></div>';
   }
@@ -1678,7 +2015,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -1875,6 +2212,7 @@ if (typeof module !== "undefined") module.exports = Core;
       ui.nName = ""; ui.nCount = "";
       change((st) => { st.nursery.push(n); }, "Anzucht gestartet");
     },
+    wissen(v) { ui.wissen = v || ""; renderSheet(); $("sheet").scrollTop = 0; },
     ndone(v) { change((st) => { const n = st.nursery.find((x) => x.id === v); if (n) n.done = Date.now(); }, "Anzucht abgeschlossen"); },
     ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
     drydone(v) {
