@@ -260,12 +260,33 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 .hometent.on{border:2px solid var(--tc)}
 .hometent .hint{margin:6px 0 0}
 .agenda .dot,.hometent .dot{margin-right:4px}
+
+/* Tour mit Kloni: sitzt über der Reiter-Leiste */
+.tour{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;display:none;justify-content:center;padding:0 8px}
+.tour.on{display:flex}
+.tour .box{width:100%;max-width:640px;background:#11271b;border:1px solid var(--accent);border-bottom:0;border-radius:22px 22px 0 0;padding:12px 12px 10px;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+.kloni-row{display:flex;align-items:center;gap:8px}
+.kloni{width:76px;height:76px;flex:none}
+.kloni .arm{transform-origin:50px 62px;animation:kwave 1.2s ease-in-out infinite}
+.kloni .lid{animation:kblink 3.6s infinite}
+@keyframes kwave{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(-58deg)}}
+@keyframes kblink{0%,92%,98%,100%{opacity:0}94%,96%{opacity:1}}
+.bubble{flex:1;background:#193a28;border:1px solid rgba(242,169,59,.45);border-color:color-mix(in srgb,var(--accent) 45%,transparent);border-radius:6px 18px 18px 18px;padding:10px 14px;font-size:14.5px;line-height:1.4}
+.bubble b{display:block;font-size:17px;font-weight:900}
+.tour .dots{display:flex;gap:5px;justify-content:center;flex:1}
+.tour .dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.16)}
+.tour .dots i.on{width:16px;background:var(--accent)}
+.tour .ctl{display:flex;align-items:center;margin:6px 0}
+.tour .btns{display:flex;gap:8px;align-items:center}
+.tour .btns .btn{flex:1;width:auto;margin:0;min-height:50px;padding:13px}
+@media (prefers-reduced-motion:reduce){.kloni .arm,.kloni .lid{animation:none}}
 </style>
 </head>
 <body>
 <div class="top"><div class="tents" id="tents"></div><button class="round" id="optBtn" aria-label="Einstellungen">⚙</button></div>
 <main id="main"></main>
 <nav class="nav" id="nav"></nav>
+<div class="tour" id="tour"></div>
 <div class="sheet" id="sheet"></div>
 <div class="burst" id="burst"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="66" fill="#14301f"/><circle cx="66" cy="66" r="66" fill="var(--accent)" opacity=".18"/><circle class="c" cx="66" cy="66" r="60" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 66 66)"/><path class="k" d="M40 69l20 18 35-38" fill="none" stroke="#f1f6ee" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
@@ -423,7 +444,7 @@ const Core = (function () {
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], introSeen: true, strainNotes: {} };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {} };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -451,6 +472,7 @@ const Core = (function () {
     s.prices = o.prices && typeof o.prices === "object" ? o.prices : {};
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
+    s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null }));
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
     s.friends = Array.isArray(o.friends) ? o.friends : [];
     s.strainNotes = o.strainNotes && typeof o.strainNotes === "object" ? o.strainNotes : {};
@@ -1394,6 +1416,13 @@ if (typeof module !== "undefined") module.exports = Core;
       if (!ts.length) continue;
       week += '<button class="agenda" data-act="tab" data-v="cal"><b class="' + (k === 0 ? "now" : "") + '">' + (k === 0 ? "heute" : k === 1 ? "morgen" : wd[day.getDay()] + " " + day.getDate() + ".") + "</b><span>" + ts.map((x) => { const tn = (state.tents.find((y) => y.id === x.tent) || {}).name; return '<span><i class="dot" style="--c:#e24d8b"></i> ' + esc(x.title + (tn && many ? " · " + tn : "")) + "</span>"; }).join("") + "</span></button>";
     }
+    {
+      const kn = (k) => (k === "clone" ? "Stecklinge" : "Samen"), act = state.nursery.filter((n) => n.done == null);
+      html += card("Anzucht", act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
+        '<div class="row"><button class="btn" style="flex:1;width:auto;min-height:48px;padding:12px" data-act="ndone" data-v="' + esc(n.id) + '">Ins Zelt umgezogen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
+        '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
+        hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
+    }
     const pw = C.powerAll(state);
     if (pw) {
       const pr = pw.price, eur = (k) => (pr ? " = " + C.euro(k * pr) : "");
@@ -1525,7 +1554,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const storageWarn = () => (IS_IOS && !STANDALONE ? info("Daten können hier verloren gehen", "Du nutzt GrowPilot gerade in Safari statt über den Home-Bildschirm. Safari löscht Webseiten-Daten nach sieben Tagen ohne Besuch.", true, '<div style="margin-top:8px"><button class="ghost" data-act="sheet" data-v="guide">So richtest du es richtig ein</button></div>') : "");
   function sheetSetup() {
     const su = ui.setup;
-    if (!su.mode) return sheetWrap("Willkommen", '<b style="font-size:26px;font-weight:900">Wie baust du an?</b>' + hint("Die App zeigt dir danach nur, was zu deinem Anbau passt. Das lässt sich später in den Einstellungen ändern.") +
+    if (!su.mode) return sheetWrap("Willkommen", kloniSays("Hi, ich bin Kloni!", "Ich helfe dir beim Einrichten, das dauert keine Minute. Erste Frage: Wie baust du an?") + hint("Die App zeigt dir danach nur, was zu deinem Anbau passt. Das lässt sich später in den Einstellungen ändern.") +
       [["hydro", "Hydro", "RDWC mit Athena: Addbacks nach EC, Wasserwechsel, Balance."], ["soil", "Erde", "BioBizz: Gießwasser je Liter nach Schema, Gieß-Tagebuch, pH für Erde."], ["both", "Beides", "Hydro und Erde nebeneinander, je Zelt wählbar."]].map(([v, a, b]) => '<button class="choice" data-act="sumode" data-v="' + v + '"><b>' + a + "</b>" + hint(b) + "</button>").join("") + '<button class="link" data-act="import">Ich habe schon ein Backup</button>');
     return sheetWrap("Willkommen", hint("Kurz einrichten, dann kann es losgehen. Alles lässt sich später ändern, und deine Daten bleiben auf diesem Gerät.") + '<button class="link" data-act="sumode" data-v="">‹ Anbauart ändern</button>' +
       card("Deine Zelte", su.tents.map((x, i) => '<div class="row">' + field("Name", "su.tents." + i + ".name", x.name, { mode: "text" }) + (x.medium === "hydro" ? field("Volumen", "su.tents." + i + ".vol", x.vol, { unit: "L" }) : "") + (su.tents.length > 1 ? '<button class="x" data-act="sudel" data-v="' + i + '">✕</button>' : "") + "</div>" + (su.mode === "both" ? '<div style="height:8px"></div>' + seg("sumedium" + i, [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], x.medium) : "") + '<div style="height:12px"></div>').join("") + '<button class="ghost" data-act="suadd">+ Weiteres Zelt</button>' + (su.mode !== "soil" ? hint("Volumen = die Wassermenge, die im laufenden System steht.") : "")) +
@@ -1561,7 +1590,7 @@ if (typeof module !== "undefined") module.exports = Core;
       card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
       card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
       card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>') +
-      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Einführung noch einmal ansehen</button><button class="link" data-act="news">Das ist neu</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
+      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Tour mit Kloni noch einmal ansehen</button><button class="link" data-act="news">Das ist neu</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
   }
   function sheetClose() {
     const t = T(), c = ui.close;
@@ -1572,8 +1601,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 3, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 5, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Tour mit Kloni", "Kloni, der kleine Steckling, führt neue Nutzer durch die Einrichtung und einmal durch alle Reiter. Noch einmal ansehen: Einstellungen, ganz unten."],
+    ["Anzucht", "In der Übersicht kannst du Samen und Stecklinge führen, bis sie ins Zelt umziehen, mit Tageszähler."],
     ["Strom gesamt", "Die Übersicht rechnet den Lichtstrom aller laufenden Zelte zusammen: heute, auf 30 Tage und bisher. In den Zelt-Einstellungen kannst du eintragen, mit wie viel Prozent die Lampe startet und ab welchem Tag sie voll läuft."],
     ["Übersicht als Startseite", "Alle Zelte auf einen Blick: Phase, letzte Werte, letzter Eintrag und was heute fällig ist. Darunter die nächsten sieben Tage. Ein Zelt antippen öffnet den Rundgang."],
     ["Trocknen getrennt vom Zelt", "Am Erntetag kannst du „Woanders trocknen“ wählen. Das Zelt ist sofort frei, die Ernte läuft in der Übersicht unter „Trocknung“ weiter, bis du das Trockengewicht einträgst."],
@@ -1588,6 +1619,26 @@ if (typeof module !== "undefined") module.exports = Core;
   const newsMark = () => { try { localStorage.setItem(NEWS_KEY, String(NEWS_ID)); } catch (e) {} };
   function sheetNews() {
     return '<div class="intro"><b style="color:var(--accent);font-size:18px;font-weight:900">GrowPilot</b><h2 style="margin:6px 0 14px;font-size:30px">Das ist neu</h2>' + NEWS.map((n, i) => '<div class="newsrow"><span class="num on">' + (i + 1) + "</span><div><b>" + esc(n[0]) + "</b>" + hint(n[1]) + "</div></div>").join("") + '<button class="btn" style="width:100%;margin-top:14px" data-act="newsdone">Alles klar</button></div>';
+  }
+  // Kloni, das Maskottchen: ein Steckling im Anzuchtwürfel (eigene Zeichnung, wie `Kloni` in der App)
+  const KLONI = '<svg class="kloni" viewBox="0 0 100 100" aria-hidden="true"><path d="M42 93l-4 6M58 93l5 6" stroke="#efe6d2" stroke-width="3" stroke-linecap="round"/><rect x="29" y="70" width="42" height="24" rx="6" fill="#6b4a32"/><rect x="29" y="70" width="42" height="7" rx="4" fill="#8a6244"/><path d="M50 72V50" stroke="#3f8f2f" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="36" cy="62" rx="14" ry="5.5" fill="#3f8f2f" transform="rotate(-28 50 62)"/><ellipse class="arm" cx="65" cy="62" rx="15" ry="5.5" fill="#6cc24a"/><ellipse cx="42.5" cy="7" rx="6.5" ry="8" fill="#3f8f2f" transform="rotate(-24 50 13)"/><ellipse cx="57.5" cy="7" rx="6.5" ry="8" fill="#6cc24a" transform="rotate(24 50 13)"/><circle cx="50" cy="33" r="25" fill="#6cc24a"/><circle cx="41" cy="23" r="10" fill="#fff" opacity=".16"/><circle cx="41" cy="32" r="5.8" fill="#fff"/><circle cx="59" cy="32" r="5.8" fill="#fff"/><circle cx="41.8" cy="33" r="3.2" fill="#12301a"/><circle cx="59.8" cy="33" r="3.2" fill="#12301a"/><g class="lid"><circle cx="41" cy="32" r="6.2" fill="#6cc24a"/><circle cx="59" cy="32" r="6.2" fill="#6cc24a"/><path d="M37 32h8M55 32h8" stroke="#12301a" stroke-width="3" stroke-linecap="round"/></g><circle cx="34" cy="39.5" r="3" fill="#ff9e8a" opacity=".55"/><circle cx="66" cy="39.5" r="3" fill="#ff9e8a" opacity=".55"/><path d="M44 41q6 6 12 0" fill="none" stroke="#12301a" stroke-width="3" stroke-linecap="round"/></svg>';
+  const kloniSays = (title, text) => '<div class="kloni-row">' + KLONI + '<div class="bubble">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + "</div></div>";
+  const tourSteps = () => [
+    ["home", "Hi, ich bin Kloni!", "Ich zeige dir kurz alles. Das hier ist deine Übersicht: jedes Zelt mit Phase, Klima und dem, was heute ansteht."],
+    ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
+    ["log", "Dein Verlauf", "Alles, was du speicherst, landet hier: Diagramme, Kosten, Strom und am Ende Gramm pro Watt."],
+    ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
+    ["care", "Pflege", "Checkliste, Lichtplan und Klima. In der Blüte kommt der Trichom-Check dazu."],
+    ["stock", "Vorrat", "Deine Flaschen: was angebrochen ist und was bis zur Ernte noch fehlt."],
+    [null, "Einstellungen", "Oben rechts hinter dem Zahnrad: Sicherung, Passwort, Strompreis und Wasserwerte."],
+    ["today", "Jetzt du!", "Trag Startdatum und Sorten für dein Zelt ein. Dann zähle ich Tage und Wochen bis zur Ernte und fülle den Kalender."]];
+  function renderTour() {
+    const el = $("tour"), on = !lockedRaw && state.setupDone && state.introSeen === false && !ui.sheet;
+    el.classList.toggle("on", on);
+    if (!on) { el.innerHTML = ""; return; }
+    const st = tourSteps(), i = Math.min(st.length - 1, ui.intro || 0), last = i === st.length - 1;
+    el.innerHTML = '<div class="box">' + kloniSays(st[i][1], st[i][2]) + '<div class="ctl"><button class="link" data-act="introdone">' + (last ? "Später" : "Überspringen") + '</button><div class="dots">' + st.map((_, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div></div><div class="btns">' +
+      (i > 0 && !last ? '<button class="ghost" data-act="introback">Zurück</button>' : "") + '<button class="btn" data-act="' + (last ? "introtent" : "intronext") + '">' + (last ? "Zelt einrichten" : "Weiter") + "</button></div></div>";
   }
   function sheetIntro() {
     const i = Math.min(INTRO.length - 1, ui.intro), last = i === INTRO.length - 1;
@@ -1624,7 +1675,7 @@ if (typeof module !== "undefined") module.exports = Core;
     return sheetWrap("Geschütztes Backup", card(null, hint("Dieses Backup ist mit einem Passwort verschlüsselt.", true) + secret("Passwort des Backups", "ui.pw", ui.pw || "") + '<button class="btn" data-act="openbackup" style="margin-top:12px">Backup laden</button>'), true);
   }
   function renderSheet() {
-    const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : state.introSeen === false && ui.sheet !== "filepass" ? "intro" : ui.sheet;
+    const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
     el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : "";
@@ -1636,6 +1687,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const t = T();
     $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : ui.tab === "care" ? renderCare(t) : renderStock();
     renderSheet();
+    renderTour();
     const li = state.setupDone && !lockedRaw ? C.light(t) : null;
     document.body.classList.toggle("night", !!li && !li.on);
     const main = $("main");
@@ -1745,11 +1797,13 @@ if (typeof module !== "undefined") module.exports = Core;
     tab(v) { ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
-    intronext() { ui.intro++; renderSheet(); $("sheet").scrollTop = 0; },
+    intronext() { ui.intro = (ui.intro || 0) + 1; const tb = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)][0]; if (tb) actions.tab(tb); else render(); },
+    introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const tb = tourSteps()[ui.intro][0]; if (tb) actions.tab(tb); else render(); },
+    introtent() { ui.intro = 0; ui.sheet = "tent"; change((s) => { s.introSeen = true; }); },
     newsdone() { newsMark(); ui.sheet = null; render(); },
     news() { ui.sheet = "news"; render(); $("sheet").scrollTop = 0; },
-    introdone() { ui.intro = 0; change((s) => { s.introSeen = true; }); },
-    introagain() { ui.sheet = null; ui.intro = 0; change((s) => { s.introSeen = false; }); $("sheet").scrollTop = 0; },
+    introdone() { ui.intro = 0; ui.tab = "home"; ui.fresh = true; change((s) => { s.introSeen = true; }); },
+    introagain() { ui.sheet = null; ui.intro = 0; ui.tab = "home"; change((s) => { s.introSeen = false; }); window.scrollTo(0, 0); },
     tent(v) { ui.fresh = true; change((s) => { s.cur = v; s.tents.forEach((t) => { const p = C.phaseNow(t); if (p && !C.isSoil(t)) { t.stage = p.stage; t.week = p.week; } else if (p) t.stage = p.stage; }); }); },
     sheet(v) { if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; if (v === "harvest") ui.harvest = { checks: [0, 0, 0, 0], wet: [], away: 0 }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
     closesheet() { ui.sheet = null; persist(); render(); },
@@ -1816,6 +1870,13 @@ if (typeof module !== "undefined") module.exports = Core;
     copytent() { change((st) => { const src = C.tentOf(st), id = C.newId("t"), cp = JSON.parse(JSON.stringify(src)); Object.assign(cp, { id, name: (src.name + " 2").slice(0, 24), vegStart: "", flowerStart: "", stage: "Veg", week: C.isSoil(src) ? "1" : "Initial", harvestTs: 0, wet: [], seedCost: "", soilCost: "" }); cp.strains.forEach((x) => { x.id = C.newId("s"); }); (cp.devices || []).forEach((d) => { d.id = C.newId("d"); }); st.tents.push(cp); st.cur = id; }, "Zelt kopiert"); $("sheet").scrollTop = 0; },
     hvcheck(v) { ui.harvest.checks[+v] = ui.harvest.checks[+v] ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
     hvaway() { ui.harvest.away = ui.harvest.away ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
+    nadd(v) {
+      const n = { id: C.newId("n"), name: String(ui.nName || "").trim().slice(0, 40), kind: v === "clone" ? "clone" : "seed", start: Date.now(), count: Math.min(999, Math.max(1, parseInt(ui.nCount, 10) || 1)), note: "", done: null };
+      ui.nName = ""; ui.nCount = "";
+      change((st) => { st.nursery.push(n); }, "Anzucht gestartet");
+    },
+    ndone(v) { change((st) => { const n = st.nursery.find((x) => x.id === v); if (n) n.done = Date.now(); }, "Anzucht abgeschlossen"); },
+    ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
     drydone(v) {
       const r = state.runs.find((x) => x.id === v); if (!r) return;
       const d = ui.dry[v] || [], grams = (r.strains.length ? r.strains : [null]).map((_, i) => C.num(d[i])), total = grams.some((g) => g != null) ? grams.reduce((a, g) => a + (g || 0), 0) : null;
