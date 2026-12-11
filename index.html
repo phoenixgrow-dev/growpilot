@@ -280,6 +280,24 @@ body.night::before{background:radial-gradient(1.6px 1.6px at 12% 9%,#fff,transpa
 .tour .btns{display:flex;gap:8px;align-items:center}
 .tour .btns .btn{flex:1;width:auto;margin:0;min-height:50px;padding:13px}
 @media (prefers-reduced-motion:reduce){.kloni .arm,.kloni .lid{animation:none}}
+
+/* Auswertungsseite: Balken, Wochenstapel, Legende */
+.hbar{margin:10px 0 0}
+.hbar .hl{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}
+.hbar .ht{height:10px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:4px;overflow:hidden}
+.hbar .ht i{display:block;height:100%;border-radius:99px}
+.hbar small,.wk small{color:var(--muted);font-size:12px;display:block;margin-top:3px}
+.hbar .sp{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;margin-top:4px}
+.cap{color:var(--muted);font-size:12.5px;font-weight:700;margin:14px 0 0}
+.wk{display:flex;align-items:flex-end;gap:6px;margin-top:8px;border-bottom:1px solid rgba(255,255,255,.12)}
+.wk .wc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.wk .wc b{font-size:11px}
+.wk .ws{width:60%;max-width:30px;display:flex;flex-direction:column;gap:2px;border-radius:5px;overflow:hidden;margin-top:3px}
+.wk .ws i{display:block;min-height:1px}
+.wk small{margin:5px 0 -22px;font-size:10.5px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:30px;font-size:12.5px;color:var(--muted)}
+.lg span{display:flex;align-items:center;gap:6px}
+.lg i{width:10px;height:10px;border-radius:50%}
 </style>
 </head>
 <body>
@@ -788,12 +806,13 @@ const Core = (function () {
   }
 
   // ------------------------------------------------------------ Verbrauch, Vorrat, Kosten
-  const STOCK_NAMES = PRODUCTS.concat("Balance");
+  const STOCK_NAMES = PRODUCTS.concat("Balance", "Cleanse");
   function usage(e) {
     if (e.soil) return e.soil;
     const out = {};
     PRODUCTS.forEach((p, i) => { out[p] = (e.ml || [])[i] || 0; });
     out.Balance = e.bal || 0;
+    out.Cleanse = e.cleanse || 0;
     return out;
   }
   function stockNames(s) {
@@ -840,6 +859,28 @@ const Core = (function () {
     return wh > 0 ? wh / 1000 : null;
   }
   // Hauptlampe startet gedimmt und ist am Tag dimDays auf 100 %; ohne Angabe volle Leistung. Wie Logic.dimFactor in der App.
+  // Auswertungsseite: wie Logic.kwhOn/powerWeeks/kwhToHarvest/costSplit in der App
+  function kwhOn(t, day) {
+    const f = parseDate(t.flowerStart), start = parseDate(t.vegStart) || f;
+    if (!start || day < start) return 0;
+    return dayWh(t, f && day >= f ? "Flower" : "Veg", daysBetween(start, day)) / 1000;
+  }
+  function powerWeeks(s, n) {
+    const now = today(), tents = s.tents.filter((t) => isActive(t) && (dailyWh(t, "Veg") > 0 || dailyWh(t, "Flower") > 0)), weeks = [];
+    for (let w = (n || 8) - 1; w >= 0; w--) { const from = addDays(now, -(w * 7 + 6)); weeks.push({ from, kwh: tents.map((t) => { let x = 0; for (let d = 0; d < 7; d++) x += kwhOn(t, addDays(from, d)); return x; }) }); }
+    while (weeks.length && weeks[0].kwh.every((v) => v <= 0)) weeks.shift();
+    return { tents, weeks };
+  }
+  function kwhToHarvest(t) {
+    const h = harvest(t), o = outlook(t), end = h ? h.date : o ? o.harvest : null, now = today();
+    if (!end || end <= now) return null;
+    let sum = 0;
+    for (let d = now; d < end; d = addDays(d, 1)) sum += kwhOn(t, d);
+    return sum > 0 ? sum : null;
+  }
+  function costSplit(s) {
+    return s.tents.filter(isActive).map((t) => { const c = { tent: t, power: powerCost(s, energyKwh(t, t.vegStart, t.flowerStart, today())) || 0, nutrients: cost(s, current(s, t.id)) || 0, extra: (num(t.seedCost) || 0) + (num(t.soilCost) || 0) }; c.total = c.power + c.nutrients + c.extra; return c; }).filter((c) => c.total > 0);
+  }
   // Auswertung in Worten: wie Logic.insights in der App (gleiche Schwellen und Texte)
   function insights(s, t) {
     const out = [], all = current(s, t.id), f = fmt, avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
@@ -975,7 +1016,7 @@ const Core = (function () {
     const tents = s.tents.filter((t) => isSoil(t) === soil && isActive(t));
     if (soil) return (tents.length ? tents : s.tents.filter(isSoil)).reduce((a, t) => a.concat(t.soilOn), []);
     if (!tents.length) return STOCK_NAMES.slice();
-    const out = ["Balance"];
+    const out = ["Balance", "Cleanse"];
     tents.forEach((t) => { const p = phaseNow(t), dose = perGallon(p ? p.stage : t.stage, p ? p.week : t.week, 1, 0); PRODUCTS.forEach((n, i) => { if (dose[i] > 0.0005 && !out.includes(n)) out.push(n); }); });
     return out;
   }
@@ -1128,7 +1169,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -1137,7 +1178,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const C = Core, KEY = "athena-rdwc-v3", DAY = C.DAY;
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const COLORS = { "Grow B": "#0aac23", "Grow A": "#338ced", "Bloom B": "#e76624", "Bloom A": "#9887ef", PK: "#d28e05", CaMg: "#00a888", Balance: "#e24d8b",
+  const COLORS = { "Grow B": "#0aac23", "Grow A": "#338ced", "Bloom B": "#e76624", "Bloom A": "#9887ef", PK: "#d28e05", CaMg: "#00a888", Balance: "#e24d8b", Cleanse: "#8fd3f4",
     "Bio-Grow": "#0aac23", "Fish-Mix": "#338ced", "Bio-Bloom": "#e76624", "Top-Max": "#9887ef", "Bio-Heaven": "#d28e05", "Alg-A-Mic": "#00a888", "Root-Juice": "#e24d8b" };
   const color = (name) => COLORS[name] || "#8a9a8e";
   const HYDRO_CHECKS = [["Wasserstand", "Liegt er auf Betriebsvolumen? Sonst auffüllen."], ["Wassertemperatur", "Passt sie zum Soll der Woche?"], ["Umwälzpumpe", "Läuft sie, und fließt das Wasser gut?"],
@@ -1401,11 +1442,13 @@ if (typeof module !== "undefined") module.exports = Core;
     dosing(t) {
       const k = hydroCalc(t), r = k.result, d = draft();
       if (!r) return hint("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
-      if (r.message) return info(null, r.message);
+      // Cleanse gibt es täglich, auch ohne Addback, und immer zum Schluss; abgehakt über die Nummer 99 in derselben Liste wie die Flaschen
+      const cleanseRow = (n) => { if (!(k.liters > 0)) return ""; const cl = k.so.cleanse * k.liters / 10, inn = d.added.includes(99); return '<button class="dose ' + (inn ? "in" : "") + '" style="--c:#8fd3f4" data-act="added" data-v="99"><div class="r">' + (inn ? "✓" : '<i class="dot"></i>') + "<b>Cleanse</b><strong>" + C.fmt(cl, 1) + '</strong> mL</div><span class="hint">Jeden Tag, auch ohne Addback, und immer zum Schluss. Tagesmenge für ' + C.fmt(k.liters, 1) + " L" + (n > 1 ? " · je Eimer " + C.fmt(cl / n, 1) + " mL" : "") + ".</span></button>"; };
+      if (r.message) return info(null, r.message) + cleanseRow(1);
       const need = C.PRODUCTS.map((p, i) => i).filter((i) => r.total[i] > 0.0005), done = d.added.filter((i) => need.includes(i)), top = Math.max(...r.total);
       return '<div class="row" style="align-items:flex-end"><div class="sum" style="flex:1">' + C.fmt(r.sum, 1) + " <small>mL</small></div>" + tile(r.buckets, "Eimer").replace('class="tile"', 'class="tile" style="flex:none"') + "</div>" + hint("Nährstoff gesamt · EC +" + C.fmt(k.target - k.actual, 2)) +
         '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / need.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === need.length ? "Alles drin" : done.length + " von " + need.length + " drin") + "</b></div>" + hint("Antippen hakt eine Flasche ab, sobald sie im Eimer ist.") +
-        need.map((i) => '<button class="dose ' + (done.includes(i) ? "in" : "") + '" style="--c:' + color(C.PRODUCTS[i]) + '" data-act="added" data-v="' + i + '"><div class="r">' + (done.includes(i) ? "✓" : '<i class="dot"></i>') + "<b>" + C.PRODUCTS[i] + "</b><strong>" + C.fmt(r.total[i], 1) + '</strong> mL</div>' + bar(r.total[i] / top, color(C.PRODUCTS[i])) + '<span class="hint">' + C.fmt(r.total[i] / k.liters, 2) + " mL pro Liter" + (r.buckets > 1 ? " · je Eimer " + C.fmt(r.total[i] / r.buckets, 1) + " mL" : "") + "</span></button>").join("");
+        need.map((i) => '<button class="dose ' + (done.includes(i) ? "in" : "") + '" style="--c:' + color(C.PRODUCTS[i]) + '" data-act="added" data-v="' + i + '"><div class="r">' + (done.includes(i) ? "✓" : '<i class="dot"></i>') + "<b>" + C.PRODUCTS[i] + "</b><strong>" + C.fmt(r.total[i], 1) + '</strong> mL</div>' + bar(r.total[i] / top, color(C.PRODUCTS[i])) + '<span class="hint">' + C.fmt(r.total[i] / k.liters, 2) + " mL pro Liter" + (r.buckets > 1 ? " · je Eimer " + C.fmt(r.total[i] / r.buckets, 1) + " mL" : "") + "</span></button>").join("") + cleanseRow(r.buckets);
     },
     phscale(t) { const k = hydroCalc(t); return phScale(C.num(draft().ph), k.phTarget, k.phTarget, C.num(draft().phAfter)); },
     soilscale() { return phScale(C.num(draft().ph), 6.2, 6.5, C.num(draft().phAfter)); },
@@ -1542,6 +1585,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const k = hydroCalc(t);
       if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
       e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: C.num(d.phAfter), bal: C.num(d.bal) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
+      if (d.added.includes(99) && k.liters > 0) e.cleanse = r1(k.so.cleanse * k.liters / 10);   // Cleanse zählt mit genau der angezeigten Menge
     }
     const airT = C.num(d.airT), rhv = C.num(d.rh);
     if (airT != null && airT >= 5 && airT <= 45) e.airT = airT;
@@ -1742,19 +1786,18 @@ if (typeof module !== "undefined") module.exports = Core;
     {
       const kn = (k) => (k === "clone" ? "Stecklinge" : "Samen"), act = state.nursery.filter((n) => n.done == null);
       html += card("Anzucht", act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
-        '<div class="row"><button class="btn" style="flex:1;width:auto;min-height:48px;padding:12px" data-act="ndone" data-v="' + esc(n.id) + '">Ins Zelt umgezogen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
+        '<div class="row"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
         hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
     }
     html += card("Wissen", kloniSays("", "Toppen, LST, ScrOG, EC, VPD … Ich erkläre dir alle Trainingsmethoden und Begriffe Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
     const pw = C.powerAll(state);
     if (pw) {
-      const pr = pw.price, eur = (k) => (pr ? " = " + C.euro(k * pr) : "");
+      const pr = pw.price, mx = Math.max.apply(null, pw.lines.map((l) => l.dayKwh).concat([0.001]));
       html += card("Strom gesamt", (pw.lines.length ? '<div class="tiles">' + tile(C.fmt(pw.dayKwh, 1) + " kWh", "heute") + tile(pr ? C.euro(pw.dayKwh * pr) : "–", "pro Tag") + tile(pr ? C.euro(pw.dayKwh * pr * 30) : "–", "auf 30 Tage") + "</div>" +
-        pw.lines.map((l) => '<p class="hint ink">' + esc(l.name + ": " + C.fmt(l.dayKwh, 1) + " kWh am Tag" + (l.pct < 100 ? " (Lampe bei " + l.pct + " %)" : "") + " · bisher " + C.fmt(l.kwh, 0) + " kWh" + eur(l.kwh)) + "</p>").join("") +
-        '<p class="hint ink">' + esc("Laufende Durchgänge zusammen: " + C.fmt(pw.kwh, 0) + " kWh" + eur(pw.kwh) + ".") + "</p>" : "") +
-        (pw.allKwh > pw.kwh ? '<p class="hint ink">' + esc("Mit allen abgeschlossenen Durchgängen: " + C.fmt(pw.allKwh, 0) + " kWh" + (pr ? eur(pw.allKwh) + " zum heutigen Strompreis" : "") + ".") + "</p>" : "") +
-        hint(pr ? "Gezählt wird nur Licht (Hauptlampe und Zusatzlicht), keine Lüfter, Pumpen oder Geräte wie der VCure." : "Mit einem Strompreis in den Einstellungen rechnet die Seite daraus die Kosten. Gezählt wird nur Licht."));
+        pw.lines.map((l, i) => hbar(l.name, C.fmt(l.dayKwh, 1) + " kWh", l.dayKwh / mx, SERIES[i % SERIES.length], "bisher " + C.fmt(l.kwh, 0) + " kWh" + (pr ? " = " + C.euro(l.kwh * pr) : "") + (l.pct < 100 ? " · Lampe bei " + l.pct + " %" : ""))).join("")
+        : '<p class="hint ink">Gerade läuft kein Zelt mit eingetragener Lampe. Die bisherigen Durchgänge findest du in der Auswertung.</p>') +
+        '<button class="ghost" data-act="sheet" data-v="auswertung" style="margin-top:10px">Auswertung öffnen</button>');
     }
     html += card("Die nächsten 7 Tage", (week || hint("In den nächsten sieben Tagen steht nichts an.")) + '<button class="link" data-act="tab" data-v="cal">Zum Kalender</button>');
     return html;
@@ -1925,8 +1968,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 7, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 9, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Cleanse zählt mit", "Cleanse steht jeden Tag als letzter Punkt in der Mischliste. Abgehakt zählt die Menge in Vorrat und Kosten. Bei „Umgezogen in“ trägt die Anzucht Sorte und Anzahl gleich ins Zelt ein."],
+    ["Auswertung", "Neue Seite „Auswertung“ (Übersicht, Karte „Strom gesamt“): Strom je Zelt und je Woche als Diagramm, Ausblick bis zur Ernte, Kosten nach Posten, Erträge und die Auswertung in Worten."],
     ["Wissen und Auswertung", "In der Übersicht findest du „Wissen“: Trainingsmethoden und Fachbegriffe für Einsteiger. Im Verlauf fasst „Auswertung in Worten“ deine letzten Einträge in Sätzen zusammen."],
     ["Wachstum planen", "In den Zelt-Einstellungen kannst du eintragen, wie viele Wochen das Wachstum dauern soll. Die Zeitleiste zeigt dann den ganzen Plan samt Blüte und Erntetermin."],
     ["Tour mit Kloni", "Kloni, der kleine Steckling, führt neue Nutzer durch die Einrichtung und einmal durch alle Reiter. Noch einmal ansehen: Einstellungen, ganz unten."],
@@ -1943,6 +1988,35 @@ if (typeof module !== "undefined") module.exports = Core;
   ];
   const newsSeen = () => { try { return Number(localStorage.getItem(NEWS_KEY)) || 0; } catch (e) { return NEWS_ID; } };
   const newsMark = () => { try { localStorage.setItem(NEWS_KEY, String(NEWS_ID)); } catch (e) {} };
+  // Auswertungsseite: Strom, Kosten, Erträge und Worte über alle Zelte (wie StatsDialog in der App). Farben in fester Reihenfolge, geprüft.
+  const SERIES = ["#C98A1E", "#3F97D6", "#5FA832", "#D25C8E", "#8B6FE8"];
+  const hbar = (label, value, share, color, sub) => '<div class="hbar"><div class="hl"><b>' + esc(label) + "</b><b>" + esc(value) + '</b></div><div class="ht"><i style="width:' + Math.max(1.5, Math.min(100, share * 100)).toFixed(1) + "%;background:" + color + '"></i></div>' + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>";
+  const legend = (items) => '<div class="lg">' + items.map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + "</span>").join("") + "</div>";
+  function sheetStats() {
+    const pw = C.powerAll(state), pr = pw && pw.price, eur = (k) => (pr ? " = " + C.euro(k * pr) : "");
+    let strom;
+    if (!pw || !pw.lines.length) strom = hint("Trag bei deinen Zelten unter „Licht und Strom“ die Leistung der Lampe ein, dann erscheint hier der Verbrauch.");
+    else {
+      const mx = Math.max.apply(null, pw.lines.map((l) => l.dayKwh)), pwk = C.powerWeeks(state, 8), top = Math.max.apply(null, pwk.weeks.map((w) => w.kwh.reduce((a, b) => a + b, 0)).concat([0.1]));
+      const rest = state.tents.filter(C.isActive).map((t) => [t.name, C.kwhToHarvest(t)]).filter((x) => x[1]), rs = rest.reduce((a, x) => a + x[1], 0);
+      strom = '<div class="tiles">' + tile(C.fmt(pw.dayKwh, 1) + " kWh", "heute") + tile(pr ? C.euro(pw.dayKwh * pr) : "–", "pro Tag") + tile(pr ? C.euro(pw.dayKwh * pr * 30) : "–", "auf 30 Tage") + '</div><p class="cap">Heute je Zelt</p>' +
+        pw.lines.map((l, i) => hbar(l.name, C.fmt(l.dayKwh, 1) + " kWh", l.dayKwh / mx, SERIES[i % SERIES.length], l.pct < 100 ? "Lampe bei " + l.pct + " %" : "")).join("") +
+        (pwk.weeks.length >= 2 ? '<p class="cap">Die letzten Wochen in kWh</p><div class="wk">' + pwk.weeks.map((w) => { const sum = w.kwh.reduce((a, b) => a + b, 0); return '<div class="wc"><b>' + C.fmt(sum, 0) + '</b><div class="ws" style="height:' + Math.max(2, (sum / top) * 120).toFixed(0) + 'px">' + w.kwh.map((v, k) => (v > 0 ? '<i style="flex:' + v.toFixed(3) + ";background:" + SERIES[k % SERIES.length] + '"></i>' : "")).reverse().join("") + "</div><small>" + esc(C.short(w.from.getTime()).replace(/\.$/, "")) + "</small></div>"; }).join("") + "</div>" +
+          (pwk.tents.length > 1 ? legend(pwk.tents.map((t, i) => [t.name, SERIES[i % SERIES.length]])) : "") + hint("Jeder Balken ist eine Woche, unten steht ihr erster Tag.") : "") +
+        '<p class="hint ink">' + esc("Laufende Durchgänge bisher: " + C.fmt(pw.kwh, 0) + " kWh" + eur(pw.kwh) + ".") + "</p>" +
+        (rest.length ? '<p class="hint ink">' + esc("Bis zur Ernte kommen noch etwa " + C.fmt(rs, 0) + " kWh dazu" + eur(rs) + " (" + rest.map((x) => x[0] + ": " + C.fmt(x[1], 0) + " kWh").join(", ") + ").") + "</p>" : "") +
+        (pw.allKwh > pw.kwh ? '<p class="hint ink">' + esc("Mit allen abgeschlossenen Durchgängen: " + C.fmt(pw.allKwh, 0) + " kWh" + (pr ? eur(pw.allKwh) + " zum heutigen Strompreis" : "") + ".") + "</p>" : "");
+    }
+    strom += hint("Gezählt wird nur Licht (Hauptlampe und Zusatzlicht), keine Lüfter, Pumpen oder Geräte wie der VCure." + (pr ? "" : " Mit einem Strompreis in den Einstellungen kommen die Kosten dazu."));
+    const costs = C.costSplit(state), runs = state.runs.filter((r) => !r.drying && r.yield > 0).sort((a, b) => b.end - a.end).slice(0, 8), mg = Math.max.apply(null, runs.map((r) => r.yield).concat([1]));
+    return sheetWrap("Auswertung", card("Strom", strom) +
+      (costs.length ? card("Kosten laufender Durchgänge", '<p style="margin:0 0 6px"><b style="font-size:30px;font-weight:900">' + C.euro(costs.reduce((a, c) => a + c.total, 0)) + '</b> <span class="muted" style="font-size:13px">bisher zusammen</span></p>' +
+        costs.map((c) => '<div class="hbar"><div class="hl"><b>' + esc(c.tent.name) + "</b><b>" + C.euro(c.total) + '</b></div><div class="sp">' + [[c.power, SERIES[0]], [c.nutrients, SERIES[2]], [c.extra, SERIES[1]]].filter((x) => x[0] > 0).map((x) => '<i style="flex:' + x[0].toFixed(3) + ";background:" + x[1] + '"></i>').join("") + "</div><small>" +
+          esc([c.power > 0 ? "Strom " + C.euro(c.power) : "", c.nutrients > 0 ? "Dünger " + C.euro(c.nutrients) : "", c.extra > 0 ? "Saatgut und Erde " + C.euro(c.extra) : ""].filter(Boolean).join(" · ")) + "</small></div>").join("") +
+        legend([["Strom", SERIES[0]], ["Dünger", SERIES[2]], ["Saatgut und Erde", SERIES[1]]]) + hint("Dünger rechnet mit den Preisen aus dem Vorrat, Strom mit deinem Strompreis.")) : "") +
+      (runs.length ? card("Erträge", runs.map((r) => { const k = C.runKpi(state, r, state.entries.filter((e) => e.run === r.id)); return hbar(r.name, C.fmt(r.yield, 0) + " g", r.yield / mg, SERIES[2], [k.perWatt != null ? C.fmt(k.perWatt, 2) + " g/W" : "", k.totalPerGram != null ? C.euro(k.totalPerGram) + " je g" : "", k.kwh != null ? C.fmt(k.kwh, 0) + " kWh" : ""].filter(Boolean).join(" · ")); }).join("")) : "") +
+      state.tents.filter(C.isActive).map((t) => { const ins = C.insights(state, t); return ins.length ? card(t.name + " in Worten", ins.map((i) => '<p class="hint ink" style="display:flex;gap:10px;align-items:flex-start"><i class="dot" style="--c:' + (i.tone === 2 ? "#f2a93b" : i.tone === 1 ? "#9be15d" : "#9db8a3") + ';margin-top:7px;flex:none"></i><span><b>' + esc(i.title) + "</b><br>" + esc(i.text) + "</span></p>").join("")) : ""; }).join(""));
+  }
   // Wissen: Trainingsmethoden und Fachbegriffe; die Texte kommen aus guide/guide.json (GUIDE), dieselben wie in der App
   function sheetWissen() {
     const all = GUIDE.groups.reduce((a, g) => a.concat(g.items), []), it = all.find((x) => x.id === ui.wissen);
@@ -2015,7 +2089,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "auswertung" ? sheetStats() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -2213,7 +2287,16 @@ if (typeof module !== "undefined") module.exports = Core;
       change((st) => { st.nursery.push(n); }, "Anzucht gestartet");
     },
     wissen(v) { ui.wissen = v || ""; renderSheet(); $("sheet").scrollTop = 0; },
-    ndone(v) { change((st) => { const n = st.nursery.find((x) => x.id === v); if (n) n.done = Date.now(); }, "Anzucht abgeschlossen"); },
+    ndone(v) {
+      const parts = String(v).split("|");
+      change((st) => {
+        const n = st.nursery.find((x) => x.id === parts[0]); if (!n) return;
+        n.done = Date.now();
+        const t = parts[1] && st.tents.find((x) => x.id === parts[1]);
+        // Umzug ins Zelt: Sorte und Anzahl dort eintragen; ohne Startdatum beginnt das Wachstum heute
+        if (t) { t.strains.push({ id: C.newId("s"), name: n.name || (n.kind === "clone" ? "Stecklinge" : "Samen"), count: n.count, breeder: "", flowerDays: "", color: "" }); if (!t.vegStart) t.vegStart = C.iso(C.today()); }
+      }, parts[1] ? "Ins Zelt eingetragen" : "Anzucht abgeschlossen");
+    },
     ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
     drydone(v) {
       const r = state.runs.find((x) => x.id === v); if (!r) return;
