@@ -380,6 +380,18 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .tentday b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tentday small{color:var(--muted);font-size:13px}
 .tentday strong{font-size:26px;font-weight:900;color:var(--c);white-space:nowrap}
+
+/* Einklappbare Karten und Sprungleiste */
+.card.fold{padding-top:0;padding-bottom:0}
+.card.fold.open{padding-bottom:18px}
+.foldhead{display:flex;align-items:center;width:100%;gap:10px;padding:16px 0;text-align:left;color:inherit}
+.foldhead h2{flex:1;margin:0}
+.foldhead>b{color:var(--accent);font-size:24px;line-height:1;width:22px;text-align:center}
+.card.fold:not(.open) .foldhead h2{font-size:17px}
+.jump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.jump::-webkit-scrollbar{display:none}
+.jump button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-size:13px;font-weight:600}
+.cap{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -1375,7 +1387,24 @@ if (typeof module !== "undefined") module.exports = Core;
   const hint = (t, ink) => '<p class="hint' + (ink ? " ink" : "") + '">' + esc(t) + "</p>";
   const info = (title, text, warn, extra) => '<div class="info' + (warn ? " warn" : "") + '">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + (extra || "") + "</div>";
   const bar = (f, c) => '<div class="bar"><i style="width:' + Math.round(Math.min(1, Math.max(0, f)) * 100) + "%" + (c ? ";background:" + c : "") + '"></i></div>';
-  const card = (title, html, glow) => '<section class="card' + (glow ? " glow" : "") + '">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + html + "</section>";
+  // Einklappbare Karten: Innerhalb von folding(...) wird jede Karte mit Titel einklappbar; der Zustand je Karte bleibt im Browser gemerkt.
+  let folds = {}; try { folds = JSON.parse(localStorage.getItem("growpilot-folds") || "{}") || {}; } catch (e) { folds = {}; }
+  let foldCtx = null;
+  const foldOpen = (key, def) => (key in folds ? !!folds[key] : def);
+  const card = (title, html, glow) => {
+    if (foldCtx && title) {
+      const key = foldCtx.page + ":" + title.split(" · ")[0], def = foldCtx.open.includes(title.split(" · ")[0]), open = foldOpen(key, def), id = "f" + foldCtx.page + foldCtx.list.length;
+      foldCtx.list.push([id, key, title.split(" · ")[0]]);
+      return '<section class="card fold' + (open ? " open" : "") + (glow ? " glow" : "") + '" id="' + id + '"><button class="foldhead" data-act="fold" data-v="' + esc(key + "|" + (def ? 1 : 0)) + '" aria-expanded="' + open + '"><h2>' + esc(title) + "</h2><b>" + (open ? "–" : "+") + "</b></button>" + (open ? html : "") + "</section>";
+    }
+    return '<section class="card' + (glow ? " glow" : "") + '">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + html + "</section>";
+  };
+  /** Baut einen Seitenteil mit einklappbaren Karten; `open` nennt die Titel, die anfangs offen sind. Mit `jump` kommt eine Sprungleiste davor. */
+  const folding = (page, open, build, jump) => {
+    foldCtx = { page, open, list: [] };
+    let html; try { html = build(); } finally { var list = foldCtx.list; foldCtx = null; }
+    return (jump && list.length > 2 ? '<div class="jump">' + list.map((x) => '<button data-act="jump" data-v="' + esc(x[1] + "|" + x[0]) + '">' + esc(x[2]) + "</button>").join("") + "</div>" : "") + html;
+  };
 
   // ------------------------------------------------------------ Kopf
   function renderTop() {
@@ -1384,8 +1413,8 @@ if (typeof module !== "undefined") module.exports = Core;
       if (!C.isActive(t)) return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + (C.isDrying(t) ? "trocknet" : t.active === "off" ? "pausiert" : "leer") + "</small></button>";
       return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + esc(head + " · " + C.stageName(p ? p.stage : t.stage) + (p ? " T" + p.day : "")) + "</small></button>";
     }).join("");
-    const icons = { home: '<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>', today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', care: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4M8.5 17h7"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
-    const names = { home: "Übersicht", today: "Heute", log: "Verlauf", cal: "Kalender", care: "Pflege", more: "Vorrat" };
+    const icons = { home: '<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>', today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
+    const names = { home: "Übersicht", today: "Heute", log: "Verlauf", cal: "Kalender", more: "Vorrat" };
     $("nav").innerHTML = Object.keys(names).map((k) => '<button data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? "on" : "") + '"><svg viewBox="0 0 24 24">' + icons[k] + "</svg>" + names[k] + "</button>").join("");
     document.body.classList.toggle("flower", (C.phaseNow(T()) || T()).stage === "Flower");
     const own = (ACCENTS.find((a) => a[0] === (T().accent || "")) || ACCENTS[0])[2];
@@ -1693,7 +1722,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (rhv != null && rhv >= 1 && rhv <= 100) e.rh = rhv;
     delete ui.draft[t.id];
     ui.step[t.id] = 1;
-    change((s) => { s.entries.push(e); if (!e.soil && e.sum > 0) C.tentOf(s).actual = C.fmt(e.target, 2); }, (e.soil ? "Gießgang" : e.sum > 0 ? "Addback" : "Messung") + " gespeichert · " + t.name);
+    change((s) => { s.entries.push(e); if (!e.soil && e.sum > 0) C.tentOf(s).actual = C.fmt(e.target, 2); }, (e.soil ? "Gießgang" : e.sum > 0 ? "Addback" : "Messung") + " gespeichert · " + t.name + nextUp(t));
     window.scrollTo(0, 0);
     burst();
   }
@@ -1805,7 +1834,9 @@ if (typeof module !== "undefined") module.exports = Core;
     const name = "growpilot-" + (r.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "durchgang") + ".png";
     cv.toBlob((blob) => { if (blob) download(name, "image/png", blob); else toast("Das Bild ließ sich nicht erzeugen."); }, "image/png");
   }
-  function renderLog(t) {
+  // Verlauf: Karten einklappbar mit Sprungleiste; unten die Auswertung über alle Zelte (früher ein eigenes Fenster)
+  const renderLog = (t) => folding("log", ["Wochenrückblick", "Auswertung in Worten", "EC im Tank", "Gießmenge", "Einträge", "Strom"], () => logBody(t) + '<p class="cap" style="margin:18px 4px 8px">Alle Zelte zusammen</p>' + statsBody(), true);
+  function logBody(t) {
     const entries = C.current(state, t.id), soil = C.isSoil(t), mixes = entries.filter((e) => e.sum > 0), waterings = entries.filter((e) => e.soil), h = C.harvest(t), cost = C.cost(state, entries);
     let html = "";
     if (soil) { const lw = waterings[waterings.length - 1]; html += '<div class="row">' + stat(lw ? C.ago(lw.ts) : "–", "Zuletzt gegossen") + stat(waterings.length, "Gießgänge") + '</div><div class="row">' + stat(C.fmt(waterings.reduce((a, e) => a + e.vol, 0), 0) + " L", "Wasser gesamt") + stat(C.volumeText(waterings.reduce((a, e) => a + e.sum, 0)), "Dünger gesamt") + "</div>"; }
@@ -1855,7 +1886,8 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  function renderHome() {
+  const renderHome = () => folding("home", ["Trocknung", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
     let html = state.tents.map((t) => {
       const act = C.isActive(t), p = C.phaseNow(t), h = act ? C.harvest(t) : null, col = (ACCENTS.find((a) => a[0] === (t.accent || "")) || ACCENTS[0])[2] || (t.stage === "Flower" ? "#f2a93b" : "#9be15d");
@@ -1882,13 +1914,13 @@ if (typeof module !== "undefined") module.exports = Core;
     for (let k = 0; k < 7; k++) {
       const day = C.addDays(t0, k), key = C.iso(day), ts = state.tasks.filter((x) => x.date === key && !x.done);
       if (!ts.length) continue;
-      week += '<button class="agenda" data-act="tab" data-v="cal"><b class="' + (k === 0 ? "now" : "") + '">' + (k === 0 ? "heute" : k === 1 ? "morgen" : wd[day.getDay()] + " " + day.getDate() + ".") + "</b><span>" + ts.map((x) => { const tn = (state.tents.find((y) => y.id === x.tent) || {}).name; return '<span><i class="dot" style="--c:#e24d8b"></i> ' + esc(x.title + (tn && many ? " · " + tn : "")) + "</span>"; }).join("") + "</span></button>";
+      week += '<button class="agenda" data-act="gocal" data-v="' + key + '"><b class="' + (k === 0 ? "now" : "") + '">' + (k === 0 ? "heute" : k === 1 ? "morgen" : wd[day.getDay()] + " " + day.getDate() + ".") + "</b><span>" + ts.map((x) => { const tn = (state.tents.find((y) => y.id === x.tent) || {}).name; return '<span><i class="dot" style="--c:#e24d8b"></i> ' + esc(x.title + (tn && many ? " · " + tn : "")) + "</span>"; }).join("") + "</span></button>";
     }
     {
       const kn = (k) => (k === "clone" ? "Stecklinge" : "Samen"), act = state.nursery.filter((n) => n.done == null);
       html += card("Anzucht", act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
         (n.kind === "clone" ? "" : (() => { const all = C.germRate(state, n.name); return '<div class="row" style="align-items:center;margin:6px 0"><b style="flex:1;font-size:15px">' + (n.sprouted == null ? "Gekeimt: noch nicht eingetragen" : "Gekeimt: " + n.sprouted + " von " + n.count + " · " + Math.round(n.sprouted * 100 / n.count) + " %") + '</b><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|-1") + '" aria-label="Einer weniger gekeimt">−</button><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|1") + '" aria-label="Einer mehr gekeimt">+</button></div>' + (n.sprouted != null ? '<div class="bar"><i style="width:' + Math.round(n.sprouted * 100 / n.count) + '%"></i></div>' : "") + (all && all[1] > n.count ? hint(n.name + " bisher insgesamt: " + all[0] + " von " + all[1] + " gekeimt.") : ""); })()) +
-        '<div class="row" style="margin-top:8px"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
+        '<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
         hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
     }
@@ -1899,7 +1931,7 @@ if (typeof module !== "undefined") module.exports = Core;
       html += card("Strom gesamt", (pw.lines.length ? '<div class="tiles">' + tile(C.fmt(pw.dayKwh, 1) + " kWh", "heute") + tile(pr ? C.euro(pw.dayKwh * pr) : "–", "pro Tag") + tile(pr ? C.euro(pw.dayKwh * pr * 30) : "–", "auf 30 Tage") + "</div>" +
         pw.lines.map((l, i) => hbar(l.name, C.fmt(l.dayKwh, 1) + " kWh", l.dayKwh / mx, SERIES[i % SERIES.length], "bisher " + C.fmt(l.kwh, 0) + " kWh" + (pr ? " = " + C.euro(l.kwh * pr) : "") + (l.pct < 100 ? " · Lampe bei " + l.pct + " %" : ""))).join("")
         : '<p class="hint ink">Gerade läuft kein Zelt mit eingetragener Lampe. Die bisherigen Durchgänge findest du in der Auswertung.</p>') +
-        '<button class="ghost" data-act="sheet" data-v="auswertung" style="margin-top:10px">Auswertung öffnen</button>');
+        '<button class="ghost" data-act="tab" data-v="log" style="margin-top:10px">Zur Auswertung im Verlauf</button>');
     }
     html += card("Die nächsten 7 Tage", (week || hint("In den nächsten sieben Tagen steht nichts an.")) + '<button class="link" data-act="tab" data-v="cal">Zum Kalender</button>');
     return html;
@@ -1926,14 +1958,10 @@ if (typeof module !== "undefined") module.exports = Core;
     }
     const sel = C.parseDate(ui.calSel) || t0, dayE = (byDay[ui.calSel] || []).sort((a, b) => a.ts - b.ts), dayT = tasks.filter((x) => x.date === ui.calSel);
     const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-    let html = card("Die nächsten Wochen", '<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b><i></i></button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
-    // Je Zelt groß der Wachstums- oder Blütetag des gewählten Tags
-    const badges = '<div class="phases">' + shown.map((x) => { const p = C.phaseOn(x, sel); return '<div class="' + (x.id === t.id ? "cur" : "") + '" style="--c:' + col[x.id] + '"><small>' + esc(x.name) + "</small><b>" + (p ? "Tag " + p.day : "–") + "</b><small>" + esc(p ? C.stageName(p.stage) + " · " + C.weekLabel(p.week) : "kein Start") + "</small></div>"; }).join("") + "</div>";
-    const dot = (c) => '<i class="dot" style="--c:' + c + '"></i> ';
-    const agenda = shown.map((x) => { const es = dayE.filter((e) => e.tent === x.id), ts = dayT.filter((k) => k.tent === x.id); return es.length || ts.length ? (shown.length > 1 ? '<b style="color:' + col[x.id] + ';font-size:13px;display:block;margin-top:6px">' + esc(x.name) + "</b>" : "") + es.map((e) => "<span>" + dot(e.sum > 0 || e.soil ? "var(--accent)" : "var(--blue)") + esc(entryShort(e)) + "</span>").join("") + ts.map((k) => '<span class="' + (k.done ? "past" : "") + '">' + dot(k.kind ? actColor(k.kind) : "#e24d8b") + esc(k.title) + (k.done ? " ✓" : "") + "</span>").join("") : ""; }).join("") +
-      (dayT.some((k) => !k.tent) ? (shown.length > 1 ? '<b class="muted" style="font-size:13px;display:block;margin-top:6px">Alle Zelte</b>' : "") + dayT.filter((k) => !k.tent).map((k) => '<span class="' + (k.done ? "past" : "") + '">' + dot(k.kind ? actColor(k.kind) : "#e24d8b") + esc(k.title) + (k.done ? " ✓" : "") + "</span>").join("") : "");
-    html += card(null, '<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (shown.every((x) => C.isSoil(x)) ? "Gegossen" : shown.some((x) => C.isSoil(x)) ? "Addback/Gießen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>Tag antippen: darunter steht je Zelt der Wachstums- oder Blütetag</span></div><p class="hint" style="color:var(--accent);font-weight:700;margin-top:12px">' + esc(C.short(sel) + (ui.calSel === C.iso(t0) ? " · heute" : "")) + "</p>" + badges +
-      (agenda ? '<div class="agenda"><span>' + agenda + "</span></div>" : hint("Für diesen Tag ist nichts eingetragen oder geplant.")));
+    const weekHtml = ('<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b><i></i></button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
+    const monthHtml = ('<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (shown.every((x) => C.isSoil(x)) ? "Gegossen" : shown.some((x) => C.isSoil(x)) ? "Addback/Gießen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>Tag antippen zeigt darunter alles zu dem Tag</span></div>');
+    const view = ui.calView || "week";
+    let html = card(null, seg("calview", [["week", "Woche"], ["month", "Monat"]], view) + '<div style="height:12px"></div>' + (view === "week" ? weekHtml : monthHtml));
     // Tageskarte: je Zelt ein Block mit farbigem Kopf
     const blocks = shown.map((x) => { const p = C.phaseOn(x, sel), es = dayE.filter((e) => e.tent === x.id), ts = dayT.filter((k) => k.tent === x.id);
       return '<div class="tentday" style="--c:' + col[x.id] + '"><u></u><div><b>' + esc(x.name) + "</b><small>" + esc(p ? C.stageName(p.stage) + " · " + C.weekLabel(p.week) : "Kein Startdatum eingetragen") + "</small></div>" + (p ? "<strong>Tag " + p.day + "</strong>" : "") + "</div>" + (es.length || ts.length ? "" : hint("Nichts eingetragen.")) +
@@ -1941,7 +1969,11 @@ if (typeof module !== "undefined") module.exports = Core;
     const forAll = dayT.filter((k) => !k.tent);
     html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + actForm(t, sel, ui.calSel < C.iso(t0)));
     const tpl = C.taskTemplate(state, t);
-    html += card("Vorlage für den Durchgang", hint("Wie trainierst du die Pflanzen in " + t.name + "?") + pills("training", C.TRAININGS, t.training) + '<div style="height:10px"></div>' +
+    html += folding("cal", t.training && tpl.length ? ["Vorlage für den Durchgang", "Als Nächstes"] : ["Als Nächstes"], () => calRest(t, tpl, tasks, t0), false);
+    return html;
+  }
+  function calRest(t, tpl, tasks, t0) {
+    let html = card("Vorlage für den Durchgang", hint("Wie trainierst du die Pflanzen in " + t.name + "?") + pills("training", C.TRAININGS, t.training) + '<div style="height:10px"></div>' +
       (!C.parseDate(t.vegStart) && !C.parseDate(t.flowerStart) ? hint("Sobald unter „Zelt“ ein Startdatum eingetragen ist, kann die App die üblichen Termine für dich anlegen.") : !t.training ? hint("Wähl oben dein Training, dann zeigt die App die passenden Termine.") : !tpl.length ? hint("Alle üblichen Termine sind schon angelegt oder vorbei.") :
         hint("Legt " + tpl.length + " Aufgaben an, passend zu deinen Startdaten und zum Training:") + tpl.map((k) => hint(C.short(C.parseDate(k.date)) + "  " + k.title, true)).join("") + '<button class="ghost" data-act="template">Termine anlegen</button>' + hint("Die Tage sind übliche Praxis und nur Vorschläge: Jede Sorte wächst anders, also an der Pflanze prüfen.")));
     const next = tasks.filter((k) => !k.done && k.date >= C.iso(t0)).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 8);
@@ -1978,9 +2010,14 @@ if (typeof module !== "undefined") module.exports = Core;
     h += ws.slice(0, 5).map((w) => '<div class="row" style="align-items:center;margin-top:4px"><span class="muted" style="flex:1;font-size:13px">' + C.short(w.ts) + " · Tag " + (Math.floor((w.ts - r.end) / C.DAY) + 1) + "</span><b style=\"font-size:14px\">" + C.fmt(w.g, 0) + " g" + (wet ? " · −" + C.fmt(Math.min(1, Math.max(0, 1 - w.g / wet)) * 100, 0) + " %" : "") + '</b><button class="x" data-act="weighdel" data-v="' + esc(r.id + "|" + w.ts) + '" aria-label="Wiegung löschen">✕</button></div>').join("");
     return h + '<div class="row" style="align-items:flex-end;margin-top:8px">' + field("Gewicht jetzt", "ui.weigh" + r.id, ui["weigh" + r.id] || "", { unit: "g" }) + '<button class="ghost" data-act="weighadd" data-v="' + esc(r.id) + '">Eintragen</button></div>';
   }
+  /** Nächste offene Aufgabe für das Zelt, als Anhang für die Meldung nach dem Speichern. */
+  function nextUp(t) {
+    const d0 = C.iso(C.today()), k = state.tasks.filter((x) => !x.done && x.date >= d0 && (!x.tent || x.tent === t.id)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    return k ? " · Als Nächstes: " + k.title + (k.date === d0 ? " (heute)" : " (" + C.short(C.parseDate(k.date)) + ")") : "";
+  }
   function renderCare(t) {
     const soil = C.isSoil(t), mine = state.checks[t.id] || {}, d0 = C.today(), cl = C.climate(t.stage, t.week), liters = C.num(t.vol);
-    let html = card("Tägliche Kontrolle · " + t.name, checkList(t) + streakBox(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0;--i:' + i + '"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>");
+    let html = '<p class="cap" style="margin:18px 4px 8px">Pflege · ' + esc(t.name) + "</p>" + card("Tägliche Kontrolle · " + t.name, checkList(t) + streakBox(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0;--i:' + i + '"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>");
     html += lightCard(t);
     if (C.isActive(t) && t.stage === "Flower") html += trichomeCard(t);
     html += card("Problem-Helfer", hint("Was siehst du an der Pflanze?") + PROBLEMS.filter((p) => !p[1] || p[1] === (soil ? "soil" : "hydro")).map((p, i) => '<button class="dose" data-act="problem" data-v="' + i + '" style="' + (ui.problem === i ? "border-color:var(--accent)" : "") + '"><div class="r"><b>' + esc(p[0]) + '</b><b style="color:var(--accent)">' + (ui.problem === i ? "–" : "+") + "</b></div>" + (ui.problem === i ? '<p class="hint" style="color:var(--accent);font-weight:700">Übliche Ursachen</p>' + p[2].map((c) => hint("• " + c, true)).join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Als Nächstes prüfen</p>' + hint(p[3], true) : "") + "</button>").join("") + hint("Das sind die häufigsten Ursachen, keine sichere Diagnose. Immer nur eine Sache ändern und ein paar Tage beobachten."));
@@ -2099,8 +2136,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 12, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 13, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Aufgeräumt", "Fünf Reiter statt sechs: Die Pflege steckt jetzt unter dem Rundgang in „Heute“. Karten lassen sich ein- und ausklappen, der Verlauf hat oben eine Sprungleiste und unten die Auswertung über alle Zelte. Im Kalender wählst du Woche oder Monat."],
     ["Kalender für alle Zelte", "Der Kalender zeigt alle laufenden Zelte auf einmal: je Zelt eine Farbe, im Monat der Wachstums- oder Blütetag jedes Zelts und beim gewählten Tag groß „Tag 24“ je Zelt. Neue Aktionen wählst du für ein Zelt oder für alle."],
     ["Vier Ergänzungen", "Aktionen lassen sich wiederholen (zum Beispiel wöchentlich). Die Pflege zeigt deine Serie der täglichen Kontrolle. Beim Trocknen kannst du zwischenwiegen, und die Anzucht merkt sich die Keimquote je Sorte."],
     ["Aktionen im Kalender", "Im Kalender „Aktion hinzufügen“: erst die Art antippen (Wasser, Dünger, Schneiden, Training …), dann den Unterpunkt wie Topping oder Entlaubung."],
@@ -2127,7 +2165,8 @@ if (typeof module !== "undefined") module.exports = Core;
   const SERIES = ["#C98A1E", "#3F97D6", "#5FA832", "#D25C8E", "#8B6FE8"];
   const hbar = (label, value, share, color, sub) => '<div class="hbar"><div class="hl"><b>' + esc(label) + "</b><b>" + esc(value) + '</b></div><div class="ht"><i style="width:' + Math.max(1.5, Math.min(100, share * 100)).toFixed(1) + "%;background:" + color + '"></i></div>' + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>";
   const legend = (items) => '<div class="lg">' + items.map((x) => '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + "</span>").join("") + "</div>";
-  function sheetStats() {
+  const sheetStats = () => sheetWrap("Auswertung", statsBody());
+  function statsBody() {
     const pw = C.powerAll(state), pr = pw && pw.price, eur = (k) => (pr ? " = " + C.euro(k * pr) : "");
     let strom;
     if (!pw || !pw.lines.length) strom = hint("Trag bei deinen Zelten unter „Licht und Strom“ die Leistung der Lampe ein, dann erscheint hier der Verbrauch.");
@@ -2144,7 +2183,7 @@ if (typeof module !== "undefined") module.exports = Core;
     }
     strom += hint("Gezählt wird nur Licht (Hauptlampe und Zusatzlicht), keine Lüfter, Pumpen oder Geräte wie der VCure." + (pr ? "" : " Mit einem Strompreis in den Einstellungen kommen die Kosten dazu."));
     const costs = C.costSplit(state), runs = state.runs.filter((r) => !r.drying && r.yield > 0).sort((a, b) => b.end - a.end).slice(0, 8), mg = Math.max.apply(null, runs.map((r) => r.yield).concat([1]));
-    return sheetWrap("Auswertung", card("Strom", strom) +
+    return (card("Strom", strom) +
       (costs.length ? card("Kosten laufender Durchgänge", '<p style="margin:0 0 6px"><b style="font-size:30px;font-weight:900">' + C.euro(costs.reduce((a, c) => a + c.total, 0)) + '</b> <span class="muted" style="font-size:13px">bisher zusammen</span></p>' +
         costs.map((c) => '<div class="hbar"><div class="hl"><b>' + esc(c.tent.name) + "</b><b>" + C.euro(c.total) + '</b></div><div class="sp">' + [[c.power, SERIES[0]], [c.nutrients, SERIES[2]], [c.extra, SERIES[1]]].filter((x) => x[0] > 0).map((x) => '<i style="flex:' + x[0].toFixed(3) + ";background:" + x[1] + '"></i>').join("") + "</div><small>" +
           esc([c.power > 0 ? "Strom " + C.euro(c.power) : "", c.nutrients > 0 ? "Dünger " + C.euro(c.nutrients) : "", c.extra > 0 ? "Saatgut und Erde " + C.euro(c.extra) : ""].filter(Boolean).join(" · ")) + "</small></div>").join("") +
@@ -2216,7 +2255,7 @@ if (typeof module !== "undefined") module.exports = Core;
     ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
     ["log", "Dein Verlauf", "Alles, was du speicherst, landet hier: Diagramme, Kosten, Strom und am Ende Gramm pro Watt."],
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
-    ["care", "Pflege", "Checkliste, Lichtplan und Klima. In der Blüte kommt der Trichom-Check dazu."],
+    ["today", "Pflege gleich mit dabei", "Unter dem Rundgang findest du Lichtplan, Klima, Problem-Helfer und in der Blüte den Trichom-Check. Antippen klappt die Karte auf."],
     ["stock", "Vorrat", "Deine Flaschen: was angebrochen ist und was bis zur Ernte noch fehlt."],
     [null, "Einstellungen", "Oben rechts hinter dem Zahnrad: Sicherung, Passwort, Strompreis und Wasserwerte."],
     ["today", "Jetzt du!", "Trag Startdatum und Sorten für dein Zelt ein. Dann zähle ich Tage und Wochen bis zur Ernte und fülle den Kalender."]];
@@ -2273,7 +2312,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function render() {
     renderTop();
     const t = T();
-    $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : ui.tab === "care" ? renderCare(t) : renderStock();
+    $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" || ui.tab === "care" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) + folding("care", [], () => renderCare(t), false) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : renderStock();
     renderSheet();
     renderTour();
     const li = state.setupDone && !lockedRaw ? C.light(t) : null;
@@ -2382,7 +2421,11 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   const actions = {
     hometent(v) { ui.tab = "today"; actions.tent(v); window.scrollTo(0, 0); },
-    tab(v) { ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
+    fold(v) { const [k, d] = String(v).split("|"); folds[k] = !foldOpen(k, d === "1"); try { localStorage.setItem("growpilot-folds", JSON.stringify(folds)); } catch (e) {} render(); },
+    jump(v) { const [k, id] = String(v).split("|"); folds[k] = true; try { localStorage.setItem("growpilot-folds", JSON.stringify(folds)); } catch (e) {} render(); const el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" }); },
+    gocal(v) { ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); ui.calView = "month"; actions.tab("cal"); },
+    calview(v) { ui.calView = v; render(); },
+    tab(v) { if (v === "care") v = "today"; ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
     intronext() { ui.intro = (ui.intro || 0) + 1; const tb = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)][0]; if (tb) actions.tab(tb); else render(); },
