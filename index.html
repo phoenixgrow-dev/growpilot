@@ -884,7 +884,15 @@ const Core = (function () {
   const median = (a) => { const v = a.slice().sort((x, y) => x - y), m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
   function balance(s, t, liters, ph, phTarget) {
     if (!liters || liters <= 0) return { est: null, text: "Erst das Systemvolumen eingeben." };
-    if (ph != null && ph > phTarget + 0.15) return { est: null, text: "pH " + fmt(ph, 1) + " liegt über dem Ziel " + fmt(phTarget, 1) + ". Balance hebt nur an: mit pH-Minus in kleinen Schritten senken, umwälzen lassen und nachmessen. Eine Menge kann die App dafür nicht nennen, die hängt vom Mittel und vom Wasser ab." };
+    if (ph != null && ph > phTarget + 0.15) {
+      // pH liegt zu hoch: pH-Minus. Gelernt wird nur aus Einträgen ohne Balance, bei denen der pH wirklich gefallen ist (wie Logic.balance).
+      const used = current(s, t.id).filter((e) => e.phDown > 0 && !(e.bal > 0) && e.vol > 0 && e.ph != null && e.phAfter != null && e.ph - e.phAfter >= 0.1).slice(-6);
+      if (used.length >= 2) {
+        const est = median(used.map((e) => e.phDown / e.vol / (e.ph - e.phAfter))) * (ph - phTarget) * liters;
+        if (est > 0) return { est, down: true, text: "pH-Minus, gelernt aus " + used.length + " deiner Mischungen in diesem Zelt: pH " + fmt(ph, 1) + " → " + fmt(phTarget, 1) + ". Gib zuerst etwa " + fmt(est * 0.7) + " mL zu, lass umwälzen, miss nach und dosiere den Rest. Zu viel pH-Minus lässt sich nur mit Balance zurückholen." };
+      }
+      return { est: null, down: true, text: "pH " + fmt(ph, 1) + " liegt über dem Ziel " + fmt(phTarget, 1) + ". Balance hebt nur an: mit pH-Minus in kleinen Schritten senken, umwälzen lassen und nachmessen. Trag unten pH davor, die Menge und pH danach ein; nach zwei solchen Einträgen schätzt die Seite die Menge für dich." };
+    }
     if (ph != null && ph >= phTarget - 0.04) return { est: null, text: "Kein Balance nötig. pH " + fmt(ph, 1) + " liegt schon am Ziel " + fmt(phTarget, 1) + "." };
     const hist = current(s, t.id).filter((e) => e.bal > 0 && e.vol > 0).slice(-6);
     const withPh = hist.filter((e) => e.ph != null && e.phAfter != null && e.phAfter - e.ph >= 0.1);
@@ -1593,7 +1601,7 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     balance(t) {
       const k = hydroCalc(t), b = C.balance(state, t, k.liters, C.num(draft().ph), k.phTarget);
-      return (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color("Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + " mL</b></div>" : "") + hint(b.text, b.est == null);
+      return (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color(b.down ? "pH Minus" : "Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + ' mL</b><span class="muted" style="font-size:13px">' + (b.down ? "pH-Minus" : "Balance") + "</span></div>" : "") + hint(b.text, b.est == null);
     },
     airVpd() { const d = draft(), a = C.num(d.airT), r = C.num(d.rh); return a != null && r >= 1 && r <= 100 ? hint("VPD der Raumluft: " + C.fmt(C.vpd(a, r), 2) + " kPa") : ""; },
     power(t) {
