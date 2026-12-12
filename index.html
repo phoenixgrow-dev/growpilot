@@ -884,6 +884,7 @@ const Core = (function () {
   const median = (a) => { const v = a.slice().sort((x, y) => x - y), m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
   function balance(s, t, liters, ph, phTarget) {
     if (!liters || liters <= 0) return { est: null, text: "Erst das Systemvolumen eingeben." };
+    if (ph != null && ph > phTarget + 0.15) return { est: null, text: "pH " + fmt(ph, 1) + " liegt über dem Ziel " + fmt(phTarget, 1) + ". Balance hebt nur an: mit pH-Minus in kleinen Schritten senken, umwälzen lassen und nachmessen. Eine Menge kann die App dafür nicht nennen, die hängt vom Mittel und vom Wasser ab." };
     if (ph != null && ph >= phTarget - 0.04) return { est: null, text: "Kein Balance nötig. pH " + fmt(ph, 1) + " liegt schon am Ziel " + fmt(phTarget, 1) + "." };
     const hist = current(s, t.id).filter((e) => e.bal > 0 && e.vol > 0).slice(-6);
     const withPh = hist.filter((e) => e.ph != null && e.phAfter != null && e.phAfter - e.ph >= 0.1);
@@ -900,13 +901,14 @@ const Core = (function () {
   }
 
   // ------------------------------------------------------------ Verbrauch, Vorrat, Kosten
-  const STOCK_NAMES = PRODUCTS.concat("Balance", "Cleanse");
+  const STOCK_NAMES = PRODUCTS.concat("Balance", "Cleanse", "pH Minus");
   function usage(e) {
     if (e.soil) return e.soil;
     const out = {};
     PRODUCTS.forEach((p, i) => { out[p] = (e.ml || [])[i] || 0; });
     out.Balance = e.bal || 0;
     out.Cleanse = e.cleanse || 0;
+    out["pH Minus"] = e.phDown || 0;
     return out;
   }
   function stockNames(s) {
@@ -1291,7 +1293,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const C = Core, KEY = "athena-rdwc-v3", DAY = C.DAY;
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const COLORS = { "Grow B": "#0aac23", "Grow A": "#338ced", "Bloom B": "#e76624", "Bloom A": "#9887ef", PK: "#d28e05", CaMg: "#00a888", Balance: "#e24d8b", Cleanse: "#8fd3f4",
+  const COLORS = { "Grow B": "#0aac23", "Grow A": "#338ced", "Bloom B": "#e76624", "Bloom A": "#9887ef", PK: "#d28e05", CaMg: "#00a888", Balance: "#e24d8b", Cleanse: "#8fd3f4", "pH Minus": "#c9b458",
     "Bio-Grow": "#0aac23", "Fish-Mix": "#338ced", "Bio-Bloom": "#e76624", "Top-Max": "#9887ef", "Bio-Heaven": "#d28e05", "Alg-A-Mic": "#00a888", "Root-Juice": "#e24d8b" };
   const color = (name) => COLORS[name] || "#8a9a8e";
   const HYDRO_CHECKS = [["Wasserstand", "Liegt er auf Betriebsvolumen? Sonst auffüllen."], ["Wassertemperatur", "Passt sie zum Soll der Woche?"], ["Umwälzpumpe", "Läuft sie, und fließt das Wasser gut?"],
@@ -1350,7 +1352,7 @@ if (typeof module !== "undefined") module.exports = Core;
   if (!state) state = C.defaults();
   const ui = { tab: "home", dry: {}, step: {}, draft: {}, calMonth: null, calSel: C.iso(C.today()), sheet: null, problem: -1, air: { t: 26, h: 60 }, tip: {}, setup: { mode: "", tents: [{ name: "Zelt 1", vol: "", medium: "hydro" }], ro: true, ec: "" }, close: null, newBottle: null, order: null, strainEdit: null, cmp: "", tri: {}, tl: {}, intro: 0, fresh: true, guide: true, badge: -1, year: 0, checkList: false, clean: false, how: false };
   const T = () => C.tentOf(state);
-  const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
+  const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phDown: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
   const persist = () => {
     if (lockedRaw) return;   // gesperrt: nichts überschreiben
     const json = JSON.stringify(state), fail = () => toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt.");
@@ -1666,7 +1668,7 @@ if (typeof module !== "undefined") module.exports = Core;
       out("plan") + '<div class="row">' + field("Ziel-EC", "tent.target", t.target) + field("Ist-EC gemessen", "tent.actual", t.actual) + '</div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="hint" style="flex:1">Ist-EC fein einstellen</span><button class="round" data-act="ec" data-v="-1">−</button><button class="round" data-act="ec" data-v="1">+</button></div><div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "5,4" }) + field("Wasser", "draft.temp", d.temp, { unit: "°C", ph: "19" }) + "</div>" + out("soll")) + stepNav(1, k.result && k.result.sum > 0 ? "Weiter zum Mischen" : "Weiter");
     if (step === 2) html += card("Dosierung", out("dosing"), !!(k.result && !k.result.message)) +
       card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Addback nach Athena</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["18,9-L-Eimer zu 90 % mit Osmosewasser füllen, bei kleinen Addbacks zu 50 %.", "Flaschen einzeln in dieser Reihenfolge zugeben und nach jeder umrühren: Balance, Grow B, Grow A, Bloom B, Bloom A, PK, CaMg, Cleanse.", "Nie direkt in den Control Bucket kippen. Die Mischung langsam über etwa 25 Minuten einlaufen lassen.", "30 Minuten umwälzen, dann EC und pH nachmessen.", "Höchstens 500 mL je Flasche pro Eimer, sonst auf mehrere Eimer verteilen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
-    if (step === 3) html += card("Balance (pH anheben)", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" }) + "</div>") + stepNav(3, "Weiter zum Speichern");
+    if (step === 3) html += card("pH einstellen", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH-Minus genutzt", "draft.phDown", d.phDown, { unit: "mL", ph: "0" }) + "</div>" + hint("Balance hebt den pH nur an. Liegt er nach dem Dünger noch zu hoch, trag hier das pH-Minus ein, das du gebraucht hast.") + field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" })) + stepNav(3, "Weiter zum Speichern");
     if (step === 4) html += card("Ins Tagebuch", '<button class="check ' + (d.change ? "on" : "") + '" data-act="dchange"><i>' + (d.change ? "✓" : "") + "</i><div><b>Kompletter Wasserwechsel</b><span>Zählt für die Wasserwechsel-Erinnerung.</span></div></button>" + diary(d, false) +
       '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">' + (k.result && k.result.sum > 0 ? "Als angemischt speichern" : "Nur Messung speichern") + "</button></div>" + hint("Nach dem Addback: etwa 25 Minuten einlaufen lassen, 30 Minuten umwälzen, dann nachmessen."));
     return html;
@@ -1714,7 +1716,7 @@ if (typeof module !== "undefined") module.exports = Core;
     } else {
       const k = hydroCalc(t);
       if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
-      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: C.num(d.phAfter), bal: C.num(d.bal) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
+      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: C.num(d.phAfter), bal: C.num(d.bal) || 0, phDown: C.num(d.phDown) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
       if (d.added.includes(99) && k.liters > 0) e.cleanse = r1(k.so.cleanse * k.liters / 10);   // Cleanse zählt mit genau der angezeigten Menge
     }
     const airT = C.num(d.airT), rhv = C.num(d.rh);
@@ -1766,6 +1768,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (e.sum > 0) bits.push(C.fmt(e.sum, 1) + " mL Nährstoff");
     if (e.ph != null || e.phAfter != null) bits.push("pH " + (e.ph != null ? C.fmt(e.ph, 1) : "?") + (e.phAfter != null ? " → " + C.fmt(e.phAfter, 1) : ""));
     if (e.bal > 0) bits.push("Balance " + C.fmt(e.bal, 1) + " mL");
+    if (e.phDown > 0) bits.push("pH-Minus " + C.fmt(e.phDown, 1) + " mL");
     if (e.temp != null) bits.push(C.fmt(e.temp, 1) + " °C");
     if (e.change) bits.push("Wasserwechsel");
     return bits.join(" · ");
@@ -2136,8 +2139,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 13, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 14, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["pH-Minus", "Im pH-Schritt (Hydro) gibt es jetzt ein Feld für pH-Minus. Die Menge steht im Eintrag und zählt in Vorrat und Kosten mit."],
     ["Aufgeräumt", "Fünf Reiter statt sechs: Die Pflege steckt jetzt unter dem Rundgang in „Heute“. Karten lassen sich ein- und ausklappen, der Verlauf hat oben eine Sprungleiste und unten die Auswertung über alle Zelte. Im Kalender wählst du Woche oder Monat."],
     ["Kalender für alle Zelte", "Der Kalender zeigt alle laufenden Zelte auf einmal: je Zelt eine Farbe, im Monat der Wachstums- oder Blütetag jedes Zelts und beim gewählten Tag groß „Tag 24“ je Zelt. Neue Aktionen wählst du für ein Zelt oder für alle."],
     ["Vier Ergänzungen", "Aktionen lassen sich wiederholen (zum Beispiel wöchentlich). Die Pflege zeigt deine Serie der täglichen Kontrolle. Beim Trocknen kannst du zwischenwiegen, und die Anzucht merkt sich die Keimquote je Sorte."],
