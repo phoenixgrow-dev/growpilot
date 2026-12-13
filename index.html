@@ -1288,7 +1288,7 @@ const Core = (function () {
   // Athena Blended für Substrat (Kokos, Steinwolle, Torf), Schema A01.004, mL je 10 L: Wachstum W1–4, Blüte W1–W9.
   const ATH = { grow: 29, bloom: [32, 32, 32, 32, 26, 24, 13, 11, 11], pk: [0, 0, 11, 16, 24, 26, 32, 26, 26], camg: [8, 13], cleanse: 5, flush: 26,
     ecVeg: 2.1, ec: [2.3, 2.3, 2.5, 2.6, 2.4, 2.3, 1.7, 1.5, 1.5] };
-  const ATH_NAMES = ["CaMg", "Grow A", "Grow B", "Bloom A", "Bloom B", "PK", "Cleanse"];
+  const ATH_NAMES = ["Cleanse", "CaMg", "Grow A", "Grow B", "Bloom A", "Bloom B", "PK"];
   const isAthenaFeed = (t) => isSoil(t) && t.feed === "athena";
   /** Blütewoche im Athena-Schema (1–9), 0 = Wachstum; die eigene Blütedauer wird auf die neun Schema-Wochen verteilt. */
   function athenaWeek(stage, week, bloomWeeks) {
@@ -1298,10 +1298,11 @@ const Core = (function () {
   }
   function athenaPlan(aw, liters, strength, more) {
     const f = Math.min(1.5, Math.max(0.1, strength / 100)), out = [], add = (name, per10) => { if (per10 > 0) out.push({ name, perLiter: per10 / 10, total: per10 / 10 * liters }); };
+    // Mischreihenfolge laut Athena-Schema (Spalte „Mixing Order“): 1. Cleanse, 2. Balance (nur als pH-Heber), 3. CaMg, der Rest in beliebiger Reihenfolge
+    add("Cleanse", ATH.cleanse);
     if (aw === 0 || aw <= 7) add("CaMg", ATH.camg[more ? 1 : 0]);
     if (aw === 0) { add("Grow A", ATH.grow * f); add("Grow B", ATH.grow * f); }
     else { add("Bloom A", ATH.bloom[aw - 1] * f); add("Bloom B", ATH.bloom[aw - 1] * f); add("PK", ATH.pk[aw - 1] * f); }
-    add("Cleanse", ATH.cleanse);
     return out;
   }
   const athenaEc = (aw) => (aw === 0 ? ATH.ecVeg : ATH.ec[aw - 1]);
@@ -2259,12 +2260,12 @@ if (typeof module !== "undefined") module.exports = Core;
       else {
         const names = k.plan.map((l) => l.name), done = d.added.filter((n) => names.includes(n)), top = Math.max(...k.plan.map((l) => l.total));
         html = '<div class="sum">' + C.fmt(k.sum, 1) + " <small>mL</small></div>" + hint("Dünger gesamt auf " + C.fmt(k.liters, 1) + " L" + (k.strength !== 100 ? " · " + C.fmt(k.strength, 0) + " % vom Schema" : "")) +
-          '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / names.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === names.length ? "Alles drin" : done.length + " von " + names.length + " drin") + "</b></div>" + hint(names.includes("CalMag") ? "Von oben nach unten einrühren: CalMag zuerst ins Wasser, dann die Dünger, den pH ganz zum Schluss. Antippen hakt eine Flasche ab." : "Von oben nach unten einrühren, den pH ganz zum Schluss. Antippen hakt eine Flasche ab.") +
+          '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / names.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === names.length ? "Alles drin" : done.length + " von " + names.length + " drin") + "</b></div>" + hint(ath(t) ? "Von oben nach unten einrühren: Cleanse zuerst, dann CaMg, dann A, B und PK. Antippen hakt eine Flasche ab." : names.includes("CalMag") ? "Von oben nach unten einrühren: CalMag zuerst ins Wasser, dann die Dünger, den pH ganz zum Schluss. Antippen hakt eine Flasche ab." : "Von oben nach unten einrühren, den pH ganz zum Schluss. Antippen hakt eine Flasche ab.") +
           k.plan.map((l) => '<button class="dose ' + (done.includes(l.name) ? "in" : "") + '" style="--c:' + color(l.name) + '" data-act="added" data-v="' + esc(l.name) + '"><div class="r">' + (done.includes(l.name) ? "✓" : '<i class="dot"></i>') + "<b>" + l.name + "</b><strong>" + C.fmt(l.total, 1) + "</strong> " + C.soilUnit(l.name) + "</div>" + bar(l.total / top, color(l.name)) + '<span class="hint">' + C.fmt(l.perLiter, 2) + " " + C.soilUnit(l.name) + " pro Liter</span></button>").join("");
       }
       const notes = [];
       if (ath(t)) {
-        if (k.sw.chart !== C.HARVEST) notes.push("Reihenfolge laut Athena: CaMg, dann A und B (nie pur zusammen), PK, zum Schluss Cleanse. Danach den pH auf 5,8–6,2 stellen.");
+        if (k.sw.chart !== C.HARVEST) notes.push("Reihenfolge laut Athena-Schema: zuerst Cleanse, dann Balance (nur falls der pH angehoben werden muss), dann CaMg, danach A, B und PK in beliebiger Reihenfolge. Jede Flasche einzeln einrühren, nie zwei Konzentrate pur zusammenkippen.");
         if (k.sw.last) notes.push("Letzte Woche: Athena spült Kokos in den letzten drei Tagen nur mit Osmosewasser und 2,6 mL Cleanse je Liter, bis der EC im Ablauf unter 0,1 liegt.");
         if (k.sw.ath >= 8) notes.push("Ab Blütewoche 8 sieht das Schema kein CaMg mehr vor.");
       } else if (k.sw.chart <= 10) {
@@ -2344,7 +2345,7 @@ if (typeof module !== "undefined") module.exports = Core;
         "<h3>Stärke</h3>" + seg("strength", [["50", "50 %"], ["75", "75 %"], ["100", "100 %"]], ["50", "75"].includes(t.strength) ? t.strength : "100") + hint(ath(t) ? "100 % ist das volle Athena-Schema mit EC 2,1 im Wachstum. Für junge Pflanzen ist das kräftig: Faustregel, mit 50 % beginnen und steigern." : "100 % ist das volle BioBizz-Schema. BioBizz selbst rät, lieber vorsichtig zu dosieren.")) + stepNav(1, "Weiter zum Mischen");
     }
     if (step === 2) html += card("Dosierung", out("soilDose"), k.plan.length > 0) +
-      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">' + (ath(t) ? "Gießen nach Athena" : "Gießen nach BioBizz") + '</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? (ath(t) ? ["Kokos wird öfter und in kleineren Mengen gegossen als Erde, bei großen Pflanzen täglich.", "Bei jedem Gießen düngen und so viel geben, dass unten etwas abläuft (Faustregel: 10–20 %).", "Wasser zuerst, dann CaMg, A, B, PK und Cleanse einzeln einrühren, zum Schluss den pH auf 5,8–6,2 bringen.", "EC des Gießwassers messen und mit dem Ziel-EC vergleichen. Steigt der EC im Ablauf deutlich darüber, schwächer mischen.", "In den letzten drei Tagen nur Osmosewasser mit Cleanse."] : ["2–3 Mal pro Woche gießen. Es muss unten nichts herauslaufen.", "Mehrere Dünger dürfen zusammen ins gleiche Gießwasser.", "Wasser zuerst. Nutzt du CalMag, kommt es als Erstes hinein. Dann die Dünger einzeln einrühren, zum Schluss den pH auf 6,2–6,5 bringen.", "Lieber vorsichtig dosieren: An zu wenig Dünger stirbt eine Pflanze nicht, an zu viel schon.", "In der letzten Woche nur klares Wasser, dann ernten."]).map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
+      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">' + (ath(t) ? "Gießen nach Athena" : "Gießen nach BioBizz") + '</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? (ath(t) ? ["Kokos wird öfter und in kleineren Mengen gegossen als Erde, bei großen Pflanzen täglich.", "Bei jedem Gießen düngen und so viel geben, dass unten etwas abläuft (Faustregel: 10–20 %).", "Wasser zuerst. Dann in der Reihenfolge des Athena-Schemas einzeln einrühren: Cleanse, Balance (nur als pH-Heber), CaMg, danach A, B und PK. Zum Schluss den pH prüfen, Ziel 5,8–6,2.", "EC des Gießwassers messen und mit dem Ziel-EC vergleichen. Steigt der EC im Ablauf deutlich darüber, schwächer mischen.", "In den letzten drei Tagen nur Osmosewasser mit Cleanse."] : ["2–3 Mal pro Woche gießen. Es muss unten nichts herauslaufen.", "Mehrere Dünger dürfen zusammen ins gleiche Gießwasser.", "Wasser zuerst. Nutzt du CalMag, kommt es als Erstes hinein. Dann die Dünger einzeln einrühren, zum Schluss den pH auf 6,2–6,5 bringen.", "Lieber vorsichtig dosieren: An zu wenig Dünger stirbt eine Pflanze nicht, an zu viel schon.", "In der letzten Woche nur klares Wasser, dann ernten."]).map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
     if (step === 3) html += card("pH einstellen", hint(ath(t) ? "Erst alles einrühren, dann den pH messen. Ziel für Kokos und Steinwolle: 5,8–6,2." : "Erst alle Dünger einrühren, dann den pH messen. Ziel für Erde: 6,2–6,5.") + '<div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "6,8" }) + field("pH danach", "draft.phAfter", d.phAfter, { ph: "6,3" }) + "</div>" + out("soilscale") + '<div style="height:10px"></div>' + (ath(t) ? "" : out("soilPh")) + field((ath(t) ? "pH-Mittel" : aid) + " genutzt", "draft.phAid", d.phAid, { unit: "mL", ph: "0" })) + stepNav(3, "Weiter zum Speichern");
     if (step === 4) html += card("Runoff · freiwillig", hint("Wenn unten Wasser aus dem Topf läuft, kannst du es auffangen und messen. Steigt der EC von Mal zu Mal, sammelt sich Dünger in der Erde: dann einmal nur mit Wasser gießen.") + '<div class="row">' + field("Runoff-EC", "draft.roEc", d.roEc || "", { ph: "1,4" }) + field("Runoff-pH", "draft.roPh", d.roPh || "", { ph: "6,3" }) + "</div>") + card("Ins Tagebuch", diary(d, true) + '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">Als gegossen speichern</button></div>');
     return html;
