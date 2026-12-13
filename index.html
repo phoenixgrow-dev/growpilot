@@ -600,6 +600,33 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 #main.from-r{animation:fromr .28s cubic-bezier(.2,.8,.3,1)}#main.from-l{animation:froml .28s cubic-bezier(.2,.8,.3,1)}
 @keyframes fromr{from{transform:translateX(42px);opacity:.3}}@keyframes froml{from{transform:translateX(-42px);opacity:.3}}
 @media (prefers-reduced-motion:reduce){.tiles.flip .tile,.jar.burp .jlid,.jar.burp .jair path,.btn.pulse,#main.from-r,#main.from-l,.card.nightsky::before,.pcheck circle,.pcheck path{animation:none}.pcheck circle,.pcheck path{stroke-dashoffset:0}}
+
+/* Runde 4: Ampel, Gieß-Rhythmus, Heute geplant */
+.ampel{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--input);margin:10px 0}
+.ampel .lights{display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:14px;background:rgba(0,0,0,.35);flex:none}
+.ampel .lights i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.12);transition:background .3s,box-shadow .3s}
+.ampel.t0 .lights i:nth-child(1){background:#f2c14b;box-shadow:0 0 12px #f2c14b}
+.ampel.t1 .lights i:nth-child(2){background:#9be86a;box-shadow:0 0 12px #9be86a;animation:lamp 2.2s ease-in-out infinite}
+.ampel.t2 .lights i:nth-child(3){background:#4fe39a;box-shadow:0 0 16px #4fe39a;animation:lamp 1.1s ease-in-out infinite}
+.ampel.t2{border-color:#4fe39a;background:rgba(79,227,154,.1)}
+@keyframes lamp{50%{transform:scale(1.18);filter:brightness(1.3)}}
+.ampel b{display:block;font-size:17px}.ampel span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.ampel em{display:inline-block;font-style:normal;font-size:12px;font-weight:800;margin-top:6px;padding:3px 8px;border-radius:9px;background:rgba(79,179,232,.18);border:1px solid rgba(79,179,232,.45)}
+.ampel .link{display:block;margin-top:6px;padding:0;text-align:left}
+.ampel.small{padding:10px}.ampel.small b{font-size:15.5px}
+.rhythm{padding:12px;border-radius:16px;border:1px solid rgba(79,179,232,.35);background:rgba(79,179,232,.08);margin:8px 0 10px}
+.rhythm.due{border-color:#4fb3e8;background:rgba(79,179,232,.16)}
+.rhythm b{display:block;font-size:18px;margin-top:8px}.rhythm span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.drops{display:flex;gap:6px}
+.drops i{width:30px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.2)}
+.drops svg{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2}
+.drops i.last svg{fill:#4fb3e8;stroke:#4fb3e8}
+.drops i.past svg{stroke:rgba(79,179,232,.7)}
+.drops i.next{outline:2px solid #4fb3e8;outline-offset:1px}.drops i.next svg{stroke:#4fb3e8;animation:dropb 1.4s ease-in-out infinite}
+@keyframes dropb{50%{transform:translateY(3px) scale(1.12)}}
+.todo{margin-bottom:10px;padding:4px 12px 8px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.todo h3{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.ampel .lights i,.drops i.next svg{animation:none}}
 </style>
 </head>
 <body>
@@ -1856,7 +1883,9 @@ const Core = (function () {
     if (last) {
       const d = Math.floor((tNow - last.ts) / DAY);
       if (!soil && d >= 3) out.push({ title: "Seit " + d + " Tagen nicht gemessen", text: "Im Hydro-System ändern sich EC und pH schnell. Miss am besten täglich, mindestens alle zwei Tage.", go: "" });
-      if (soil && d >= 6) out.push({ title: "Seit " + d + " Tagen kein Gießgang eingetragen", text: "Heb den Topf an: Ist er leicht, ist es Zeit zu gießen.", go: "m-wasser" });
+      const wr = soil ? waterRhythm(s, t, tNow) : null;
+      if (wr && wr.nextIn < -1) out.push({ title: "Gießen überfällig", text: "Du gießt sonst etwa alle " + wr.every + " Tage, der letzte Gießgang ist " + wr.since + " Tage her. Heb den Topf an.", go: "m-wasser" });
+      else if (soil && !wr && d >= 6) out.push({ title: "Seit " + d + " Tagen kein Gießgang eingetragen", text: "Heb den Topf an: Ist er leicht, ist es Zeit zu gießen.", go: "m-wasser" });
       const ph = last.phAfter != null ? last.phAfter : last.ph, lo = soil ? 6.0 : 5.5, hi = soil ? 6.8 : 6.3;
       if (typeof ph === "number" && (ph < lo || ph > hi)) out.push({ title: "pH zuletzt bei " + fmt(ph, 1), text: "Das liegt außerhalb von " + fmt(lo, 1) + " bis " + fmt(hi, 1) + ". Dann kann die Pflanze manche Nährstoffe nicht aufnehmen.", go: "m-ph" });
       if (!soil && typeof last.temp === "number" && last.temp > 22) out.push({ title: "Wasser bei " + fmt(last.temp, 1) + " °C", text: "Über 22 °C steigt das Risiko für Wurzelfäule. Kühler stellen und gut belüften.", go: "s-wurzel" });
@@ -1911,6 +1940,7 @@ const Core = (function () {
       t.auto ? [d.flower, "Automatik: Die Blüte beginnt etwa jetzt von selbst. Das Licht bleibt, wie es ist.", "other"] : [d.flower, "Auf Blüte umstellen: Lampe auf 12 Stunden an, 12 aus", "other"],
       [addDays(d.flower, 21), "Stretch vorbei: Luftfeuchte Richtung 50 % senken", "other"]]
       .concat([14, 10, 7, 4, 2].map((k) => [addDays(d.harvest, -k), "Trichome prüfen (Ziel: " + t.amberGoal + " % bernstein)", "other"]))
+      .concat([[addDays(d.harvest, -7), isSoil(t) && !isAthenaFeed(t) ? "Spülen: ab jetzt nur noch Wasser (letzte Woche im BioBizz-Schema)" : "Spülen: letzte Woche, Dünger auslaufen lassen (Athena-Schema)", "water"]])
       .concat([[addDays(d.harvest, -1), "Erntewerkzeug und Trockenplatz vorbereiten", "other"], [d.harvest, "Erntetag laut Plan", "other"]]);
     const t0 = today(), have = (date, title) => s.tasks.some((k) => k.date === date && k.title === title && k.tent === t.id);
     const tasks = taskTemplate(s, t).filter((k) => !(t.auto && /Toppen/.test(k.title)));
@@ -2078,16 +2108,61 @@ const Core = (function () {
     stock(s).forEach((x) => { rest[x.name] = x.rest; });
     const row = (name, need) => { const r = rest[name] == null ? null : rest[name]; return { name, need, rest: r, ok: need == null ? r != null && r > 0 : r != null && r >= need }; };
     if (!isSoil(t)) return { amounts: false, liters: 0, guess: false, list: STOCK_NAMES.filter((n) => n !== "pH Minus").map((n) => row(n, null)) };
-    const plants = (t.strains || []).reduce((a, x) => a + (num(x.count) || 0), 0) || 1, own = num(t.waterL), liters = own > 0 ? own : (num(t.potL) || 0) * plants * 0.25;
+    const plants = (t.strains || []).reduce((a, x) => a + (num(x.count) || 0), 0) || 1, own = num(t.waterL), wr = waterRhythm(s, t), liters = own > 0 ? own : wr && wr.liters ? wr.liters : (num(t.potL) || 0) * plants * 0.25, perWeek = wr ? 7 / wr.every : 2.5;
     const first = parseDate(t.vegStart), need = {};
     if (!h || !first || !(liters > 0)) return { amounts: false, liters: 0, guess: false, list: tentPlan(t, 3, 1, 100).map((l) => row(l.name, null)) };
     const strength = num(t.strength) > 0 ? num(t.strength) : 100;
     for (let d = first > today() ? first : today(); d < h.date; d = addDays(d, 7)) {
       const p = phaseOn(t, d); if (!p) continue;
       const week = Math.floor((p.day - 1) / 7) + 1, share = Math.min(7, daysBetween(d, h.date)) / 7;
-      (isAthenaFeed(t) ? athenaPlan(athenaWeek(p.stage, week, num(t.bloomWeeks) || 9), liters, strength, t.calmag === "more") : tentPlan(t, chartWeek(p.stage, week, num(t.bloomWeeks) || 9), liters, strength)).forEach((l) => { need[l.name] = (need[l.name] || 0) + (l.total != null ? l.total : l.ml || 0) * 2.5 * share; });
+      (isAthenaFeed(t) ? athenaPlan(athenaWeek(p.stage, week, num(t.bloomWeeks) || 9), liters, strength, t.calmag === "more") : tentPlan(t, chartWeek(p.stage, week, num(t.bloomWeeks) || 9), liters, strength)).forEach((l) => { need[l.name] = (need[l.name] || 0) + (l.total != null ? l.total : l.ml || 0) * perWeek * share; });
     }
-    return { amounts: true, liters, guess: !(own > 0), list: Object.keys(need).filter((n) => need[n] >= 0.5).map((n) => row(n, need[n])) };
+    return { amounts: true, liters, guess: !(own > 0) && !(wr && wr.liters), learned: !!wr, list: Object.keys(need).filter((n) => need[n] >= 0.5).map((n) => row(n, need[n])) };
+  }
+  // Ernte-Ampel: Trichom-Check gegen das eigene Ziel, sonst die Breeder-Angabe. tone 0 = warten, 1 = Fenster offen, 2 = jetzt. Faustregel.
+  function harvestSignal(s, t, now) {
+    const h = harvest(t), p = phaseNow(t), tNow = now || Date.now();
+    if (!isActive(t) || !h || !p || p.stage !== "Flower" || h.daysLeft > 21) return null;
+    const goal = num(t.amberGoal) || 15, list = (s.trichomes || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => a.ts - b.ts), last = list[list.length - 1];
+    const flush = h.daysLeft <= 7 && h.daysLeft > 0;
+    if (last && tNow - last.ts < 6 * DAY) {
+      if (last.amber >= goal) return { tone: 2, title: "Jetzt ernten", text: "Bernstein " + last.amber + " %, dein Ziel sind " + fmt(goal, 0) + " %.", flush, checked: true };
+      if (last.clear > 30) return { tone: 0, title: "Noch warten", text: "Noch " + last.clear + " % klare Harzköpfe. Die Blüten legen noch zu.", flush, checked: true };
+      if (last.milky >= 60) return { tone: 1, title: "Erntefenster offen", text: "Überwiegend milchig, Bernstein " + last.amber + " von " + fmt(goal, 0) + " %. In zwei bis drei Tagen wieder prüfen.", flush, checked: true };
+      return { tone: 0, title: "Noch warten", text: "Milchig " + last.milky + " %, Bernstein " + last.amber + " %. Das Ziel ist noch nicht erreicht.", flush, checked: true };
+    }
+    if (h.daysLeft > 7) return { tone: 0, title: "Noch warten", text: "Laut Breeder noch " + h.daysLeft + " Tage. Ab jetzt alle paar Tage mit der Lupe prüfen.", flush, checked: false };
+    return { tone: 1, title: "Fenster laut Breeder offen", text: "Das ist nur der Kalender. Sicher wird es erst mit einem Trichom-Check.", flush, checked: false };
+  }
+  // Gieß-Rhythmus bei Erde: aus den letzten Gießgängen (mindestens drei) der übliche Abstand und die übliche Menge.
+  function waterRhythm(s, t, now) {
+    if (!isSoil(t) || !isActive(t)) return null;
+    const es = current(s, t.id).filter((e) => e.soil).sort((a, b) => a.ts - b.ts).slice(-7), tNow = now || Date.now();
+    if (es.length < 3) return null;
+    const day = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d; }, gaps = [];
+    for (let i = 1; i < es.length; i++) { const g = daysBetween(day(es[i - 1].ts), day(es[i].ts)); if (g > 0) gaps.push(g); }
+    if (gaps.length < 2) return null;
+    const med = (a) => { const b = a.slice().sort((x, y) => x - y), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+    const every = Math.max(1, Math.round(med(gaps))), since = daysBetween(day(es[es.length - 1].ts), day(tNow)), vols = es.map((e) => num(e.vol)).filter((v) => v > 0);
+    return { every, since, nextIn: every - since, liters: vols.length ? med(vols) : null, count: es.length };
+  }
+  // Lehren aus dem letzten abgeschlossenen Durchgang (dieses Zelts, sonst des jüngsten überhaupt)
+  function lessons(s, t) {
+    const done = s.runs.filter((r) => !r.drying && r.end), mine = done.filter((r) => r.tent === t.id), r = (mine.length ? mine : done).sort((a, b) => b.end - a.end)[0];
+    if (!r) return null;
+    const es = s.entries.filter((e) => e.run === r.id), out = [], f = parseDate(r.flowerStart), soil = es.some((e) => e.soil), lo = soil ? 6.0 : 5.5, hi = soil ? 6.8 : 6.3;
+    const bloom = f ? daysBetween(f, new Date(r.end)) : null;
+    if (bloom > 20) out.push(["Blüte", bloom + " Tage"]);
+    if (r.yield != null) { const n = (r.strains || []).reduce((a, x) => a + (x.count || 0), 0); out.push(["Ertrag", fmt(r.yield, 0) + " g" + (n > 1 ? " · " + fmt(r.yield / n, 0) + " g je Pflanze" : "")]); }
+    const phs = es.map((e) => (e.phAfter != null ? e.phAfter : e.ph)).filter((v) => typeof v === "number"), off = phs.filter((v) => v < lo || v > hi).length;
+    if (phs.length >= 3) out.push(["pH", off / phs.length >= 0.3 ? "in " + off + " von " + phs.length + " Messungen daneben: diesmal öfter prüfen" : "war stabil"]);
+    const warm = es.filter((e) => !e.soil && typeof e.temp === "number" && e.temp > 22).length;
+    if (warm >= 2) out.push(["Wasser", warm + "-mal über 22 °C: Kühlung einplanen"]);
+    const st = stretch((s.heights || []).filter((x) => x.run === r.id), r.flowerStart);
+    if (st && st.factor > 1.1) out.push(["Stretch", "Faktor " + fmt(st.factor, 1) + ": Höhe einplanen"]);
+    const tri = (s.trichomes || []).filter((x) => x.run === r.id).sort((a, b) => a.ts - b.ts).pop();
+    if (tri) out.push(["Geerntet bei", tri.amber + " % Bernstein"]);
+    return out.length ? { name: r.name || "", end: r.end, bloom: bloom > 20 ? bloom : null, list: out, note: (r.note || "").trim().slice(0, 160) } : null;
   }
   // Curen: Plan fürs Lüften der Gläser nach Tagen seit dem Einfüllen. Faustregel, keine Herstellerangabe.
   const CURE_DAYS = 28;
@@ -2230,7 +2305,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2643,7 +2718,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = hydroCalc(t);
     let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
     html += tip(t, step);
-    if (step === 0) html += card("Kontrolle vor dem Mischen", hint("Erst einmal durchs System schauen.") + checkCards(t)) + stepNav(0, "Weiter zum Messen");
+    if (step === 0) html += card("Kontrolle vor dem Mischen", todayTasks(t) + hint("Erst einmal durchs System schauen.") + checkCards(t)) + stepNav(0, "Weiter zum Messen");
     if (step === 1) html += card("Messen", field("Systemvolumen", "tent.vol", t.vol, { unit: "L" }) + '<div style="height:12px"></div>' +
       (p ? hint("Phase und Woche kommen aus deinen Startdaten.") : seg("stage", [["Veg", "Wachstum"], ["Flower", "Blüte"]], t.stage) + '<div style="height:10px"></div>' + pills("week", C.weeks(t.stage).map((w) => [w, C.weekLabel(w)]), t.week)) +
       out("plan") + '<div class="row">' + field("Ziel-EC", "tent.target", t.target) + field("Ist-EC gemessen", "tent.actual", t.actual) + '</div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="hint" style="flex:1">Ist-EC fein einstellen</span><button class="round" data-act="ec" data-v="-1">−</button><button class="round" data-act="ec" data-v="1">+</button></div><div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "5,4" }) + field("Wasser", "draft.temp", d.temp, { unit: "°C", ph: "19" }) + "</div>" + out("soll")) + stepNav(1, k.result && k.result.sum > 0 ? "Weiter zum Mischen" : "Weiter");
@@ -2669,7 +2744,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const aid = f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down";
     let html = hero(t, (ath(t) || t.substrate === "coco" ? "Kokos · " : "Erde · ") + subName(t)) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Wasser", "Mischen", "pH", "Speichern"], step);
     html += tip(t, step);
-    if (step === 0) html += card("Kontrolle vor dem Gießen", hint("Erst nachsehen, ob die Pflanzen überhaupt Wasser brauchen.") + checkCards(t)) + stepNav(0, "Weiter zum Gießwasser");
+    if (step === 0) html += card("Kontrolle vor dem Gießen", todayTasks(t) + rhythmBox(t) + hint("Erst nachsehen, ob die Pflanzen überhaupt Wasser brauchen.") + checkCards(t)) + stepNav(0, "Weiter zum Gießwasser");
     if (step === 1) {
       const wk = t.stage === "Veg" ? [["1", "Woche 1"], ["2", "ab Woche 2"]] : Array.from({ length: Math.min(16, Math.max(2, Math.round(C.num(t.bloomWeeks) || 9))) }, (_, i) => [String(i + 1), "Woche " + (i + 1)]);
       html += card("Gießwasser", '<div class="row">' + field("Gießmenge für das ganze Zelt", "tent.waterL", t.waterL, { unit: "L", ph: "10" }) + '<button class="round" data-act="water" data-v="-0.5">−</button><button class="round" data-act="water" data-v="0.5">+</button></div><div style="height:12px"></div>' +
@@ -2990,7 +3065,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   function trichomeCard(t) {
     const list = (state.trichomes || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => a.ts - b.ts), v = triNow(t);
-    return card("Erntefenster · Trichome", hint("Mit einer Lupe (ab 30-fach) auf die Blüten schauen, nicht auf die Blätter. Schätze, wie viele Harzköpfe klar, milchig und bernsteinfarben sind.") + out("tri") +
+    return card("Erntefenster · Trichome", ampel(t) + hint("Mit einer Lupe (ab 30-fach) auf die Blüten schauen, nicht auf die Blätter. Schätze, wie viele Harzköpfe klar, milchig und bernsteinfarben sind.") + out("tri") +
       '<label class="hint">Milchig</label><input type="range" min="0" max="100" step="5" value="' + v.milky + '" data-tri="milky" aria-label="Milchig"><label class="hint">Bernstein</label><input type="range" min="0" max="100" step="5" value="' + v.amber + '" data-tri="amber" aria-label="Bernstein">' +
       "<h3>Mein Ziel</h3>" + pills("ambergoal", [["5", "5 % · eher wach"], ["15", "15 % · ausgewogen"], ["30", "30 % · eher schwer"]], t.amberGoal || "15") + '<button class="btn" data-act="addtri" style="margin-top:12px">Check speichern</button>' +
       (list.length ? "<h3>Verlauf</h3>" + list.slice(-6).reverse().map((x) => '<div class="row" style="align-items:center;padding:4px 0"><span class="hint" style="width:54px;flex:none;margin:0">' + C.short(x.ts) + '</span><div style="flex:1;display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden">' + [x.clear, x.milky, x.amber].map((n, i) => (n > 0 ? '<i style="flex:' + n + ";background:" + TRI[i] + '"></i>' : "")).join("") + '</div><b style="width:48px;flex:none;text-align:right;font-size:13px">' + x.amber + " %</b></div>").join("") + '<button class="link" data-act="deltri">Letzten Check löschen</button>' : ""));
@@ -3152,8 +3227,12 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 19, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 20, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Ernte-Ampel", "Trichom-Check, Breeder-Angabe und dein Ziel ergeben zusammen eine klare Ansage: warten, Fenster offen oder jetzt ernten."],
+    ["Rundgang kennt den Kalender", "Was heute geplant ist, steht im ersten Schritt des Rundgangs und wird dort abgehakt."],
+    ["Gieß-Rhythmus", "Bei Erde lernt GrowPilot aus deinen Gießgängen und sagt, wann es wieder so weit ist."],
+    ["Vom letzten Mal", "Beim Planen siehst du, was im letzten Durchgang auffiel, und übernimmst die echte Blütezeit."],
     ["Wischen", "Zieh die Seite nach links oder rechts, um den Reiter zu wechseln. Im Kopf schaltest du zwischen Tag- und Nachtwerten um."],
     ["Curen", "Nach dem Trocknen begleitet dich ein Glas durch die Reifezeit und sagt, wann gelüftet wird."],
     ["Einkaufsliste", "Nach „Durchgang planen“ siehst du sofort, welche Flaschen du bis zur Ernte brauchst."],
@@ -3251,7 +3330,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (!it) return "";
     const i = C.WAY.indexOf(key), nx = guideItem(C.WAY[i + 1]), plain = (x) => x.title.replace(/^\d+ · /, ""), open = ui.wayMore === t.id;
     return card("Weg zur Ernte · " + t.name, '<div class="way">' + C.WAY.map((k, n) => '<button class="' + (n < i ? "done" : n === i ? "now" : "") + '" data-act="wissengo" data-v="' + k + '" aria-label="' + esc(plain(guideItem(k) || { title: k })) + '">' + wayIcon(k, n === i ? 20 : 15) + "</button>").join("") + "</div>" +
-      '<div class="waynow"><i>' + wayIcon(key, 34) + '</i><div><b>' + esc(plain(it)) + "</b><span>" + esc(it.short) + "</span></div></div>" +
+      '<div class="waynow"><i>' + wayIcon(key, 34) + '</i><div><b>' + esc(plain(it)) + "</b><span>" + esc(it.short) + "</span></div></div>" + ampel(t, true) +
       (() => { const cl = C.climate(t.stage, t.week), nt = C.nightClimate(t.stage, t.week); return C.isActive(t) ? '<button class="chips climchips" data-act="wissengo" data-v="v-klima"><i style="--c:#f2c14b"><u>Tag</u>' + esc(cl.temp) + '</i><i style="--c:#8f9bff"><u>Nacht</u>' + esc(nt.cold ? "wie am Tag" : nt.temp) + '</i><i style="--c:#5aa9f5"><u>Feuchte</u>' + esc(cl.rh) + '</i><i style="--c:#3fd0b0"><u>VPD</u>' + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + "</i></button>" + (() => { const lg = C.lightNow(t); return lg ? '<button class="chips climchips" style="margin-top:6px" data-act="wissengo" data-v="v-licht"><i style="--c:#ffd36b"><u>Licht</u>' + esc(C.isSoil(t) ? lg[1] : cl.ppfd) + ' PPFD</i><i style="--c:#ffd36b"><u>Abstand</u>' + lg[2] + '</i><i style="--c:#ffd36b"><u>Dimmer</u>' + lg[3] + "</i></button>" : ""; })() : ""; })() +
       '<button class="row tap" data-act="waymore" data-v="' + esc(t.id) + '" style="width:100%;align-items:center;margin-top:10px"><b style="flex:1;text-align:left">Jetzt wichtig</b><b style="color:var(--accent);font-size:22px">' + (open ? "–" : "+") + "</b></button>" +
       (open ? '<div class="pop">' + (it.so || []).slice(0, 3).map((x, n) => '<p class="hint ink" style="display:flex;gap:8px;--i:' + n + '"><i class="dot" style="--c:var(--accent);margin-top:7px;flex:none"></i><span>' + esc(x) + "</span></p>").join("") + "</div>" : "") +
@@ -3274,6 +3353,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const t = T(), p = ui.plan || (ui.plan = planInit(t)), auto = p.kind === "auto", d = C.planDates(p), copy = Object.assign({}, t, { strains: t.strains.slice() }), res = d ? C.planApply({ tasks: state.tasks }, copy, p) : null;
     const trains = auto ? C.TRAININGS.filter((x) => x[0] === "none" || x[0] === "lst") : C.TRAININGS;
     return sheetWrap("Durchgang planen", kloniSays(t.name, "Sechs kurze Fragen, dann trage ich dir alle Termine bis zur Ernte in den Kalender ein.") +
+      (() => { const l = C.lessons(state, t), sn = (state.strainNotes || {})[(p.name || "").trim().toLowerCase()]; return (l ? card("Vom letzten Mal" + (l.name ? " · " + l.name : ""), '<div class="chips">' + l.list.map((x, i) => '<i class="pop" style="--i:' + i + '"><u>' + esc(x[0]) + "</u>" + esc(x[1]) + "</i>").join("") + "</div>" + (l.note ? hint("Deine Notiz: " + l.note) : "") + (l.bloom && !auto && String(p.days) !== String(l.bloom) ? '<button class="ghost" style="margin-top:10px" data-act="lessonsdays" data-v="' + l.bloom + '">Blütezeit übernehmen: ' + l.bloom + " Tage</button>" : "")) : "") + (sn ? card("Deine Notiz zu " + p.name.trim(), hint(sn)) : ""); })() +
       card("1 · Was wächst?", '<div class="row">' + field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }) + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div><div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
       card("2 · Start", '<div class="froms">' + [["seed", "Samen", '<ellipse cx="12" cy="14" rx="5" ry="3.6"/><path d="M12 10.4c0-3 1.6-5 4-5.4"/>'], ["clone", "Steckling", '<path d="M12 21v-9"/><path d="M12 12c-4 0-6-2-6-5 4 0 6 2 6 5z"/><path d="M12 12c4 0 6-2 6-5-4 0-6 2-6 5z"/><path d="M8 21h8"/>']].map(([v, l, ic]) => '<button class="' + (p.from === v ? "on" : "") + '" data-act="planfrom" data-v="' + v + '"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg><b>" + l + "</b></button>").join("") + '</div><div style="height:10px"></div>' + field(p.from === "clone" ? "Steckling eingesetzt am" : "Samen eingesetzt am", "plan.start", p.start, { type: "date", mode: "none" })) +
       card("Topf und Lampe · freiwillig", (C.isSoil(t) ? '<div class="pots">' + ["7", "11", "15", "20", "25"].map((v, n) => '<button class="' + (String(p.pot) === v ? "on" : "") + '" data-act="planpot" data-v="' + v + '"><i style="--s:' + (0.55 + n * 0.11).toFixed(2) + '"></i><b>' + v + " L</b></button>").join("") + "</div>" + (C.num(p.pot) > 0 ? hint("Gießmenge je Pflanze etwa " + C.fmt(C.num(p.pot) * 0.2, 1) + " bis " + C.fmt(C.num(p.pot) * 0.3, 1) + " L. Faustregel: 20–30 % vom Topf.") : hint("Mit der Topfgröße schlage ich dir später die Gießmenge vor.")) + '<div style="height:10px"></div>' : "") +
@@ -3343,6 +3423,22 @@ if (typeof module !== "undefined") module.exports = Core;
     else if (title === "Kleine schwarze Fliegen") { const n14 = es.filter((e) => e.soil && Date.now() - e.ts < 14 * DAY).length; if (n14) out.push(n14 >= 7 ? [2, n14 + " Gießgänge in 14 Tagen: Die Erde bleibt zu nass."] : [0, n14 + " Gießgänge in 14 Tagen: nicht zu häufig."]); }
     return out;
   }
+  // Ernte-Ampel: drei Lichter, das passende leuchtet
+  function ampel(t, small) {
+    const g = C.harvestSignal(state, t); if (!g) return "";
+    return '<div class="ampel t' + g.tone + (small ? " small" : "") + '"><div class="lights"><i></i><i></i><i></i></div><div><b>' + esc(g.title) + "</b><span>" + esc(g.text) + "</span>" + (g.flush ? "<em>Spülphase: nur noch Wasser</em>" : "") + (g.checked ? "" : '<button class="link" data-act="gotri" data-v="' + esc(t.id) + '">Trichome jetzt prüfen</button>') + "</div></div>";
+  }
+  // Gieß-Rhythmus: Tage als Tropfen, der nächste Gießtag pulst
+  function rhythmBox(t) {
+    const w = C.waterRhythm(state, t); if (!w) return "";
+    const n = Math.max(w.every, w.since) + (w.nextIn > 0 ? 0 : 1), txt = w.nextIn > 1 ? "in " + w.nextIn + " Tagen wieder" : w.nextIn === 1 ? "morgen wieder" : w.nextIn === 0 ? "heute gießen" : "überfällig seit " + -w.nextIn + (w.nextIn === -1 ? " Tag" : " Tagen");
+    return '<div class="rhythm' + (w.nextIn <= 0 ? " due" : "") + '"><div class="drops">' + Array.from({ length: Math.min(8, n + 1) }, (_, i) => '<i class="' + (i === 0 ? "last" : i <= w.since ? "past" : "") + (i === w.every ? " next" : "") + '"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></i>').join("") + "</div><b>" + esc(txt.charAt(0).toUpperCase() + txt.slice(1)) + "</b><span>Du gießt etwa alle " + w.every + " Tage" + (w.liters ? ", meist " + C.fmt(w.liters, 1) + " L" : "") + ". Gelernt aus deinen letzten " + w.count + " Gießgängen.</span></div>";
+  }
+  // Heute geplant: Termine des Tages (und bis zu sieben Tage überfällige) direkt im ersten Schritt des Rundgangs
+  function todayTasks(t) {
+    const d0 = C.iso(C.today()), from = C.iso(C.addDays(C.today(), -7)), list = state.tasks.filter((k) => (!k.tent || k.tent === t.id) && k.date <= d0 && k.date >= from && (!k.done || ui.justDone === k.id || (ui.doneToday || []).includes(k.id))).sort((x, y) => (x.date < y.date ? -1 : 1));
+    return list.length ? '<div class="todo"><h3>Heute geplant</h3>' + list.map(taskItem).join("") + "</div>" : "";
+  }
   // Curen: Glas, dessen Deckel sich beim Lüften hebt
   function cureCard(r) {
     const k = C.cure(r); if (!k) return "";
@@ -3360,7 +3456,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const t = T(), n = C.planNeed(state, t), h = C.harvest(t), f = C.parseDate(t.flowerStart), amount = (x) => (C.soilUnit(x.name) === "g" ? C.fmt(x.need, 0) + " g" : C.volumeText(x.need)), miss = n ? n.list.filter((x) => !x.ok) : [];
     return sheetWrap("Plan steht", '<div class="tiles pop">' + tile(String(ui.planned || 0), "Termine") + (f ? tile(C.short(f.getTime()), "Blüte ab") : "") + (h ? tile(C.short(h.date.getTime()), "Ernte um") : "") + "</div>" +
       (n ? "<h3>Das brauchst du bis zur Ernte</h3>" + n.list.map((x, i) => '<div class="needrow pop" style="--i:' + i + '"><i class="dot" style="--c:' + color(x.name) + '"></i><b>' + esc(x.name) + "</b><span>" + (n.amounts ? "≈ " + amount(x) : "") + '</span><em class="' + (x.ok ? "ok" : "miss") + '">' + (x.ok ? "✓ da" : x.rest != null && n.amounts ? "reicht nicht" : "besorgen") + "</em></div>").join("") +
-        hint(n.amounts ? "Gerechnet mit " + C.fmt(n.liters, 1) + " L je Gießgang" + (n.guess ? " (ein Viertel des Topfvolumens, Faustregel)" : "") + " und zwei bis drei Gießgängen je Woche. „Da“ heißt: Im Vorrat ist eine angebrochene Flasche gezählt, die reicht." : C.isSoil(t) ? "Mengen kann ich erst nennen, wenn Topfgröße oder Gießmenge eingetragen sind." : "Bei Hydro hängt die Menge davon ab, wie viel deine Pflanzen ziehen. Nach den ersten Messungen steht der Bedarf im Vorrat.") : "") +
+        hint(n.amounts ? "Gerechnet mit " + C.fmt(n.liters, 1) + " L je Gießgang" + (n.guess ? " (ein Viertel des Topfvolumens, Faustregel)" : "") + " und " + (n.learned ? "deinem gelernten Gieß-Abstand" : "zwei bis drei Gießgängen je Woche") + ". „Da“ heißt: Im Vorrat ist eine angebrochene Flasche gezählt, die reicht." : C.isSoil(t) ? "Mengen kann ich erst nennen, wenn Topfgröße oder Gießmenge eingetragen sind." : "Bei Hydro hängt die Menge davon ab, wie viel deine Pflanzen ziehen. Nach den ersten Messungen steht der Bedarf im Vorrat.") : "") +
       '<div class="row" style="margin-top:14px"><button class="btn" data-act="plannedgo" data-v="cal">Zum Kalender</button><button class="ghost" data-act="plannedgo" data-v="more">' + (miss.length ? "Zum Vorrat (" + miss.length + " fehlen)" : "Zum Vorrat") + "</button></div>", true);
   }
   // Bewegte Zeichnung je Etappe (eigene SVG-Szenen, laufen in einer ruhigen Schleife)
@@ -3833,7 +3929,9 @@ if (typeof module !== "undefined") module.exports = Core;
       // Bei einer Serie gilt „Schon erledigt“ nur für den ersten Termin
       change((s) => { for (let i = 0; i < count; i++) s.tasks.push({ id: i ? batch + "w" + i : batch, date: C.iso(C.addDays(start, ev * i)), title, tent: forTent, done: done && i === 0, remind: !(done && i === 0), kind: k[0], note }); }, count > 1 ? count + " Termine angelegt" : done ? "Eingetragen" : "Aktion geplant");
     },
-    taskdone(v) { ui.justDone = v; setTimeout(() => { ui.justDone = ""; }, 700); change((s) => { const k = s.tasks.find((x) => x.id === v); if (k) k.done = !k.done; }); },
+    gotri(v) { if (v && state.cur !== v) state.cur = v; ui.tab = "today"; ui.fresh = true; render(); setTimeout(() => { const h = [...document.querySelectorAll(".foldhead,.card h2")].find((e) => /Erntefenster/.test(e.textContent)); if (h) { if (h.classList.contains("foldhead") && h.getAttribute("aria-expanded") === "false") h.click(); const h2 = [...document.querySelectorAll(".foldhead,.card h2")].find((e) => /Erntefenster/.test(e.textContent)); (h2 || h).scrollIntoView({ block: "start", behavior: "smooth" }); } }, 60); },
+    lessonsdays(v) { ui.plan.days = v; planRe(); toast("Blütezeit übernommen: " + v + " Tage"); },
+    taskdone(v) { (ui.doneToday = ui.doneToday || []).push(v); buzz(10); ui.justDone = v; setTimeout(() => { ui.justDone = ""; }, 700); change((s) => { const k = s.tasks.find((x) => x.id === v); if (k) k.done = !k.done; }); },
     deltask(v) { change((s) => { s.tasks = s.tasks.filter((x) => x.id !== v); }, "Aufgabe gelöscht"); },
     training(v) { const y = $("sheet").scrollTop; change((s) => { C.tentOf(s).training = v; }); $("sheet").scrollTop = y; },
     template() { const tpl = C.taskTemplate(state, T()); change((s) => { s.tasks.push(...tpl); }, tpl.length + " Aufgaben angelegt"); },
