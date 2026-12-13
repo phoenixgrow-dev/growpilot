@@ -532,6 +532,26 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .stageart .wave{animation:wave 2.6s linear infinite}
 .sa-spark1{animation:sa-spark 1.8s ease-in-out infinite}.sa-spark2{animation:sa-spark 1.8s ease-in-out -.9s infinite}@keyframes sa-spark{0%,100%{transform:scale(.3);opacity:.2}50%{transform:scale(1.15);opacity:1}}
 @media (prefers-reduced-motion:reduce){.stageart *{animation:none!important}.sa-d1,.sa-d2,.sa-d3{stroke-dashoffset:0}.stepin,.stepback{animation:none}}
+
+/* Symbole der Kontrollpunkte */
+.ccard .cicon{position:absolute;right:16px;top:14px;width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--input));border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.ccard b{padding-right:84px}
+.check .cmini{margin-left:auto;align-self:center;color:var(--muted);display:grid;font-style:normal}
+.check.on .cmini{color:var(--accent)}
+.ci.live.ci-bob{animation:ai-bob 1.6s ease-in-out infinite}.ci.live.ci-wiggle{animation:ai-wiggle 1.4s ease-in-out infinite}.ci.live.ci-pulse{animation:ai-pulse 1.8s ease-in-out infinite}
+.ci.live.ci-sway{animation:ai-sway 2.2s ease-in-out infinite}.ci.live.ci-tilt{animation:ai-tilt 2s ease-in-out infinite}.ci.live.ci-spin{animation:ci-spin 2.4s linear infinite}
+@keyframes ci-spin{to{rotate:360deg}}
+@media (prefers-reduced-motion:reduce){.ci.live{animation:none!important}}
+
+/* Klima: Nachtzeile und Tabelle je Phase */
+.nightline{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:13px;font-weight:600;color:#aab3e8}
+.nightline.on{color:#cfd6ff;background:rgba(143,155,255,.14);border:1px solid rgba(143,155,255,.35);border-radius:12px;padding:7px 10px}
+.climchips{width:100%;margin-top:12px;text-align:left}
+.climt>div{padding:12px 0;border-bottom:1px solid var(--line)}
+.climt>div.now{background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:16px;padding:12px}
+.climt b{font-size:16px}.climt small{color:var(--accent);font-weight:800;margin-left:6px}
+.climchips u,.climt u{text-decoration:none;opacity:.7;font-weight:600;margin-right:6px}
+.climchips{background:none;border:0;padding:0}
 </style>
 </head>
 <body>
@@ -547,6 +567,93 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 const GUIDE = {
  "note": "Alle Zeiten und Mengen hier sind Faustregeln aus der Praxis. Sorten reagieren verschieden: Richte dich immer nach deiner Pflanze.",
  "groups": [
+  {
+   "key": "vor",
+   "title": "Bevor du startest",
+   "intro": "Was du brauchst und worauf es in den ersten Wochen ankommt. Lies das einmal durch, bevor der erste Samen in die Erde kommt.",
+   "items": [
+    {
+     "id": "v-ausruestung",
+     "title": "Was brauche ich?",
+     "short": "Die Grundausstattung für den ersten Durchgang.",
+     "was": "Du brauchst kein teures Profi-Zubehör. Wichtig ist, dass Licht, Luft und Messung zusammenpassen.",
+     "so": [
+      "Zelt in der Größe, die zu deinem Platz passt. Für ein bis zwei Pflanzen reicht eine Fläche von etwa 60 × 60 bis 80 × 80 cm.",
+      "LED-Lampe, passend zur Zeltfläche, mit Dimmer.",
+      "Abluft-Ventilator mit Aktivkohlefilter gegen den Geruch und für frische Luft.",
+      "Kleiner Umluft-Ventilator, der die Blätter leicht bewegt.",
+      "Zeitschaltuhr für die Lampe.",
+      "Thermometer mit Hygrometer, auf Höhe der Pflanzenspitzen.",
+      "Töpfe mit Löchern und Untersetzern, dazu Erde oder dein System.",
+      "Dünger nach dem Schema deines Herstellers.",
+      "pH-Messgerät mit Eichlösung, bei Hydro und Kokos auch ein EC-Messgerät.",
+      "Lupe mit 30- bis 60-facher Vergrößerung für die Trichome."
+     ],
+     "achtung": "Prüfe vorher, was bei dir erlaubt ist, wie viele Pflanzen und wo. Und rechne mit dem Geruch in der Blüte: ohne Filter riecht man ihn im ganzen Haus."
+    },
+    {
+     "id": "v-platz",
+     "title": "Der richtige Platz",
+     "short": "Ruhig, sauber, mit Strom und frischer Luft.",
+     "was": "Das Zelt braucht einen Ort, an dem es dauerhaft stehen kann, an dem die Abluft irgendwohin kann und an dem es nicht zu heiß oder zu kalt wird.",
+     "so": [
+      "Fester, ebener Boden, der Wasser verträgt.",
+      "Raumtemperatur zwischen etwa 18 und 26 °C über das ganze Jahr.",
+      "Steckdose in der Nähe, Kabel und Mehrfachstecker hoch und trocken verlegen.",
+      "Abluft nach draußen oder in einen großen Raum führen.",
+      "Lichtdicht: Wenn das Licht aus ist, darf im Zelt nichts leuchten."
+     ],
+     "achtung": "Wasser und Strom gehören auseinander. Steckerleisten nie auf den Boden legen."
+    },
+    {
+     "id": "v-klima",
+     "title": "Klima je Phase: Tag und Nacht",
+     "short": "Temperatur, Luftfeuchte und VPD, für Licht an und Licht aus.",
+     "was": "Die Pflanze braucht je nach Phase ein anderes Klima. Am Tag darf es warm sein, nachts etwas kühler. Die Luftfeuchte sinkt von der Anzucht bis zur Ernte Schritt für Schritt. Der VPD fasst Temperatur und Feuchte in einer Zahl zusammen.",
+     "so": [
+      "Messgerät auf Höhe der Pflanzenspitzen aufhängen, nicht direkt im Lichtkegel.",
+      "Zuerst die Temperatur einstellen, dann die Luftfeuchte.",
+      "Nachts 3 bis 5 °C kühler als am Tag. Mehr Unterschied bremst das Wachstum.",
+      "In der Blüte nachts auf die Feuchte achten: Beim Abkühlen steigt sie von selbst.",
+      "Deshalb die Abluft auch nachts laufen lassen."
+     ],
+     "achtung": "Die Tagwerte stammen aus dem Athena-Handbuch und passen zu starkem Licht. Die Nachtwerte sind eine Faustregel. Bei schwächerer Lampe darf es am Tag ein bis zwei Grad kühler sein."
+    },
+    {
+     "id": "v-samen",
+     "title": "Welche Sorte zum Anfang?",
+     "short": "Robust, nicht zu hoch, mit klarer Blütezeit.",
+     "was": "Für den ersten Durchgang zählt, dass die Sorte Fehler verzeiht. Ertrag und Stärke kommen später.",
+     "so": [
+      "Feminisierte Samen nehmen, dann musst du keine Männchen aussortieren.",
+      "Eine Sorte mit Blütezeit um 8 bis 9 Wochen wählen.",
+      "Lieber eine einzige Sorte anbauen als drei verschiedene: gleiche Höhe, gleiche Ernte.",
+      "Die Angaben des Züchters zur Blütezeit notieren, die App fragt beim Planen danach."
+     ],
+     "achtung": "Automatik-Sorten sind schnell, lassen aber keine Zeit, Fehler auszugleichen. Mehr dazu im Kapitel Automatik-Sorten."
+    },
+    {
+     "id": "v-ersten14",
+     "title": "Die ersten 14 Tage",
+     "short": "Wenig tun ist jetzt das Beste.",
+     "was": "In den ersten zwei Wochen sterben die meisten Pflanzen an zu viel Fürsorge: zu viel Wasser, zu viel Dünger, zu viel Licht.",
+     "so": [
+      "Nur wenig gießen, in einem kleinen Kreis um den Keimling.",
+      "Lampe gedimmt oder mit großem Abstand.",
+      "Luftfeuchte hoch halten, etwa 65 bis 75 %.",
+      "Höchstens schwach düngen. In vorgedüngter Erde reicht Wasser.",
+      "Einmal am Tag kurz nachsehen, sonst in Ruhe lassen."
+     ],
+     "achtung": "Ein langer, dünner Stiel heißt zu wenig Licht. Ein Keimling, der umkippt, hat meist zu nass gestanden."
+    },
+    {
+     "id": "v-fehler",
+     "title": "Fünf typische Anfängerfehler",
+     "short": "Wer diese fünf vermeidet, kommt gut durch.",
+     "text": "Erstens zu viel gießen: Der Topf muss zwischen zwei Gießgängen spürbar leichter werden. Zweitens zu viel düngen: lieber mit halber Stärke beginnen. Drittens den pH nicht messen: Dann helfen auch die besten Dünger nicht. Viertens zu früh ernten: Trichome ansehen statt nur Tage zählen. Fünftens zu schnell trocknen: lieber kühl, dunkel und langsam."
+    }
+   ]
+  },
   {
    "key": "weg",
    "title": "Dein Weg zur Ernte",
@@ -1324,6 +1431,21 @@ const Core = (function () {
     const w = ROOM_F[week] ? week : 9, fin = String(w) === "8" || String(w) === "9";
     return { temp: ROOM_F[w], rh: RH_F[w], vpdMin: fin ? 1.2 : 1.0, vpdMax: fin ? 1.4 : 1.2, ppfd: fin ? "800–1000" : "600–900", co2: CO2_F[w] };
   }
+  // Nachtwerte: Faustregel, keine Athena-Angabe. 3–5 °C kühler als am Tag; Feuchte in der Blüte nachts begrenzen (Schimmel).
+  function nightClimate(stage, week) {
+    const cl = climate(stage, week), n = (cl.temp.match(/\d+(?:,\d+)?/g) || []).map((x) => Number(x.replace(",", "."))), r5 = (v) => Math.round(v * 2) / 2;
+    const temp = n.length >= 2 ? fmt(r5(n[0] - 5), 1).replace(",0", "") + "–" + fmt(r5(n[1] - 3), 1).replace(",0", "") + " °C" : cl.temp;
+    const w = parseInt(week, 10) || 1, rn = (cl.rh.match(/\d+/g) || []).map(Number), cap = stage === "Veg" ? 70 : w <= 4 ? 65 : w <= 5 ? 60 : w <= 7 ? 55 : 50, rhMax = Math.min(cap, rn.length ? rn[rn.length - 1] : cap);
+    return { temp, rhMax, cold: n.length < 2 };
+  }
+  /** Klima je Phase als Tabelle fürs Wissen: gleiche Tagwerte wie die Zeiger im Kopf, dazu die Nacht-Faustregel. */
+  function climateTable() {
+    const rows = [["Veg", "1", "Wachstum"]].concat(["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((w) => ["Flower", w, "Blüte W" + w])), out = [];
+    rows.forEach(([st, w, name]) => { const d = climate(st, w), nt = nightClimate(st, w), key = d.temp + d.rh + d.vpdMin + nt.temp + nt.rhMax, last = out[out.length - 1];
+      if (last && last.key === key) { last.to = w; return; }
+      out.push({ key, name, from: w, to: w, stage: st, day: d.temp, night: nt.cold ? "wie am Tag" : nt.temp, rh: d.rh, rhNight: "höchstens " + nt.rhMax + " %", vpd: fmt(d.vpdMin, 1) + "–" + fmt(d.vpdMax, 1) }); });
+    return out.map((r) => Object.assign(r, { name: r.stage === "Veg" ? "Wachstum" : r.from === r.to ? "Blüte W" + r.from : "Blüte W" + r.from + "–" + r.to }));
+  }
   const vpd = (t, rh) => 0.6108 * Math.exp(17.27 * t / (t + 237.3)) * (1 - Math.min(100, Math.max(0, rh)) / 100);
 
   // ------------------------------------------------------------ Erde (BioBizz Nutrient Schedule 2021)
@@ -2001,7 +2123,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2225,9 +2347,10 @@ if (typeof module !== "undefined") module.exports = Core;
     const cl = C.climate(t.stage, t.week), soll = C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1);
     const span = (text, slack) => { const n = (text.match(/\d+(?:,\d+)?/g) || []).map((x) => Number(x.replace(",", "."))); return n.length >= 2 ? [n[0], n[1]] : n.length ? [n[0] - slack, n[0] + slack] : [0, 0]; };
     const last = state.entries.filter((e) => e.tent === t.id && e.airT != null && e.rh != null && Date.now() - e.ts < 3 * DAY).sort((a, b) => b.ts - a.ts)[0];
-    if (!last) return '<div class="tiles" style="margin-top:12px">' + tile(cl.temp.replace(" °C", "°"), "Soll Luft") + tile(cl.rh, "Soll Feuchte") + tile(soll, "Soll VPD kPa") + "</div>";
+    const nt = C.nightClimate(t.stage, t.week), li = C.light(t), dark = !!li && !li.on, nightLine = '<p class="nightline' + (dark ? " on" : "") + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 15.5A8 8 0 0 1 15 3z"/></svg>' + esc((dark ? "Jetzt Nacht: " : "Nachts: ") + (nt.cold ? "kühl wie am Tag" : nt.temp) + " · Feuchte höchstens " + nt.rhMax + " %") + "</p>";
+    if (!last) return '<div class="tiles" style="margin-top:12px">' + tile(cl.temp.replace(" °C", "°"), "Soll Luft") + tile(cl.rh, "Soll Feuchte") + tile(soll, "Soll VPD kPa") + "</div>" + nightLine;
     const tz = span(cl.temp, 1), hz = span(cl.rh, 3), v = C.vpd(last.airT, last.rh), inr = (x, z, s) => x >= z[0] - s && x <= z[1] + s;
-    return '<div class="gauges">' + gauge(last.airT, 10, 35, tz, C.fmt(last.airT, 1) + "°", "Luft", inr(last.airT, tz, 0.5), cl.temp.replace(" °C", "°")) + gauge(v, 0, 2.2, [cl.vpdMin, cl.vpdMax], C.fmt(v, 2), "VPD", inr(v, [cl.vpdMin, cl.vpdMax], 0.05), soll) + gauge(last.rh, 20, 95, hz, C.fmt(last.rh, 0) + " %", "Feuchte", inr(last.rh, hz, 2), cl.rh) + "</div>" + hint("Von Hand gemessen am " + C.short(last.ts) + " · unter den Zeigern steht das Soll dieser Woche");
+    return '<div class="gauges">' + gauge(last.airT, 10, 35, tz, C.fmt(last.airT, 1) + "°", "Luft", inr(last.airT, tz, 0.5), cl.temp.replace(" °C", "°")) + gauge(v, 0, 2.2, [cl.vpdMin, cl.vpdMax], C.fmt(v, 2), "VPD", inr(v, [cl.vpdMin, cl.vpdMax], 0.05), soll) + gauge(last.rh, 20, 95, hz, C.fmt(last.rh, 0) + " %", "Feuchte", inr(last.rh, hz, 2), cl.rh) + "</div>" + hint("Von Hand gemessen am " + C.short(last.ts) + " · unter den Zeigern steht das Soll dieser Woche") + nightLine;
   }
   // pH-Leiste von sauer nach basisch: heller, umrandeter Teil = Ziel, voller Punkt = gemessen, Ring = danach
   function phScale(v, lo, hi, after) {
@@ -2256,17 +2379,39 @@ if (typeof module !== "undefined") module.exports = Core;
     return '<div class="steps" id="steps">' + labels.map((l, i) => '<button data-act="step" data-v="' + i + '" class="' + (i === step ? "now" : i < step ? "done" : "") + '"><i>' + (i < step ? "✓" : i + 1) + "</i>" + l + "</button>").join("") + bar((step + 1) / labels.length) + "</div>";
   }
   const stepNav = (step, label) => '<div class="row">' + (step > 0 ? '<button class="ghost" data-act="step" data-v="' + (step - 1) + '">Zurück</button>' : "") + '<button class="btn" data-act="step" data-v="' + (step + 1) + '">' + esc(label) + "</button></div>";
+  // Eigene Strich-Symbole für die Kontrollpunkte (24er Raster), Reihenfolge wie HYDRO_CHECKS und SOIL_CHECKS; zweiter Wert = Art der Bewegung
+  const CHECK_ICON = {
+    hydro: [['<rect x="4" y="6" width="16" height="14" rx="3"/><path d="M4 12c2-1.6 4-1.6 6 0s4 1.6 6 0 3-1.2 4-.6"/><path d="M8 3v3M16 3v3"/>', "bob"],
+      ['<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/>', "pulse"],
+      ['<circle cx="12" cy="12" r="8"/><path d="M12 12l5-3M12 12l-5-3M12 12v6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>', "spin"],
+      ['<path d="M5 20h14"/><rect x="8" y="16" width="8" height="4" rx="1.5"/><circle cx="10" cy="11" r="1.6"/><circle cx="14.5" cy="7.5" r="2"/><circle cx="11" cy="4" r="1.2"/>', "bob"],
+      ['<path d="M9 3c3.5 4 5 6.6 5 9a5 5 0 0 1-10 0c0-2.4 1.5-5 5-9z"/><path d="M18 5v12"/><rect x="16.3" y="17" width="3.4" height="4" rx="1"/>', "tilt"],
+      ['<path d="M3 15h18"/><path d="M9 15v-4h6v4"/><path d="M12 11V6"/><path d="M8 6h8"/><path d="M19 15v4"/>', "wiggle"],
+      ['<path d="M7 20c-2-2 2-4 0-6s2-4 0-6"/><path d="M12 20c-2-2 2-4 0-6s2-4 0-6"/><path d="M17 20c-2-2 2-4 0-6s2-4 0-6"/>', "sway"],
+      ['<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.5" fill="currentColor"/><path d="M4 20h16"/>', "tilt"],
+      ['<path d="M3 8h8a3 3 0 0 1 3 3v2"/><path d="M11 13h6"/><path d="M14 16.5c1.2 1.6 1.2 2.6 0 3.5-1.2-.9-1.2-1.9 0-3.5z"/>', "bob"]],
+    soil: [['<path d="M3 15h18"/><path d="M12 3v9"/><path d="M9 9l3 3 3-3"/><path d="M6 19h.01M12 19h.01M18 19h.01M9 21h.01M15 21h.01"/>', "bob"],
+      ['<path d="M7 10h10l-1.5 10h-7z"/><path d="M5 10h14"/><path d="M12 7V3M9.5 5.5L12 3l2.5 2.5"/>', "bob"],
+      ['<path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l9-9"/>', "sway"],
+      ['<ellipse cx="12" cy="13" rx="4.5" ry="6"/><path d="M12 7V4M9 5l-2-2M15 5l2-2M7.5 11H4M7.5 15H4M16.5 11H20M16.5 15H20M12 7v12"/>', "wiggle"],
+      ['<path d="M8 6h8l-1.4 9H9.4z"/><path d="M4 19h16"/><path d="M6 16h12"/><path d="M20 9c1 1.4 1 2.2 0 3-1-.8-1-1.6 0-3z"/>', "bob"],
+      ['<path d="M3 14c3-2 6-2 9 0s6 2 9 0"/><path d="M3 19h18"/><path d="M8 9a4 4 0 0 1 8 0z"/><path d="M12 9v4"/>', "pulse"],
+      ['<path d="M7 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0z"/><path d="M17 6c2 2.6 3 4.2 3 5.6a3 3 0 0 1-6 0c0-1.4 1-3 3-5.6z"/>', "pulse"],
+      ['<path d="M5 5h14l-2 5H7z"/><path d="M12 13v4M7 12.5l-2 3M17 12.5l2 3"/><path d="M8 21h8"/>', "pulse"],
+      ['<path d="M4 8h16M4 14h16M8 4v16M14 4v16"/><path d="M19 20c0-4-2-6-5-6"/>', "sway"]]
+  };
+  const checkIcon = (t, i, size, live) => { const ic = CHECK_ICON[C.isSoil(t) ? "soil" : "hydro"][i]; return ic ? '<svg class="ci' + (live ? " live ci-" + ic[1] : "") + '" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic[0] + "</svg>" : ""; };
   function checkCards(t) {
     const cur = checksToday(t), items = C.isSoil(t) ? SOIL_CHECKS : HYDRO_CHECKS, done = cur.filter(Boolean).length, next = cur.findIndex((v) => !v);
     if (ui.checkList || next < 0) return checkList(t) + (next >= 0 ? '<button class="link" data-act="checkmode">Als Karten zeigen</button>' : "");
     return '<div class="row" style="align-items:center">' + bar(done / 9) + '<b style="font-size:14px;color:var(--muted)">' + done + ' von 9</b></div><div class="stack">' + (done < 8 ? '<i class="under"></i>' : "") +
-      '<div class="ccard" data-swr="check" data-v="' + next + '"><small>' + (next + 1) + " von 9</small><b>" + esc(items[next][0]) + "</b><p>" + esc(items[next][1]) + '</p><button class="btn" data-act="check" data-v="' + next + '">Passt  →</button></div></div>' + hint("Nach rechts wischen hakt ab.") +
+      '<div class="ccard" data-swr="check" data-v="' + next + '"><i class="cicon">' + checkIcon(t, next, 44, true) + "</i><small>" + (next + 1) + " von 9</small><b>" + esc(items[next][0]) + "</b><p>" + esc(items[next][1]) + '</p><button class="btn" data-act="check" data-v="' + next + '">Passt  →</button></div></div>' + hint("Nach rechts wischen hakt ab.") +
       '<div class="row" style="align-items:center"><button class="ghost" data-act="checkall">Alles in Ordnung</button><button class="link" data-act="checkmode">Als Liste zeigen</button></div>';
   }
   function checkList(t) {
     const cur = checksToday(t), items = C.isSoil(t) ? SOIL_CHECKS : HYDRO_CHECKS, done = cur.filter(Boolean).length;
     return '<div class="row" style="align-items:center">' + bar(done / 9) + '<b style="font-size:14px;color:' + (done === 9 ? "var(--accent)" : "var(--muted)") + '">' + (done === 9 ? "Alles geprüft ✓" : done + " von 9") + "</b></div>" +
-      items.map(([a, b], i) => '<button class="check ' + (cur[i] ? "on" : "") + '" data-act="check" data-v="' + i + '"><i>' + (cur[i] ? "✓" : "") + "</i><div><b>" + esc(a) + "</b><span>" + esc(b) + "</span></div></button>").join("") +
+      items.map(([a, b], i) => '<button class="check ' + (cur[i] ? "on" : "") + '" data-act="check" data-v="' + i + '"><i>' + (cur[i] ? "✓" : "") + "</i><div><b>" + esc(a) + "</b><span>" + esc(b) + '</span></div><em class="cmini">' + checkIcon(t, i, 22, false) + "</em></button>").join("") +
       (done < 9 ? '<button class="ghost" data-act="checkall" style="margin-top:8px">Alles in Ordnung</button>' : "");
   }
   const diary = (d, soil) => '<div class="row">' + field("Raumtemperatur", "draft.airT", d.airT || "", { unit: "°C", ph: "freiwillig" }) + field("Luftfeuchte", "draft.rh", d.rh || "", { unit: "%", ph: "freiwillig" }) + "</div>" + out("airVpd") + field("Notiz", "draft.note", d.note, { mode: "text", ph: soil ? "z. B. Töpfe waren sehr leicht" : "z. B. Blattspitzen leicht gelb" }) + field("Datum (leer = heute)", "draft.date", d.date, { type: "date", mode: "none" });
@@ -2640,7 +2785,7 @@ if (typeof module !== "undefined") module.exports = Core;
           body += '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(m.airT, 1) + " °C", "Luft") + tile(C.fmt(m.rh, 0) + " %", "Feuchte") + tile(C.fmt(v, 2) + " kPa", "VPD") + '</div><p class="hint"' + (off ? ' style="color:var(--red)"' : "") + ">" + esc("Von Hand gemessen am " + C.short(m.ts) + " · VPD " + (off ? off + " dem Soll" : "im Soll") + " (" + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + ")") + "</p>";
         }
         body += '<p class="hint ink">' + esc(!last ? "Noch kein Eintrag in diesem Durchgang." : last.soil ? "Zuletzt gegossen " + C.ago(last.ts) + " · " + C.fmt(last.vol, 1) + " L" : (last.sum > 0 ? "Letzter Addback " : last.change ? "Wasserwechsel " : "Letzte Messung ") + C.ago(last.ts) + " · EC " + C.fmt(last.sum > 0 ? last.target : last.actual, 2) + (last.ph != null ? " · pH " + C.fmt(last.ph, 1) : "")) + "</p>";
-        const due = state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).map((k) => ["#e24d8b", k.title]).concat(C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).map((r) => ["#00a888", r.title]));
+        const due = state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).map((k) => ["#e24d8b", k.title]).concat(C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).map((r) => ["#00a888", r.title])).filter((l, n, all) => all.findIndex((o) => o[1].replace(" · " + t.name, "") === l[1].replace(" · " + t.name, "")) === n);
         body += due.map((l) => '<div style="font-weight:600;font-size:14px"><i class="dot" style="--c:' + l[0] + '"></i> ' + esc(l[1]) + "</div>").join("");
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
@@ -2893,8 +3038,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 17, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 18, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Klima bei Tag und Nacht", "Unter den Zeigern steht jetzt auch der Wert für die Nacht. Im Wissen gibt es eine Tabelle für jede Phase: Temperatur, Luftfeuchte und VPD, bei Licht an und Licht aus."],
+    ["Für den ersten Grow", "Neues Kapitel „Bevor du startest“ und eigene Symbole für die tägliche Kontrolle."],
     ["Neue Schemas", "BioBizz 2026 ist da, mit Coco-Mix als eigenem Substrat. Neue Zelte nutzen es von selbst, unter „Zelt“ kannst du auf 2021 zurückstellen. Neu ist auch Athena für Kokos: Gießwasser je Liter mit Ziel-EC je Woche."],
     ["Weniger Text", "Lange Hinweise zeigen zwei Zeilen und klappen beim Antippen auf. Der Weg zur Ernte ist eine Reihe aus Symbolen, und „Kloni meint“ zeigt erst nur die Überschriften."],
     ["Durchgang planen", "Sorte, Start, Blütezeit laut Breeder und gewünschte Wirkung antippen: GrowPilot setzt die Daten und trägt alle Termine bis zur Ernte in den Kalender ein. Auch für Automatik-Sorten."],
@@ -2986,6 +3133,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const i = C.WAY.indexOf(key), nx = guideItem(C.WAY[i + 1]), plain = (x) => x.title.replace(/^\d+ · /, ""), open = ui.wayMore === t.id;
     return card("Weg zur Ernte · " + t.name, '<div class="way">' + C.WAY.map((k, n) => '<button class="' + (n < i ? "done" : n === i ? "now" : "") + '" data-act="wissengo" data-v="' + k + '" aria-label="' + esc(plain(guideItem(k) || { title: k })) + '">' + wayIcon(k, n === i ? 20 : 15) + "</button>").join("") + "</div>" +
       '<div class="waynow"><i>' + wayIcon(key, 34) + '</i><div><b>' + esc(plain(it)) + "</b><span>" + esc(it.short) + "</span></div></div>" +
+      (() => { const cl = C.climate(t.stage, t.week), nt = C.nightClimate(t.stage, t.week); return C.isActive(t) ? '<button class="chips climchips" data-act="wissengo" data-v="v-klima"><i style="--c:#f2c14b"><u>Tag</u>' + esc(cl.temp) + '</i><i style="--c:#8f9bff"><u>Nacht</u>' + esc(nt.cold ? "wie am Tag" : nt.temp) + '</i><i style="--c:#5aa9f5"><u>Feuchte</u>' + esc(cl.rh) + '</i><i style="--c:#3fd0b0"><u>VPD</u>' + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + "</i></button>" : ""; })() +
       '<button class="row tap" data-act="waymore" data-v="' + esc(t.id) + '" style="width:100%;align-items:center;margin-top:10px"><b style="flex:1;text-align:left">Jetzt wichtig</b><b style="color:var(--accent);font-size:22px">' + (open ? "–" : "+") + "</b></button>" +
       (open ? '<div class="pop">' + (it.so || []).slice(0, 3).map((x, n) => '<p class="hint ink" style="display:flex;gap:8px;--i:' + n + '"><i class="dot" style="--c:var(--accent);margin-top:7px;flex:none"></i><span>' + esc(x) + "</span></p>").join("") + "</div>" : "") +
       (nx ? '<button class="waynext" data-act="wissengo" data-v="' + C.WAY[i + 1] + '"><i>' + wayIcon(C.WAY[i + 1], 18) + "</i><span>Als Nächstes<b>" + esc(plain(nx)) + "</b></span><em>›</em></button>" : ""));
@@ -3017,11 +3165,11 @@ if (typeof module !== "undefined") module.exports = Core;
       card((auto ? "4" : "5") + " · Welche Wirkung magst du?", '<div class="effects">' + C.EFFECTS.map((e) => '<button class="' + (p.effect === e[0] ? "on" : "") + '" data-act="planeffect" data-v="' + e[0] + '"><i style="--a:' + e[0] + '"></i><b>' + e[1] + "</b><span>" + (e[2] === 0 ? "wie Breeder" : (e[2] > 0 ? "+" : "−") + Math.abs(e[2]) + " Tage") + "</span></button>").join("") + "</div>" + hint("Früher ernten wirkt eher klar, später eher schwer. Die Verschiebung ist eine Faustregel, am Ende entscheiden die Trichome.")) +
       card((auto ? "5" : "6") + " · Training", pills("plantrain", trains, p.training) + (auto ? hint("Automatik-Sorten haben wenig Zeit, sich zu erholen. Faustregel: nicht toppen, höchstens herunterbinden.") : "")) +
       (res ? '<section class="card glow">' + "<h2>Dein Plan</h2>" + planLine(res.dates, auto) + '<div class="tiles" style="margin-top:12px">' + tile(String(Math.round(res.dates.vegDays / 7)) + " Wo.", "Wachstum") + tile(res.dates.days + " Tage", "Blüte") + tile(String(res.tasks.length), "Termine") + "</div>" + res.tasks.slice(0, 4).map((k) => '<p class="hint ink" style="display:flex;gap:10px"><b style="flex:none;width:52px">' + C.short(C.parseDate(k.date)) + "</b><span>" + esc(k.title) + "</span></p>").join("") + (res.tasks.length > 4 ? hint("… und " + (res.tasks.length - 4) + " weitere im Kalender.") : "") + "</section>" : info("Fast fertig", "Bitte Start und Dauer prüfen, dann zeige ich dir den Plan.", true)) +
-      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="closesheet">Abbrechen</button><button class="btn" data-act="plango"' + (res ? "" : ' style="opacity:.5"') + ">Plan übernehmen</button></div>" + hint("Das setzt Start, Blüte und Erntetermin in diesem Zelt neu. Vorhandene Termine bleiben, es kommt nichts doppelt."), true);
+      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="closesheet">Abbrechen</button><button class="btn" data-act="plango"' + (res ? "" : ' style="opacity:.5"') + ">Plan übernehmen</button></div>" + (lvl() === "new" && C.isSoil(t) ? hint("Weil es dein erster Grow ist, stelle ich die Dünger-Stärke auf 50 %. Im Rundgang kannst du sie jederzeit erhöhen.") : "") + hint("Das setzt Start, Blüte und Erntetermin in diesem Zelt neu. Vorhandene Termine bleiben, es kommt nichts doppelt."), true);
   }
   function planCard(t) {
     if (lvl() === "pro" || t.vegStart || C.isDrying(t) || t.active === "off") return "";
-    return card("Durchgang planen · " + t.name, kloniSays("", "Sag mir Sorte, Start und Blütezeit, dann plane ich dir den ganzen Durchgang mit allen Terminen.") + '<button class="btn" data-act="planopen" style="margin-top:10px">Jetzt planen</button>');
+    return card("Durchgang planen · " + t.name, kloniSays("", "Sag mir Sorte, Start und Blütezeit, dann plane ich dir den ganzen Durchgang mit allen Terminen.") + '<button class="btn" data-act="planopen" style="margin-top:10px">Jetzt planen</button>' + (lvl() === "new" ? '<button class="waynext" data-act="wissengo" data-v="v-ausruestung"><i>' + wayIcon("w-anzucht", 18) + "</i><span>Vorher lesen<b>Was brauche ich für den ersten Grow?</b></span><em>›</em></button>" : ""));
   }
   // Blatt-Zeichnung für die Mangelbilder (eigene Zeichnung, keine Fotos)
   function leafPic(kind) {
@@ -3045,6 +3193,12 @@ if (typeof module !== "undefined") module.exports = Core;
     }[kind];
     if (!K) return "";
     return '<div class="leafpic"><figure>' + leaf({ fill: G, vein: V }) + "<figcaption>gesund</figcaption></figure><figure>" + leaf(K) + "<figcaption>typisches Bild</figcaption></figure></div>" + hint("Zeichnung des typischen Musters. Echte Blätter sehen je nach Sorte anders aus.");
+  }
+  // Klima je Phase: Tag und Nacht nebeneinander, die laufende Phase des gewählten Zelts ist markiert
+  function climTable() {
+    const t = T(), act = C.isActive(t), w = parseInt(t.week, 10) || 1;
+    return '<div class="climt">' + C.climateTable().map((r) => { const now = act && r.stage === t.stage && (r.stage === "Veg" || (w >= +r.from && w <= +r.to));
+      return '<div class="' + (now ? "now" : "") + '"><b>' + esc(r.name) + (now ? " <small>jetzt</small>" : "") + '</b><div class="chips"><i style="--c:#f2c14b"><u>Tag</u>' + esc(r.day) + '</i><i style="--c:#8f9bff"><u>Nacht</u>' + esc(r.night) + '</i><i style="--c:#5aa9f5"><u>Feuchte</u>' + esc(r.rh) + '</i><i style="--c:#8f9bff"><u>nachts</u>' + esc(r.rhNight) + '</i><i style="--c:#3fd0b0"><u>VPD</u>' + esc(r.vpd) + " kPa</i></div></div>"; }).join("") + "</div>";
   }
   // Bewegte Zeichnung je Etappe (eigene SVG-Szenen, laufen in einer ruhigen Schleife)
   function stageArt(key) {
@@ -3090,7 +3244,7 @@ if (typeof module !== "undefined") module.exports = Core;
   // Wissen: Trainingsmethoden und Fachbegriffe; die Texte kommen aus guide/guide.json (GUIDE), dieselben wie in der App
   function sheetWissen() {
     const all = GUIDE.groups.reduce((a, g) => a.concat(g.items), []), it = all.find((x) => x.id === ui.wissen);
-    if (it) return sheetWrap(it.title, '<p style="font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 12px">' + esc(it.short) + "</p>" + stageArt(it.id) + (it.pic ? leafPic(it.pic) : "") + (it.text ? '<p style="font-size:16px;line-height:1.55;margin:0">' + esc(it.text) + "</p>" : "") +
+    if (it) return sheetWrap(it.title, '<p style="font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 12px">' + esc(it.short) + "</p>" + stageArt(it.id) + (it.id === "v-klima" ? climTable() : "") + (it.pic ? leafPic(it.pic) : "") + (it.text ? '<p style="font-size:16px;line-height:1.55;margin:0">' + esc(it.text) + "</p>" : "") +
       (it.was ? card("Was ist das?", '<p class="hint ink">' + esc(it.was) + "</p>") : "") + (it.wann ? card("Wann?", '<p class="hint ink">' + esc(it.wann) + "</p>") : "") +
       (it.so ? card("So geht's", it.so.map((x, i) => '<p class="hint ink" style="display:flex;gap:10px"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-content:center;font-size:13px">' + (i + 1) + "</b><span>" + esc(x) + "</span></p>").join("")) : "") +
       (it.achtung ? info("Darauf achten", it.achtung, true) : "") + (it.level ? hint("Schwierigkeit: " + it.level + ". Das sind Faustregeln aus der Praxis, richte dich nach deiner Pflanze.") : "") +
@@ -3154,14 +3308,14 @@ if (typeof module !== "undefined") module.exports = Core;
     ["today", "Pflege gleich mit dabei", "Unter dem Rundgang findest du Lichtplan, Klima, Problem-Helfer und in der Blüte den Trichom-Check. Antippen klappt die Karte auf."],
     ["stock", "Vorrat", "Deine Flaschen: was angebrochen ist und was bis zur Ernte noch fehlt."],
     [null, "Einstellungen", "Oben rechts hinter dem Zahnrad: Sicherung, Passwort, Strompreis und Wasserwerte."],
-    ["today", "Jetzt du!", "Trag Startdatum und Sorten für dein Zelt ein. Dann zähle ich Tage und Wochen bis zur Ernte und fülle den Kalender."]];
+    ["today", "Jetzt du!", lvl() === "pro" ? "Trag Startdatum und Sorten für dein Zelt ein. Dann zähle ich Tage und Wochen bis zur Ernte und fülle den Kalender." : "Wir planen deinen Durchgang: Sorte, Start und Blütezeit antippen, dann trage ich alle Termine bis zur Ernte ein."]];
   function renderTour() {
     const el = $("tour"), on = !lockedRaw && state.setupDone && state.introSeen === false && !ui.sheet;
     el.classList.toggle("on", on);
     if (!on) { el.innerHTML = ""; return; }
     const st = tourSteps(), i = Math.min(st.length - 1, ui.intro || 0), last = i === st.length - 1;
     el.innerHTML = '<div class="box">' + kloniSays(st[i][1], st[i][2]) + '<div class="ctl"><button class="link" data-act="introdone">' + (last ? "Später" : "Überspringen") + '</button><div class="dots">' + st.map((_, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div></div><div class="btns">' +
-      (i > 0 && !last ? '<button class="ghost" data-act="introback">Zurück</button>' : "") + '<button class="btn" data-act="' + (last ? "introtent" : "intronext") + '">' + (last ? "Zelt einrichten" : "Weiter") + "</button></div></div>";
+      (i > 0 && !last ? '<button class="ghost" data-act="introback">Zurück</button>' : "") + '<button class="btn" data-act="' + (last ? "introtent" : "intronext") + '">' + (last ? (lvl() === "pro" ? "Zelt einrichten" : "Durchgang planen") : "Weiter") + "</button></div></div>";
   }
   function sheetIntro() {
     const i = Math.min(INTRO.length - 1, ui.intro), last = i === INTRO.length - 1;
@@ -3337,7 +3491,7 @@ if (typeof module !== "undefined") module.exports = Core;
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
     intronext() { ui.intro = (ui.intro || 0) + 1; const tb = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)][0]; if (tb) actions.tab(tb); else render(); },
     introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const tb = tourSteps()[ui.intro][0]; if (tb) actions.tab(tb); else render(); },
-    introtent() { ui.intro = 0; ui.sheet = "tent"; change((s) => { s.introSeen = true; }); },
+    introtent() { ui.intro = 0; if (lvl() === "pro") ui.sheet = "tent"; else { ui.plan = planInit(T()); ui.sheet = "plan"; } change((s) => { s.introSeen = true; }); },
     newsdone() { newsMark(); ui.sheet = null; render(); },
     news() { ui.sheet = "news"; render(); $("sheet").scrollTop = 0; },
     introdone() { ui.intro = 0; ui.tab = "home"; ui.fresh = true; change((s) => { s.introSeen = true; }); },
@@ -3561,7 +3715,7 @@ if (typeof module !== "undefined") module.exports = Core;
     plango() {
       const p = ui.plan; if (!C.planDates(p)) return toast("Bitte Start und Dauer prüfen.");
       let n = 0; ui.sheet = null; ui.tab = "cal"; ui.fresh = true;
-      change((s) => { const t = C.tentOf(s), r = C.planApply(s, t, p); if (r) { s.tasks.push(...r.tasks); n = r.tasks.length; } }, "Plan steht");
+      change((s) => { const t = C.tentOf(s), r = C.planApply(s, t, p); if (r) { s.tasks.push(...r.tasks); n = r.tasks.length; if ((s.level || "mid") === "new" && C.isSoil(t) && !["50", "75"].includes(t.strength)) t.strength = "50"; } }, "Plan steht");
       toast("Plan steht: " + n + " Termine im Kalender"); burst(); window.scrollTo(0, 0);
     },
     sulevel(v) { ui.setup.level = v; renderSheet(); $("sheet").scrollTop = 0; },
