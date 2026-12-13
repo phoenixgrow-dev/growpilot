@@ -403,6 +403,20 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .leafpic figcaption{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
 @keyframes pulse{50%{opacity:.55}}
 .info .link{display:block;padding:6px 0 0;text-align:left}
+
+/* Durchgang planen */
+.planline{position:relative;display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;margin-top:8px}
+.planline i{display:block;animation:growx .7s ease-out both}
+.planline b{position:absolute;top:-3px;width:4px;height:22px;border-radius:2px;background:var(--ink);box-shadow:0 0 8px var(--ink)}
+.planlegend{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
+.planlegend b{display:block;color:var(--ink);font-size:15px}
+.planlegend span:nth-child(2){text-align:center}.planlegend span:last-child{text-align:right}
+.effects{display:flex;gap:8px}
+.effects button{flex:1;background:var(--input);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;transition:transform .2s,border-color .2s}
+.effects button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--input));transform:translateY(-3px)}
+.effects i{display:block;width:38px;height:38px;border-radius:50%;margin:0 auto 6px;background:conic-gradient(#e59a2f calc(var(--a) * 1%),#f4f1e4 0);box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+.effects button.on i{animation:ai-pulse 1.6s ease-in-out infinite}
+.effects b{display:block;font-size:14.5px}.effects span{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -562,6 +576,21 @@ const GUIDE = {
       "Kühl und dunkel lagern."
      ],
      "achtung": "Riecht es nach Ammoniak oder feuchtem Gras, sind die Blüten zu nass: herausnehmen und nachtrocknen."
+    },
+    {
+     "id": "w-auto",
+     "title": "Extra · Automatik-Sorten",
+     "short": "Blühen von selbst, ohne Lichtumstellung.",
+     "was": "Automatik-Sorten beginnen nach etwa vier bis fünf Wochen von allein zu blühen, egal wie lange das Licht an ist. Vom Samen bis zur Ernte dauert es meist 9 bis 13 Wochen.",
+     "wann": "Wenn es schnell gehen soll oder du das Licht nicht umstellen willst.",
+     "so": [
+      "Direkt im Endtopf keimen lassen, Umtopfen kostet Zeit.",
+      "Licht durchgehend bei etwa 18 Stunden lassen.",
+      "Vorsichtig düngen: Die Pflanzen bleiben kleiner und brauchen oft weniger.",
+      "Nur sanft trainieren, also herunterbinden statt toppen.",
+      "Blütewochen zählen, sobald die ersten weißen Härchen kommen."
+     ],
+     "achtung": "Fehler in den ersten Wochen lassen sich kaum aufholen, weil die Pflanze nicht wartet. Die App rechnet die Blüte ab Tag 29, das ist eine Faustregel: Kommt sie früher oder später, pass „Blüte seit“ im Zelt an."
     }
    ]
   },
@@ -1472,7 +1501,7 @@ const Core = (function () {
     if (p.stage === "Veg") return p.day <= 5 ? "w-keimen" : p.day <= 14 ? "w-anzucht" : "w-wachstum";
     const h = harvest(t);
     if (h && h.daysLeft <= 0) return "w-ernte";
-    if (p.day <= 3) return "w-umstellung";
+    if (p.day <= 3 && !t.auto) return "w-umstellung";
     if (p.day <= 21) return "w-stretch";
     if (h && h.daysLeft <= 14) return "w-reife";
     return "w-bluete";
@@ -1497,6 +1526,43 @@ const Core = (function () {
     if (p && p.stage === "Flower" && p.day >= 18 && p.day <= 24 && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && k.kind === "prune" && k.date >= iso(addDays(today(), -8)))) out.push({ title: "Entlauben um Tag 21", text: "Der Stretch ist fast vorbei. Wenn es im Zelt dicht ist, ist jetzt der übliche Zeitpunkt zum Auslichten.", go: "defol" });
     if (h && h.daysLeft <= 14 && h.daysLeft >= -14 && !(s.trichomes || []).some((x) => x.tent === t.id && !x.run && tNow - x.ts < 5 * DAY)) out.push({ title: "Trichome prüfen", text: "Die Ernte rückt näher. Schau alle paar Tage mit der Lupe nach und trag den Stand in der Pflege ein.", go: "w-reife" });
     return out;
+  }
+  // Durchgang planen: aus Start, Wachstumsdauer, Blütezeit laut Breeder und gewünschter Wirkung werden Daten und Termine.
+  // Wirkung verschiebt den Erntetag gegen die Breeder-Angabe (Faustregel): wach −5 Tage, ausgewogen 0, schwer +7 Tage; dazu das Bernstein-Ziel.
+  const EFFECTS = [["5", "Eher wach", -5], ["15", "Ausgewogen", 0], ["30", "Eher schwer", 7]];
+  const AUTO_VEG = 28; // Automatik: Blüte beginnt etwa in Woche 4 bis 5 von selbst (Faustregel)
+  function planDates(p) {
+    const start = parseDate(p.start), eff = EFFECTS.find((e) => e[0] === String(p.effect)) || EFFECTS[1];
+    if (!start) return null;
+    if (p.kind === "auto") {
+      const total = Math.round(num(p.total) || 0);
+      if (total < 45 || total > 150) return null;
+      const flower = addDays(start, AUTO_VEG), days = total - AUTO_VEG + eff[2];
+      return { start, flower, days, harvest: addDays(flower, days), vegDays: AUTO_VEG };
+    }
+    const vw = Math.round(num(p.vegWeeks) || 0), bd = Math.round(num(p.days) || 0);
+    if (vw < 1 || vw > 26 || bd < 35 || bd > 120) return null;
+    const flower = addDays(start, vw * 7), days = bd + eff[2];
+    return { start, flower, days, harvest: addDays(flower, days), vegDays: vw * 7 };
+  }
+  /** Trägt den Plan ins Zelt ein (Felder wie von Hand gesetzt) und liefert die Termine dazu. */
+  function planApply(s, t, p) {
+    const d = planDates(p);
+    if (!d) return null;
+    t.vegStart = iso(d.start); t.flowerStart = iso(d.flower); t.bloomWeeks = String(Math.round(d.days / 7 * 10) / 10).replace(".", ",");
+    t.vegWeeks = p.kind === "auto" ? "" : String(Math.round(d.vegDays / 7)); t.amberGoal = String(p.effect); t.training = p.training || "none"; t.auto = p.kind === "auto";
+    if (t.auto) t.hFlower = t.hVeg || "18";
+    const name = (p.name || "").trim(), n = Math.max(1, Math.round(num(p.count) || 1));
+    if (name && !t.strains.some((x) => x.name)) t.strains = [{ id: newId("s"), name, count: n, breeder: "", flowerDays: p.kind === "auto" ? "" : String(Math.round(num(p.days))), color: "" }];
+    const extra = [[d.start, "Start: Samen oder Steckling einsetzen", "other"], [addDays(d.start, 13), "Anzucht vorbei: Haube ab, Licht langsam hochfahren", "other"],
+      t.auto ? [d.flower, "Automatik: Die Blüte beginnt etwa jetzt von selbst. Das Licht bleibt, wie es ist.", "other"] : [d.flower, "Auf Blüte umstellen: Lampe auf 12 Stunden an, 12 aus", "other"],
+      [addDays(d.flower, 21), "Stretch vorbei: Luftfeuchte Richtung 50 % senken", "other"]]
+      .concat([14, 10, 7, 4, 2].map((k) => [addDays(d.harvest, -k), "Trichome prüfen (Ziel: " + t.amberGoal + " % bernstein)", "other"]))
+      .concat([[addDays(d.harvest, -1), "Erntewerkzeug und Trockenplatz vorbereiten", "other"], [d.harvest, "Erntetag laut Plan", "other"]]);
+    const t0 = today(), have = (date, title) => s.tasks.some((k) => k.date === date && k.title === title && k.tent === t.id);
+    const tasks = taskTemplate(s, t).filter((k) => !(t.auto && /Toppen/.test(k.title)));
+    extra.forEach(([day, title, kind], i) => { if (day >= t0 && !have(iso(day), title)) tasks.push({ id: newId("k") + "p" + i, date: iso(day), title, tent: t.id, done: false, remind: true, kind }); });
+    return { dates: d, tasks: tasks.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) };
   }
   // Cleanse zum Reinigen des leeren Systems: starke Dosierung laut Athena-Schema, 10 mL je US-Gallone (3,785 L)
   const CLEAN_ML_L = 10 / 3.785;
@@ -1771,7 +1837,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2045,7 +2111,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const off = t.active === "off";
     return card(t.name + (off ? " ist pausiert" : " ist leer"), hint(off ? "Du hast dieses Zelt pausiert. Es gibt keinen Rundgang und keine Erinnerungen, bis du es wieder einschaltest." : "In diesem Zelt ist keine Sorte eingetragen. Die App behandelt es deshalb als leer: kein Rundgang und keine Erinnerungen.", true) +
       (off ? "" : '<button class="btn" data-act="sheet" data-v="tent" style="margin:10px 0">Sorten eintragen</button>') + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="active" data-v="' + (off ? "auto" : "on") + '">' + (off ? "Zelt wieder einschalten" : "Trotzdem als aktiv nutzen") + '</button><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div>' +
-      (off ? "" : cleanBox(t)) + hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
+      (off ? "" : '<button class="ghost" data-act="planopen" style="margin-top:10px">Durchgang planen: Termine bis zur Ernte</button>' + cleanBox(t)) + hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
   }
 
   // ------------------------------------------------------------ Heute: Hydro
@@ -2378,7 +2444,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  const renderHome = () => folding("home", ["Kloni meint", "Dein Weg zur Ernte", "Trocknung", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  const renderHome = () => folding("home", ["Durchgang planen", "Kloni meint", "Dein Weg zur Ernte", "Trocknung", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
   function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
     let html = state.tents.map((t) => {
@@ -2396,7 +2462,7 @@ if (typeof module !== "undefined") module.exports = Core;
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
-    html += coachCard() + wayCard(T());
+    html += planCard(T()) + coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
@@ -2630,8 +2696,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 15, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 16, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Durchgang planen", "Sorte, Start, Blütezeit laut Breeder und gewünschte Wirkung antippen: GrowPilot setzt die Daten und trägt alle Termine bis zur Ernte in den Kalender ein. Auch für Automatik-Sorten."],
     ["Begleiter bis zur Ernte", "In den Einstellungen wählst du deine Erfahrung. Die Übersicht zeigt dann den Fahrplan „Dein Weg zur Ernte“ und Hinweise, die sich aus deinen Werten ergeben. Wer neu ist, bekommt in jedem Schritt des Rundgangs eine kurze Erklärung."],
     ["Mehr Wissen", "Neue Kapitel: der Weg zur Ernte in zehn Etappen, Mängel mit Blatt-Zeichnungen, Schädlinge und Krankheiten, sauber neu starten."],
     ["Zelt vorbereiten", "Nach einem Durchgang führt dich eine Anleitung zum Abhaken durch die Reinigung, bei Hydro mit der passenden Menge Cleanse."],
@@ -2713,6 +2780,31 @@ if (typeof module !== "undefined") module.exports = Core;
     const many = state.tents.length > 1, rows = state.tents.map((t) => [t, C.coach(state, t)]).filter((x) => x[1].length), n = rows.reduce((a, x) => a + x[1].length, 0);
     if (!n) return "";
     return card("Kloni meint", kloniSays("", n === 1 ? "Mir ist eine Sache aufgefallen." : "Mir sind " + n + " Dinge aufgefallen.") + rows.map(([t, list]) => (many ? "<h3>" + esc(t.name) + "</h3>" : "") + list.map((x) => '<div class="info warn" style="margin-top:8px"><b>' + esc(x.title) + "</b>" + esc(x.text) + (x.go ? '<button class="link" data-act="wissengo" data-v="' + esc(x.go) + '">Mehr dazu</button>' : "") + "</div>").join("")).join(""));
+  }
+  // Durchgang planen: ein paar Fragen, dann stehen Daten und Termine (Antippen statt Tippen, wo es geht)
+  const planInit = (t) => ({ kind: t.auto ? "auto" : "photo", start: t.vegStart || C.iso(C.today()), vegWeeks: t.vegWeeks || "5", days: String(parseInt((t.strains[0] || {}).flowerDays, 10) || 63), total: "75", effect: ["5", "15", "30"].includes(t.amberGoal) ? t.amberGoal : "15", training: t.training && t.training !== "none" ? t.training : "lst", name: (t.strains[0] || {}).name || "", count: String((t.strains[0] || {}).count || 1) });
+  function planLine(d, auto) {
+    const tot = C.daysBetween(d.start, d.harvest), a = d.vegDays / tot * 100, st = Math.min(21, d.days) / tot * 100, now = Math.max(0, Math.min(100, C.daysBetween(d.start, C.today()) / tot * 100));
+    return '<div class="planline"><i style="width:' + a.toFixed(1) + '%;background:#9be15d"></i><i style="width:' + st.toFixed(1) + '%;background:#f2c14b"></i><i style="flex:1;background:#f2a93b"></i><b style="left:' + now.toFixed(1) + '%"></b></div><div class="planlegend"><span><b>' + C.short(d.start) + "</b>Start</span><span><b>" + C.short(d.flower) + "</b>" + (auto ? "Blüte etwa ab" : "Umstellen") + "</span><span><b>" + C.short(d.harvest) + "</b>Ernte</span></div>";
+  }
+  const planRe = () => { const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; };
+  function sheetPlan() {
+    const t = T(), p = ui.plan || (ui.plan = planInit(t)), auto = p.kind === "auto", d = C.planDates(p), copy = Object.assign({}, t, { strains: t.strains.slice() }), res = d ? C.planApply({ tasks: state.tasks }, copy, p) : null;
+    const trains = auto ? C.TRAININGS.filter((x) => x[0] === "none" || x[0] === "lst") : C.TRAININGS;
+    return sheetWrap("Durchgang planen", kloniSays(t.name, "Sechs kurze Fragen, dann trage ich dir alle Termine bis zur Ernte in den Kalender ein.") +
+      card("1 · Was wächst?", '<div class="row">' + field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }) + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div><div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
+      card("2 · Start", field("Samen oder Steckling eingesetzt am", "plan.start", p.start, { type: "date", mode: "none" })) +
+      (auto ? card("3 · Dauer laut Breeder", pills("plantotal", [["65", "65 Tage"], ["70", "70"], ["75", "75"], ["85", "85"], ["95", "95"]], p.total) + '<div style="height:10px"></div>' + field("Vom Samen bis zur Ernte", "plan.total", p.total, { unit: "Tage", mode: "numeric" }))
+        : card("3 · Wie lange wachsen?", pills("planveg", [["3", "3 Wochen"], ["4", "4"], ["5", "5"], ["6", "6"], ["8", "8"]], p.vegWeeks) + hint("Länger wachsen heißt größere Pflanze. In der Blüte wird sie noch etwa doppelt so hoch.")) +
+          card("4 · Blütezeit laut Breeder", pills("plandays", [["56", "56 Tage"], ["63", "63"], ["70", "70"], ["77", "77"]], p.days) + '<div style="height:10px"></div>' + field("Blütezeit", "plan.days", p.days, { unit: "Tage", mode: "numeric" }))) +
+      card((auto ? "4" : "5") + " · Welche Wirkung magst du?", '<div class="effects">' + C.EFFECTS.map((e) => '<button class="' + (p.effect === e[0] ? "on" : "") + '" data-act="planeffect" data-v="' + e[0] + '"><i style="--a:' + e[0] + '"></i><b>' + e[1] + "</b><span>" + (e[2] === 0 ? "wie Breeder" : (e[2] > 0 ? "+" : "−") + Math.abs(e[2]) + " Tage") + "</span></button>").join("") + "</div>" + hint("Früher ernten wirkt eher klar, später eher schwer. Die Verschiebung ist eine Faustregel, am Ende entscheiden die Trichome.")) +
+      card((auto ? "5" : "6") + " · Training", pills("plantrain", trains, p.training) + (auto ? hint("Automatik-Sorten haben wenig Zeit, sich zu erholen. Faustregel: nicht toppen, höchstens herunterbinden.") : "")) +
+      (res ? '<section class="card glow">' + "<h2>Dein Plan</h2>" + planLine(res.dates, auto) + '<div class="tiles" style="margin-top:12px">' + tile(String(Math.round(res.dates.vegDays / 7)) + " Wo.", "Wachstum") + tile(res.dates.days + " Tage", "Blüte") + tile(String(res.tasks.length), "Termine") + "</div>" + res.tasks.slice(0, 4).map((k) => '<p class="hint ink" style="display:flex;gap:10px"><b style="flex:none;width:52px">' + C.short(C.parseDate(k.date)) + "</b><span>" + esc(k.title) + "</span></p>").join("") + (res.tasks.length > 4 ? hint("… und " + (res.tasks.length - 4) + " weitere im Kalender.") : "") + "</section>" : info("Fast fertig", "Bitte Start und Dauer prüfen, dann zeige ich dir den Plan.", true)) +
+      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="closesheet">Abbrechen</button><button class="btn" data-act="plango"' + (res ? "" : ' style="opacity:.5"') + ">Plan übernehmen</button></div>" + hint("Das setzt Start, Blüte und Erntetermin in diesem Zelt neu. Vorhandene Termine bleiben, es kommt nichts doppelt."), true);
+  }
+  function planCard(t) {
+    if (lvl() === "pro" || t.vegStart || C.isDrying(t) || t.active === "off") return "";
+    return card("Durchgang planen · " + t.name, kloniSays("", "Sag mir Sorte, Start und Blütezeit, dann plane ich dir den ganzen Durchgang mit allen Terminen.") + '<button class="btn" data-act="planopen" style="margin-top:10px">Jetzt planen</button>');
   }
   // Blatt-Zeichnung für die Mangelbilder (eigene Zeichnung, keine Fotos)
   function leafPic(kind) {
@@ -2865,7 +2957,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "auswertung" ? sheetStats() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "plan" ? sheetPlan() : which === "auswertung" ? sheetStats() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -2909,6 +3001,7 @@ if (typeof module !== "undefined") module.exports = Core;
     else if (p[0] === "dry") (ui.dry[p[1]] = ui.dry[p[1]] || [])[+p[2]] = value;
     else if (p[0] === "s") state[p[1]] = value;
     else if (p[0] === "ui") ui[p[1]] = value;
+    else if (p[0] === "plan") { if (ui.plan) ui.plan[p[1]] = value; }
     else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
     else if (p[0] === "strain") t.strains[+p[1]][p[2]] = p[2] === "count" ? Math.max(1, parseInt(value, 10) || 1) : value;
     else if (p[0] === "dev") t.devices[+p[1]][p[2]] = value;
@@ -2930,6 +3023,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (setPath(el.dataset.bind, el.value)) persist();
     refreshOuts();
   });
+  document.addEventListener("change", (ev) => { const b = ev.target && ev.target.dataset && ev.target.dataset.bind; if (b && b.indexOf("plan.") === 0 && ui.sheet === "plan") planRe(); });
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" || !ev.target.dataset || ev.target.dataset.bind !== "ui.pw") return;
     if (lockedRaw) actions.unlock(); else if (ui.sheet === "filepass") actions.openbackup();
@@ -3199,6 +3293,16 @@ if (typeof module !== "undefined") module.exports = Core;
         s.heights.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
         const cur = C.tentOf(s); cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
       }, "Durchgang abgeschlossen");
+    },
+    planopen() { ui.plan = planInit(T()); ui.sheet = "plan"; render(); $("sheet").scrollTop = 0; },
+    plankind(v) { ui.plan.kind = v; if (v === "auto" && !["none", "lst"].includes(ui.plan.training)) ui.plan.training = "lst"; planRe(); },
+    planveg(v) { ui.plan.vegWeeks = v; planRe(); }, plandays(v) { ui.plan.days = v; planRe(); }, plantotal(v) { ui.plan.total = v; planRe(); },
+    planeffect(v) { ui.plan.effect = v; planRe(); }, plantrain(v) { ui.plan.training = v; planRe(); },
+    plango() {
+      const p = ui.plan; if (!C.planDates(p)) return toast("Bitte Start und Dauer prüfen.");
+      let n = 0; ui.sheet = null; ui.tab = "cal"; ui.fresh = true;
+      change((s) => { const t = C.tentOf(s), r = C.planApply(s, t, p); if (r) { s.tasks.push(...r.tasks); n = r.tasks.length; } }, "Plan steht");
+      toast("Plan steht: " + n + " Termine im Kalender"); burst(); window.scrollTo(0, 0);
     },
     sulevel(v) { ui.setup.level = v; renderSheet(); $("sheet").scrollTop = 0; },
     level(v) { change((s) => { s.level = v; }); },
