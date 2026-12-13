@@ -392,6 +392,17 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .jump::-webkit-scrollbar{display:none}
 .jump button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-size:13px;font-weight:600}
 .cap{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+
+/* Begleiter: Fahrplan und Blatt-Zeichnungen */
+.way{display:flex;gap:4px;margin-top:6px}
+.way i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.way i.done{background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.way i.now{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.8s ease-in-out infinite}
+.leafpic{display:flex;gap:10px;justify-content:space-around;margin:6px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px}
+.leafpic figure{margin:0;text-align:center}
+.leafpic figcaption{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+@keyframes pulse{50%{opacity:.55}}
+.info .link{display:block;padding:6px 0 0;text-align:left}
 </style>
 </head>
 <body>
@@ -407,6 +418,153 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 const GUIDE = {
  "note": "Alle Zeiten und Mengen hier sind Faustregeln aus der Praxis. Sorten reagieren verschieden: Richte dich immer nach deiner Pflanze.",
  "groups": [
+  {
+   "key": "weg",
+   "title": "Dein Weg zur Ernte",
+   "intro": "Ein Durchgang von Anfang bis Ende, Etappe für Etappe. Die Zeiten sind Faustregeln, deine Sorte gibt das Tempo vor.",
+   "items": [
+    {
+     "id": "w-keimen",
+     "title": "1 · Keimen",
+     "short": "Aus dem Samen wird ein Keimling.",
+     "was": "Der Samen braucht nur Feuchte, Wärme und Ruhe. Dünger braucht er noch nicht, die Kraft für die ersten Tage steckt im Samen.",
+     "wann": "Tag 1 bis etwa 5.",
+     "so": [
+      "Samen in einen feuchten Anzuchtwürfel oder zwischen feuchtes Küchenpapier legen.",
+      "Warm halten, etwa 22 bis 26 °C, und dunkel oder nur schwach beleuchtet.",
+      "Feucht halten, aber nicht nass. Steht Wasser, fault der Samen.",
+      "Zeigt sich die Wurzel, vorsichtig mit der Wurzel nach unten einsetzen, etwa einen halben Zentimeter tief."
+     ],
+     "achtung": "Nicht ständig nachsehen und nicht an der Wurzel anfassen. Geduld ist hier das Wichtigste."
+    },
+    {
+     "id": "w-anzucht",
+     "title": "2 · Anzucht",
+     "short": "Der Keimling bildet erste Blätter und Wurzeln.",
+     "was": "Die Pflanze ist jetzt empfindlich. Sie mag hohe Luftfeuchte, sanftes Licht und wenig Dünger.",
+     "wann": "Etwa Woche 1 und 2.",
+     "so": [
+      "Luftfeuchte hoch halten, etwa 65 bis 75 %, zum Beispiel mit Haube oder Anzuchtbox.",
+      "Lampe gedimmt oder mit viel Abstand. Streckt sich der Keimling lang und dünn, fehlt Licht.",
+      "Sehr schwach düngen oder gar nicht. In vorgedüngter Erde reicht Wasser.",
+      "Erst umsetzen, wenn Wurzeln unten aus dem Würfel schauen."
+     ],
+     "achtung": "Die häufigsten Fehler am Anfang sind zu viel Wasser und zu viel Dünger."
+    },
+    {
+     "id": "w-wachstum",
+     "title": "3 · Wachstum",
+     "short": "Die Pflanze baut Blätter, Triebe und Wurzeln auf.",
+     "was": "Im Wachstum legst du die Form fest. Was hier an Trieben entsteht, trägt später die Blüten.",
+     "wann": "Meist 3 bis 6 Wochen, bei 18 Stunden Licht am Tag. Du entscheidest, wie lange.",
+     "so": [
+      "Licht 18 Stunden an, 6 Stunden aus.",
+      "Nach Schema düngen und Werte täglich kontrollieren.",
+      "Trainieren: Toppen, Herunterbinden oder Netz, siehe Kapitel Training.",
+      "Auf Schädlinge achten, vor allem auf den Blattunterseiten."
+     ],
+     "achtung": "Die Pflanze wird in der Blüte noch etwa doppelt so hoch. Stell rechtzeitig um, bevor das Zelt zu klein wird."
+    },
+    {
+     "id": "w-umstellung",
+     "title": "4 · Umstellen auf Blüte",
+     "short": "Mit 12 Stunden Licht beginnt die Blüte.",
+     "was": "Fotoperiodische Sorten blühen, wenn die Nacht lang genug ist. Du stellst die Lampe auf 12 Stunden an und 12 Stunden aus. Automatik-Sorten blühen von selbst.",
+     "wann": "Wenn die Pflanze etwa halb so hoch ist, wie sie am Ende werden darf.",
+     "so": [
+      "Zeitschaltuhr auf 12 Stunden stellen.",
+      "In der App „Blüte seit“ eintragen, dann rechnet sie ab hier mit dem Blüte-Schema.",
+      "Vorher noch einmal entlauben und unten aufräumen, wenn du das machen willst.",
+      "Zelt auf Lichtlecks prüfen: In der Nacht muss es wirklich dunkel sein."
+     ],
+     "achtung": "Licht in der Dunkelphase stresst die Pflanze und kann Zwitter auslösen."
+    },
+    {
+     "id": "w-stretch",
+     "title": "5 · Stretch",
+     "short": "Die Pflanze schießt in die Höhe.",
+     "was": "In den ersten zwei bis drei Blütewochen wächst die Pflanze stark, oft um das Doppelte. Danach hört das Längenwachstum auf.",
+     "wann": "Blütewoche 1 bis 3.",
+     "so": [
+      "Höhe im Blick behalten und in der App eintragen.",
+      "Triebe weiter herunterbinden oder ins Netz einflechten.",
+      "Abstand zur Lampe prüfen.",
+      "Luftfeuchte langsam senken, Richtung 55 %."
+     ],
+     "achtung": "Nach dem Stretch nicht mehr toppen oder stark beschneiden."
+    },
+    {
+     "id": "w-bluete",
+     "title": "6 · Blüte",
+     "short": "Die Blüten bilden sich und legen zu.",
+     "was": "Jetzt entsteht der Ertrag. Die Pflanze braucht mehr Phosphor und Kalium und eine trockenere Luft.",
+     "wann": "Etwa Blütewoche 3 bis 7.",
+     "so": [
+      "Nach Blüte-Schema düngen.",
+      "Luftfeuchte bei 45 bis 55 % halten, für viel Luftbewegung sorgen.",
+      "Um Tag 21 der Blüte entlauben, wenn es sehr dicht ist.",
+      "Schwere Triebe stützen."
+     ],
+     "achtung": "Ab jetzt nichts mehr auf die Blüten sprühen."
+    },
+    {
+     "id": "w-reife",
+     "title": "7 · Reife",
+     "short": "Die Blüten reifen aus.",
+     "was": "Die Härchen werden braun, die Blüten fest, und die Harzdrüsen ändern ihre Farbe von klar über milchig zu bernstein.",
+     "wann": "Die letzten zwei bis drei Wochen.",
+     "so": [
+      "Trichome mit der Lupe prüfen und in der App eintragen.",
+      "Zum Schluss nach Schema nur noch schwach düngen oder spülen.",
+      "Luftfeuchte bei 40 bis 50 % halten, das schützt vor Schimmel.",
+      "Erntewerkzeug, Trockenplatz und Handschuhe bereitlegen."
+     ],
+     "achtung": "Zu früh ernten kostet am meisten Ertrag. Lieber ein paar Tage warten."
+    },
+    {
+     "id": "w-ernte",
+     "title": "8 · Ernte",
+     "short": "Abschneiden, wenn die Trichome passen.",
+     "was": "Geerntet wird, wenn die meisten Trichome milchig sind und ein Teil bernstein. Mehr Bernstein wirkt eher schwer und körperlich.",
+     "wann": "Am besten kurz bevor das Licht angeht.",
+     "so": [
+      "Pflanze ganz oder in Ästen abschneiden.",
+      "Große Blätter entfernen.",
+      "Nass wiegen und in der App beim Erntetag eintragen.",
+      "Zum Trocknen aufhängen oder auf Böden legen."
+     ],
+     "achtung": "Saubere Schere, Handschuhe, und die Blüten so wenig wie möglich anfassen."
+    },
+    {
+     "id": "w-trocknen",
+     "title": "9 · Trocknen",
+     "short": "Langsam trocknen bringt Geschmack.",
+     "was": "Die Blüten verlieren etwa drei Viertel ihres Gewichts. Geht es zu schnell, schmeckt es nach Heu.",
+     "wann": "Etwa 7 bis 14 Tage.",
+     "so": [
+      "Dunkel, etwa 15 bis 18 °C und 55 bis 62 % Luftfeuchte.",
+      "Sanfte Luftbewegung, aber nicht direkt auf die Blüten.",
+      "Zwischendurch wiegen, die App zeigt dir den Fortschritt.",
+      "Fertig ist es, wenn dünne Zweige beim Biegen knacken."
+     ],
+     "achtung": "Jeden Tag auf Schimmel prüfen, vor allem in dicken Blüten."
+    },
+    {
+     "id": "w-curen",
+     "title": "10 · Curen",
+     "short": "Im Glas reifen lassen.",
+     "was": "Im geschlossenen Glas verteilt sich die Restfeuchte, und Geschmack und Rauch werden weicher.",
+     "wann": "Mindestens zwei Wochen, besser vier bis acht.",
+     "so": [
+      "Blüten locker in Gläser füllen, höchstens drei Viertel voll.",
+      "In der ersten Woche täglich kurz lüften, danach alle paar Tage.",
+      "Ziel sind etwa 58 bis 62 % Feuchte im Glas, ein kleines Hygrometer hilft.",
+      "Kühl und dunkel lagern."
+     ],
+     "achtung": "Riecht es nach Ammoniak oder feuchtem Gras, sind die Blüten zu nass: herausnehmen und nachtrocknen."
+    }
+   ]
+  },
   {
    "title": "Training",
    "intro": "Mit Training lenkst du, wie die Pflanze wächst: flacher, breiter, mit mehr gleich hohen Trieben. So kommt Licht an mehr Blüten.",
@@ -676,6 +834,288 @@ const GUIDE = {
      "text": "Die häufigste Ursache in Hydro ist zu warmes Wasser mit zu wenig Sauerstoff. Gesunde Wurzeln sind weiß und riechen frisch. Halte das Wasser kühl und gut belüftet."
     }
    ]
+  },
+  {
+   "key": "mangel",
+   "title": "Mängel und Probleme erkennen",
+   "intro": "Erst die Werte prüfen, dann düngen: Die meisten Mängel entstehen, weil pH oder EC nicht passen, und nicht, weil etwas fehlt. Die Bilder sind Zeichnungen der typischen Muster.",
+   "items": [
+    {
+     "id": "m-ph",
+     "title": "pH daneben (Nährstoffsperre)",
+     "short": "Die Pflanze kann nicht aufnehmen, was da ist.",
+     "pic": "lock",
+     "was": "Bei falschem pH sind Nährstoffe im Wasser oder in der Erde, aber die Wurzel kommt nicht heran. Das sieht aus wie mehrere Mängel gleichzeitig.",
+     "wann": "Immer zuerst prüfen, wenn Blätter fleckig oder gelb werden.",
+     "so": [
+      "pH messen. Hydro und Kokos: etwa 5,8 bis 6,2. Erde: etwa 6,2 bis 6,5.",
+      "Messgerät kalibrieren, wenn die Werte seltsam sind.",
+      "pH korrigieren und zwei bis drei Tage beobachten.",
+      "Erst danach über mehr Dünger nachdenken."
+     ],
+     "achtung": "Beschädigte Blätter werden nicht wieder grün. Entscheidend ist, ob der neue Wuchs gesund kommt."
+    },
+    {
+     "id": "m-n",
+     "title": "Stickstoffmangel",
+     "short": "Untere Blätter werden gleichmäßig gelb.",
+     "pic": "n",
+     "was": "Stickstoff ist beweglich: Die Pflanze zieht ihn aus alten Blättern ab. Sie werden von unten nach oben hellgrün, dann gelb und fallen ab.",
+     "wann": "Im Wachstum ein Warnzeichen. In den letzten Blütewochen normal und gewollt.",
+     "so": [
+      "pH prüfen.",
+      "EC prüfen: liegt er unter dem Soll, nach Schema anheben.",
+      "Im Wachstum den Wachstumsdünger nicht zu knapp dosieren."
+     ],
+     "achtung": "Sehr dunkelgrüne, nach unten gekrallte Blätter sind das Gegenteil: zu viel Stickstoff."
+    },
+    {
+     "id": "m-p",
+     "title": "Phosphormangel",
+     "short": "Dunkle, bläulich-grüne Blätter mit dunklen Flecken.",
+     "pic": "p",
+     "was": "Ältere Blätter werden dunkel und stumpf, bekommen bräunlich-violette Flecken, Stiele können rötlich werden. Das Wachstum stockt.",
+     "wann": "Meist in der Blüte oder bei Kälte.",
+     "so": [
+      "pH prüfen, Phosphor wird bei falschem pH schnell gesperrt.",
+      "Wurzelzone warm genug halten, etwa 18 bis 22 °C.",
+      "Blütedünger nach Schema geben."
+     ],
+     "achtung": "Rötliche Stiele allein sind oft nur Sorte oder Kälte."
+    },
+    {
+     "id": "m-k",
+     "title": "Kaliummangel",
+     "short": "Blattränder werden braun und trocken.",
+     "pic": "k",
+     "was": "Ränder und Spitzen älterer Blätter werden erst gelb, dann braun und wirken verbrannt, das Blattinnere bleibt grün.",
+     "wann": "Oft in der mittleren Blüte, wenn der Bedarf hoch ist.",
+     "so": [
+      "pH und EC prüfen.",
+      "Bei Hydro prüfen, ob der EC im Tank steigt: dann ist es eher zu viel Dünger als zu wenig.",
+      "Nach Schema düngen, in der Blüte den PK-Anteil nicht weglassen."
+     ],
+     "achtung": "Sieht einer Überdüngung ähnlich. Unterschied: Bei Überdüngung sind zuerst nur die äußersten Spitzen betroffen."
+    },
+    {
+     "id": "m-ca",
+     "title": "Calciummangel",
+     "short": "Rostbraune Flecken auf jungen Blättern.",
+     "pic": "ca",
+     "was": "Calcium ist unbeweglich, deshalb trifft es den neuen Wuchs: kleine braune Flecken, verformte junge Blätter, schwache Triebe.",
+     "wann": "Häufig bei Osmose- oder sehr weichem Wasser und in Kokos.",
+     "so": [
+      "CalMag nach Schema dazugeben, zuerst ins Wasser.",
+      "pH prüfen.",
+      "Bei Osmosewasser dauerhaft CalMag einplanen."
+     ],
+     "achtung": "Die App weist dich bei weichem Wasser darauf hin."
+    },
+    {
+     "id": "m-mg",
+     "title": "Magnesiummangel",
+     "short": "Gelb zwischen den Blattadern, Adern bleiben grün.",
+     "pic": "mg",
+     "was": "Ältere Blätter werden zwischen den Adern gelb, die Adern selbst bleiben grün. Später kommen braune Flecken dazu.",
+     "wann": "Oft in der Blüte unter starken LED-Lampen und bei weichem Wasser.",
+     "so": [
+      "CalMag nach Schema geben.",
+      "pH prüfen.",
+      "Kalte Wurzeln vermeiden."
+     ],
+     "achtung": "Tritt oft zusammen mit Calciummangel auf."
+    },
+    {
+     "id": "m-fe",
+     "title": "Eisenmangel",
+     "short": "Ganz junge Blätter kommen hellgelb.",
+     "pic": "fe",
+     "was": "Die neuesten Blätter an der Spitze sind gelb bis fast weiß, die Adern bleiben anfangs grün. Ältere Blätter sind normal.",
+     "wann": "Fast immer ein pH-Problem, pH zu hoch.",
+     "so": [
+      "pH senken in den Zielbereich.",
+      "Wurzelzone nicht zu nass und nicht zu kalt halten."
+     ],
+     "achtung": "Mehr Dünger hilft hier selten."
+    },
+    {
+     "id": "m-ueber",
+     "title": "Überdüngung",
+     "short": "Verbrannte Blattspitzen, sehr dunkles Grün.",
+     "pic": "burn",
+     "was": "Die Spitzen werden gelb und dann braun, die Blätter sind dunkelgrün und krallen nach unten.",
+     "wann": "Wenn der EC zu hoch ist oder im Tank von Tag zu Tag steigt.",
+     "so": [
+      "EC messen.",
+      "Hydro: mit Wasser verdünnen oder Wasser wechseln.",
+      "Erde und Kokos: ein- bis zweimal nur mit Wasser gießen, dann schwächer weiter."
+     ],
+     "achtung": "Leicht braune Spitzen zeigen, dass du an der Obergrenze bist. Das ist noch kein Schaden."
+    },
+    {
+     "id": "m-wasser",
+     "title": "Zu viel oder zu wenig Wasser",
+     "short": "Hängende Blätter.",
+     "pic": "droop",
+     "was": "Zu nass: Blätter hängen prall und schwer, der Topf ist schwer. Zu trocken: Blätter hängen schlaff und dünn, der Topf ist leicht.",
+     "wann": "In Erde und Kokos, vor allem bei kleinen Pflanzen in großen Töpfen.",
+     "so": [
+      "Topf anheben: Das Gewicht sagt mehr als die Oberfläche.",
+      "Erde erst gießen, wenn die oberen Zentimeter trocken sind.",
+      "Kleine Pflanzen nur im Kreis um den Stamm gießen."
+     ],
+     "achtung": "Dauernd nasse Erde lockt Trauermücken an und lässt Wurzeln faulen."
+    },
+    {
+     "id": "m-licht",
+     "title": "Lichtstress und Hitze",
+     "short": "Blätter rollen sich wie ein Taco.",
+     "pic": "light",
+     "was": "Die obersten Blätter klappen die Ränder nach oben, bleichen aus oder bekommen trockene Stellen, obwohl die Werte passen.",
+     "wann": "Wenn die Lampe zu nah hängt oder es über etwa 29 °C warm wird.",
+     "so": [
+      "Lampe höher hängen oder dimmen.",
+      "Für mehr Abluft und Luftbewegung sorgen.",
+      "VPD prüfen."
+     ],
+     "achtung": "Ausgebleichte Blütenspitzen direkt unter der Lampe sind Lichtbrand, kein Mangel."
+    }
+   ]
+  },
+  {
+   "key": "schad",
+   "title": "Schädlinge und Krankheiten",
+   "intro": "Früh erkannt ist fast alles in den Griff zu bekommen. Deshalb gehört der Blick unter die Blätter zur täglichen Kontrolle.",
+   "items": [
+    {
+     "id": "s-trauer",
+     "title": "Trauermücken",
+     "short": "Kleine schwarze Mücken über der Erde.",
+     "was": "Die Mücken selbst stören nur. Ihre Larven leben in nasser Erde und fressen an feinen Wurzeln.",
+     "wann": "Bei dauerhaft feuchter Erdoberfläche.",
+     "so": [
+      "Weniger gießen und die Oberfläche abtrocknen lassen.",
+      "Gelbtafeln aufstellen, daran siehst du auch, wie stark der Befall ist.",
+      "Nützlinge gegen die Larven einsetzen, zum Beispiel Nematoden."
+     ],
+     "achtung": "Meist ein Zeichen für zu viel Wasser."
+    },
+    {
+     "id": "s-spinn",
+     "title": "Spinnmilben",
+     "short": "Winzige helle Punkte auf den Blättern.",
+     "was": "Die Milben sitzen auf der Blattunterseite und saugen. Oben siehst du viele kleine helle Sprenkel, später feine Gespinste.",
+     "wann": "Bei warmer, trockener Luft.",
+     "so": [
+      "Blattunterseiten mit der Lupe prüfen.",
+      "Befallene Blätter entfernen und im Müll entsorgen.",
+      "Raubmilben einsetzen.",
+      "Luftfeuchte im Wachstum etwas anheben."
+     ],
+     "achtung": "Sie vermehren sich sehr schnell. In der Blüte nichts mehr auf die Blüten sprühen."
+    },
+    {
+     "id": "s-thripse",
+     "title": "Thripse",
+     "short": "Silbrige Streifen und schwarze Pünktchen.",
+     "was": "Thripse raspeln die Blattoberfläche ab. Es bleiben silbrig glänzende Stellen und kleine schwarze Kotpunkte.",
+     "wann": "Ganzjährig, oft mit neuen Pflanzen eingeschleppt.",
+     "so": [
+      "Blautafeln aufstellen.",
+      "Raubmilben oder andere Nützlinge einsetzen.",
+      "Neue Pflanzen und Stecklinge erst prüfen, bevor sie ins Zelt kommen."
+     ],
+     "achtung": "Larven sitzen auch in der Erde, deshalb mehrere Wochen dranbleiben."
+    },
+    {
+     "id": "s-mehltau",
+     "title": "Echter Mehltau",
+     "short": "Weißer, mehliger Belag auf den Blättern.",
+     "was": "Ein Pilz, der wie Mehl auf der Blattoberseite liegt und sich abwischen lässt. Er breitet sich schnell aus.",
+     "wann": "Bei stehender Luft und stark schwankender Luftfeuchte.",
+     "so": [
+      "Befallene Blätter vorsichtig entfernen.",
+      "Mehr Luftbewegung, Pflanze auslichten.",
+      "Luftfeuchte gleichmäßig halten, vor allem nachts."
+     ],
+     "achtung": "Befallene Blüten nicht verwenden."
+    },
+    {
+     "id": "s-botrytis",
+     "title": "Blütenschimmel (Botrytis)",
+     "short": "Graubrauner Schimmel in den Blüten.",
+     "was": "Der Schimmel beginnt innen in dicken Blüten. Von außen siehst du zuerst ein einzelnes Blatt, das plötzlich welk und braun aus der Blüte ragt.",
+     "wann": "In der späten Blüte bei hoher Luftfeuchte.",
+     "so": [
+      "Betroffene Blüte großzügig herausschneiden und sofort aus dem Raum bringen.",
+      "Luftfeuchte unter 50 % senken, mehr Luftbewegung.",
+      "Im Zweifel früher ernten."
+     ],
+     "achtung": "Schimmlige Blüten gehören in den Müll. Nicht rauchen."
+    },
+    {
+     "id": "s-wurzel",
+     "title": "Wurzelfäule",
+     "short": "Braune, schleimige Wurzeln im Hydro-System.",
+     "was": "Gesunde Wurzeln sind weiß bis cremefarben. Bei Fäule werden sie braun, schleimig und riechen muffig. Die Pflanze hängt trotz voller Wanne.",
+     "wann": "Bei warmem Wasser über etwa 22 °C und zu wenig Sauerstoff.",
+     "so": [
+      "Wassertemperatur senken, Ziel etwa 18 bis 20 °C.",
+      "Für starke Belüftung sorgen.",
+      "Wasser wechseln und System sauber halten.",
+      "Zwischen den Durchgängen gründlich reinigen, siehe Kapitel Neu starten."
+     ],
+     "achtung": "Licht im Tank fördert Algen und Fäule: alles lichtdicht halten."
+    }
+   ]
+  },
+  {
+   "key": "neu",
+   "title": "Neu starten: sauber machen",
+   "intro": "Zwischen zwei Durchgängen wird alles gereinigt. So nimmst du keine Keime, Algen oder Schädlinge mit in den nächsten Grow.",
+   "items": [
+    {
+     "id": "r-hydro",
+     "title": "Hydro-System reinigen",
+     "short": "Ablassen, umwälzen, spülen, wischen.",
+     "was": "Im System bleiben Wurzelreste, Salzränder und ein Biofilm zurück. Die müssen raus, bevor neue Pflanzen einziehen.",
+     "wann": "Direkt nach der Ernte, solange noch nichts angetrocknet ist.",
+     "so": [
+      "Strom für Pumpen aus, System ablassen.",
+      "Pflanzenreste, Wurzeln, Netztöpfe und Blähton herausnehmen.",
+      "Mit frischem Wasser füllen, Reiniger dazu und ein bis zwei Stunden umwälzen lassen.",
+      "Ablassen, Wannen, Deckel und Schläuche mit Schwamm oder Bürste von Belag befreien.",
+      "Sprudelsteine und Pumpe ausspülen, verkalkte oder schleimige Sprudelsteine ersetzen.",
+      "Zweimal mit klarem Wasser füllen, kurz umwälzen, ablassen.",
+      "Zelt, Boden, Lüfter und Werkzeug abwischen.",
+      "pH- und EC-Messgerät reinigen und kalibrieren.",
+      "Frisch ansetzen, einen Tag ohne Pflanzen laufen lassen und auf Lecks prüfen."
+     ],
+     "achtung": "Mit Cleanse: für die Reinigung die starke Dosierung vom Etikett nehmen. Alkohol gehört nur auf den Lappen für Flächen und Werkzeug, nicht ins Wasser: Lampe aus, lüften, kein offenes Feuer. Reiniger nie mischen."
+    },
+    {
+     "id": "r-erde",
+     "title": "Zelt und Töpfe reinigen (Erde)",
+     "short": "Alte Erde raus, alles abwischen.",
+     "was": "In alter Erde und an Töpfen sitzen oft Eier von Schädlingen und Pilzsporen.",
+     "wann": "Nach der Ernte.",
+     "so": [
+      "Alte Erde und Wurzelballen entsorgen oder für den Garten nutzen.",
+      "Töpfe und Untersetzer mit heißem Wasser und Bürste schrubben.",
+      "Zelt innen von oben nach unten abwischen, Ecken und Reißverschlüsse nicht vergessen.",
+      "Lüfter, Filter-Vorfilter und Schläuche entstauben.",
+      "Gelbtafeln erneuern.",
+      "Erst einräumen, wenn alles trocken ist."
+     ],
+     "achtung": "Stofftöpfe lassen sich bei 60 °C waschen."
+    },
+    {
+     "id": "r-messen",
+     "title": "Messgeräte pflegen",
+     "short": "Nur ein sauberes Messgerät misst richtig.",
+     "text": "Die pH-Elektrode nie trocken lagern, sondern in Aufbewahrungslösung. Vor jedem neuen Durchgang mit frischen Pufferlösungen kalibrieren, meist pH 7 und pH 4. Das EC-Messgerät mit klarem Wasser spülen und mit Eichlösung prüfen. Die pH-Elektrode nicht mit Alkohol abreiben."
+    }
+   ]
   }
  ]
 };
@@ -831,7 +1271,7 @@ const Core = (function () {
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {} };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "" };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -1021,6 +1461,45 @@ const Core = (function () {
     if (gaps.length) out.push({ title: "Rhythmus", tone: 0, text: "Du misst im Schnitt alle " + f(avg(gaps), 1) + " Tage." });
     return out;
   }
+
+  // Etappe im Fahrplan „Dein Weg zur Ernte“ (Kennung aus guide.json, Gruppe „weg“). Die Grenzen sind Faustregeln.
+  const WAY = ["w-keimen", "w-anzucht", "w-wachstum", "w-umstellung", "w-stretch", "w-bluete", "w-reife", "w-ernte", "w-trocknen", "w-curen"];
+  function stageKey(t) {
+    if (isDrying(t)) return "w-trocknen";
+    if (!isActive(t)) return null;
+    const p = phaseNow(t);
+    if (!p) return null;
+    if (p.stage === "Veg") return p.day <= 5 ? "w-keimen" : p.day <= 14 ? "w-anzucht" : "w-wachstum";
+    const h = harvest(t);
+    if (h && h.daysLeft <= 0) return "w-ernte";
+    if (p.day <= 3) return "w-umstellung";
+    if (p.day <= 21) return "w-stretch";
+    if (h && h.daysLeft <= 14) return "w-reife";
+    return "w-bluete";
+  }
+  // Begleiter: Hinweise, die sich aus den eigenen Daten ergeben. go = Kapitel im Wissen. Schwellen sind Faustregeln.
+  function coach(s, t, now) {
+    const out = [];
+    if (!isActive(t)) return out;
+    const soil = isSoil(t), es = current(s, t.id), last = es[es.length - 1], p = phaseNow(t), h = harvest(t), tNow = now || Date.now();
+    if (last) {
+      const d = Math.floor((tNow - last.ts) / DAY);
+      if (!soil && d >= 3) out.push({ title: "Seit " + d + " Tagen nicht gemessen", text: "Im Hydro-System ändern sich EC und pH schnell. Miss am besten täglich, mindestens alle zwei Tage.", go: "" });
+      if (soil && d >= 6) out.push({ title: "Seit " + d + " Tagen kein Gießgang eingetragen", text: "Heb den Topf an: Ist er leicht, ist es Zeit zu gießen.", go: "m-wasser" });
+      const ph = last.phAfter != null ? last.phAfter : last.ph, lo = soil ? 6.0 : 5.5, hi = soil ? 6.8 : 6.3;
+      if (typeof ph === "number" && (ph < lo || ph > hi)) out.push({ title: "pH zuletzt bei " + fmt(ph, 1), text: "Das liegt außerhalb von " + fmt(lo, 1) + " bis " + fmt(hi, 1) + ". Dann kann die Pflanze manche Nährstoffe nicht aufnehmen.", go: "m-ph" });
+      if (!soil && typeof last.temp === "number" && last.temp > 22) out.push({ title: "Wasser bei " + fmt(last.temp, 1) + " °C", text: "Über 22 °C steigt das Risiko für Wurzelfäule. Kühler stellen und gut belüften.", go: "s-wurzel" });
+    } else out.push({ title: "Noch kein Eintrag", text: "Mach den ersten Rundgang im Reiter „Heute“. Ab drei Einträgen erkenne ich Muster in deinen Werten.", go: "" });
+    insights(s, t).filter((i) => i.tone === 2).forEach((i) => out.push({ title: i.title, text: i.text, go: i.title === "EC" ? "m-ueber" : i.title === "pH" ? "m-ph" : i.title === "Wassertemperatur" ? "s-wurzel" : "" }));
+    const m = es.filter((e) => e.airT != null && e.rh != null && tNow - e.ts < 3 * DAY).sort((a, b) => b.ts - a.ts)[0];
+    if (m) { const cl = climate(t.stage, t.week), v = vpd(m.airT, m.rh); if (v > cl.vpdMax + 0.15) out.push({ title: "Luft zu trocken (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet mehr, als ihr guttut. Luftfeuchte anheben oder Temperatur senken.", go: "vpd" }); else if (v < cl.vpdMin - 0.15) out.push({ title: "Luft zu feucht (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet zu wenig, und in der Blüte droht Schimmel. Luftfeuchte senken, mehr Abluft.", go: "vpd" }); }
+    if (p && p.stage === "Veg" && p.day >= 21 && !t.training && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && (k.kind === "train" || k.kind === "prune"))) out.push({ title: "Zeit fürs Training", text: "Die Pflanze ist jetzt kräftig genug. Mit Toppen oder Herunterbinden bekommst du mehr gleich hohe Triebe.", go: "topping" });
+    if (p && p.stage === "Flower" && p.day >= 18 && p.day <= 24 && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && k.kind === "prune" && k.date >= iso(addDays(today(), -8)))) out.push({ title: "Entlauben um Tag 21", text: "Der Stretch ist fast vorbei. Wenn es im Zelt dicht ist, ist jetzt der übliche Zeitpunkt zum Auslichten.", go: "defol" });
+    if (h && h.daysLeft <= 14 && h.daysLeft >= -14 && !(s.trichomes || []).some((x) => x.tent === t.id && !x.run && tNow - x.ts < 5 * DAY)) out.push({ title: "Trichome prüfen", text: "Die Ernte rückt näher. Schau alle paar Tage mit der Lupe nach und trag den Stand in der Pflege ein.", go: "w-reife" });
+    return out;
+  }
+  // Cleanse zum Reinigen des leeren Systems: starke Dosierung laut Athena-Schema, 10 mL je US-Gallone (3,785 L)
+  const CLEAN_ML_L = 10 / 3.785;
   // Geplante Wachstumsdauer, echte Wachstumswoche und Ausblick auf Blüte und Ernte: wie Logic.vegPlan/vegWeekReal/outlook in der App
   function vegPlan(t) { const n = Math.round(num(t.vegWeeks)); return n >= 1 && n <= 52 ? n : null; }
   function vegWeekReal(t) { const p = phaseNow(t); return p && p.stage === "Veg" ? Math.floor((p.day - 1) / 7) + 1 : null; }
@@ -1292,7 +1771,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -1566,7 +2045,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const off = t.active === "off";
     return card(t.name + (off ? " ist pausiert" : " ist leer"), hint(off ? "Du hast dieses Zelt pausiert. Es gibt keinen Rundgang und keine Erinnerungen, bis du es wieder einschaltest." : "In diesem Zelt ist keine Sorte eingetragen. Die App behandelt es deshalb als leer: kein Rundgang und keine Erinnerungen.", true) +
       (off ? "" : '<button class="btn" data-act="sheet" data-v="tent" style="margin:10px 0">Sorten eintragen</button>') + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="active" data-v="' + (off ? "auto" : "on") + '">' + (off ? "Zelt wieder einschalten" : "Trotzdem als aktiv nutzen") + '</button><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div>' +
-      hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
+      (off ? "" : cleanBox(t)) + hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
   }
 
   // ------------------------------------------------------------ Heute: Hydro
@@ -1670,6 +2149,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function todayHydro(t) {
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = hydroCalc(t);
     let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
+    html += tip(t, step);
     if (step === 0) html += card("Kontrolle vor dem Mischen", hint("Erst einmal durchs System schauen.") + checkCards(t)) + stepNav(0, "Weiter zum Messen");
     if (step === 1) html += card("Messen", field("Systemvolumen", "tent.vol", t.vol, { unit: "L" }) + '<div style="height:12px"></div>' +
       (p ? hint("Phase und Woche kommen aus deinen Startdaten.") : seg("stage", [["Veg", "Wachstum"], ["Flower", "Blüte"]], t.stage) + '<div style="height:10px"></div>' + pills("week", C.weeks(t.stage).map((w) => [w, C.weekLabel(w)]), t.week)) +
@@ -1692,6 +2172,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = soilCalc(t), ph = C.num(d.ph), f = ph != null && k.liters ? C.phFix(ph, k.liters) : null;
     const aid = f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down";
     let html = hero(t, "Erde · " + (t.substrate === "all" ? "All-Mix" : "Light-Mix")) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Wasser", "Mischen", "pH", "Speichern"], step);
+    html += tip(t, step);
     if (step === 0) html += card("Kontrolle vor dem Gießen", hint("Erst nachsehen, ob die Pflanzen überhaupt Wasser brauchen.") + checkCards(t)) + stepNav(0, "Weiter zum Gießwasser");
     if (step === 1) {
       const wk = t.stage === "Veg" ? [["1", "Woche 1"], ["2", "ab Woche 2"]] : Array.from({ length: Math.min(16, Math.max(2, Math.round(C.num(t.bloomWeeks) || 9))) }, (_, i) => [String(i + 1), "Woche " + (i + 1)]);
@@ -1897,7 +2378,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  const renderHome = () => folding("home", ["Trocknung", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  const renderHome = () => folding("home", ["Kloni meint", "Dein Weg zur Ernte", "Trocknung", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
   function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
     let html = state.tents.map((t) => {
@@ -1915,6 +2396,7 @@ if (typeof module !== "undefined") module.exports = Core;
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
+    html += coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
@@ -1935,7 +2417,7 @@ if (typeof module !== "undefined") module.exports = Core;
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
         hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
     }
-    html += card("Wissen", kloniSays("", "Toppen, LST, ScrOG, EC, VPD … Ich erkläre dir alle Trainingsmethoden und Begriffe Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
+    html += card("Wissen", kloniSays("", "Der Weg zur Ernte, Training, Mängel erkennen, Schädlinge, sauber neu starten: Ich erkläre dir alles Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
     const pw = C.powerAll(state);
     if (pw) {
       const pr = pw.price, mx = Math.max.apply(null, pw.lines.map((l) => l.dayKwh).concat([0.001]));
@@ -2102,6 +2584,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const su = ui.setup;
     if (!su.mode) return sheetWrap("Willkommen", kloniSays("Hi, ich bin Kloni!", "Ich helfe dir beim Einrichten, das dauert keine Minute. Erste Frage: Wie baust du an?") + hint("Die App zeigt dir danach nur, was zu deinem Anbau passt. Das lässt sich später in den Einstellungen ändern.") +
       [["hydro", "Hydro", "RDWC mit Athena: Addbacks nach EC, Wasserwechsel, Balance."], ["soil", "Erde", "BioBizz: Gießwasser je Liter nach Schema, Gieß-Tagebuch, pH für Erde."], ["both", "Beides", "Hydro und Erde nebeneinander, je Zelt wählbar."]].map(([v, a, b]) => '<button class="choice" data-act="sumode" data-v="' + v + '"><b>' + a + "</b>" + hint(b) + "</button>").join("") + '<button class="link" data-act="import">Ich habe schon ein Backup</button>');
+    if (!su.level) return sheetWrap("Willkommen", kloniSays("Wie viel Erfahrung hast du?", "Danach richte ich mich: Wer neu ist, bekommt mehr Erklärungen. Das lässt sich später in den Einstellungen ändern.") + LEVELS.map(([v, x, y]) => '<button class="choice" data-act="sulevel" data-v="' + v + '"><b>' + x + "</b>" + hint(y) + "</button>").join("") + '<button class="link" data-act="sumode" data-v="">‹ Anbauart ändern</button>');
     return sheetWrap("Willkommen", hint("Kurz einrichten, dann kann es losgehen. Alles lässt sich später ändern, und deine Daten bleiben auf diesem Gerät.") + '<button class="link" data-act="sumode" data-v="">‹ Anbauart ändern</button>' +
       card("Deine Zelte", su.tents.map((x, i) => '<div class="row">' + field("Name", "su.tents." + i + ".name", x.name, { mode: "text" }) + (x.medium === "hydro" ? field("Volumen", "su.tents." + i + ".vol", x.vol, { unit: "L" }) : "") + (su.tents.length > 1 ? '<button class="x" data-act="sudel" data-v="' + i + '">✕</button>' : "") + "</div>" + (su.mode === "both" ? '<div style="height:8px"></div>' + seg("sumedium" + i, [["hydro", "Hydro (RDWC)"], ["soil", "Erde"]], x.medium) : "") + '<div style="height:12px"></div>').join("") + '<button class="ghost" data-act="suadd">+ Weiteres Zelt</button>' + (su.mode !== "soil" ? hint("Volumen = die Wassermenge, die im laufenden System steht.") : "")) +
       card("Dein Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("suro", [["1", "Ja"], ["0", "Nein"]], su.ro ? "1" : "0") + field("EC deines Wassers (freiwillig)", "su.ec", su.ec, { unit: "mS", ph: "0,01" })) + '<button class="btn" data-act="sugo">Los geht\'s</button>');
@@ -2126,7 +2609,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   function sheetOptions() {
     const hosted = location.protocol === "https:";
-    return sheetWrap("Einstellungen", card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
+    return sheetWrap("Einstellungen", card("Erfahrung", seg("level", LEVELS.map((x) => [x[0], x[1]]), lvl()) + hint(LEVELS.find((x) => x[0] === lvl())[2])) + card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
       card("Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("ro", [["1", "Ja"], ["0", "Nein"]], state.water.ro ? "1" : "0") + '<div class="row">' + field("EC Leitungswasser", "water.tapEc", state.water.tapEc, { unit: "mS" }) + field("EC nach Osmose", "water.roEc", state.water.roEc, { unit: "mS" }) + "</div>" + hint("Werte über 10 gelten als µS/cm und werden umgerechnet.") + out("waterinfo")) +
       card("Schutz", !Vault.ok ? hint("Verschlüsselung gibt es nur, wenn die Seite über ihren https-Link geöffnet ist.") : vault ?
         info("Verschlüsselt", "Deine Daten liegen verschlüsselt in diesem Browser. Beim Öffnen fragt GrowPilot nach dem Passwort.") + '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="locknow">Jetzt sperren</button><button class="ghost red" data-act="droppass">Passwort entfernen</button></div>' + hint("Auch deine Backups sind jetzt mit diesem Passwort verschlüsselt. Die Android-App kann sie mit demselben Passwort laden.") :
@@ -2147,8 +2630,11 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 14, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 15, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Begleiter bis zur Ernte", "In den Einstellungen wählst du deine Erfahrung. Die Übersicht zeigt dann den Fahrplan „Dein Weg zur Ernte“ und Hinweise, die sich aus deinen Werten ergeben. Wer neu ist, bekommt in jedem Schritt des Rundgangs eine kurze Erklärung."],
+    ["Mehr Wissen", "Neue Kapitel: der Weg zur Ernte in zehn Etappen, Mängel mit Blatt-Zeichnungen, Schädlinge und Krankheiten, sauber neu starten."],
+    ["Zelt vorbereiten", "Nach einem Durchgang führt dich eine Anleitung zum Abhaken durch die Reinigung, bei Hydro mit der passenden Menge Cleanse."],
     ["pH-Minus", "Im pH-Schritt (Hydro) gibt es jetzt ein Feld für pH-Minus. Die Menge steht im Eintrag und zählt in Vorrat und Kosten mit."],
     ["Aufgeräumt", "Fünf Reiter statt sechs: Die Pflege steckt jetzt unter dem Rundgang in „Heute“. Karten lassen sich ein- und ausklappen, der Verlauf hat oben eine Sprungleiste und unten die Auswertung über alle Zelte. Im Kalender wählst du Woche oder Monat."],
     ["Kalender für alle Zelte", "Der Kalender zeigt alle laufenden Zelte auf einmal: je Zelt eine Farbe, im Monat der Wachstums- oder Blütetag jedes Zelts und beim gewählten Tag groß „Tag 24“ je Zelt. Neue Aktionen wählst du für ein Zelt oder für alle."],
@@ -2203,16 +2689,78 @@ if (typeof module !== "undefined") module.exports = Core;
       (runs.length ? card("Erträge", runs.map((r) => { const k = C.runKpi(state, r, state.entries.filter((e) => e.run === r.id)); return hbar(r.name, C.fmt(r.yield, 0) + " g", r.yield / mg, SERIES[2], [k.perWatt != null ? C.fmt(k.perWatt, 2) + " g/W" : "", k.totalPerGram != null ? C.euro(k.totalPerGram) + " je g" : "", k.kwh != null ? C.fmt(k.kwh, 0) + " kWh" : ""].filter(Boolean).join(" · ")); }).join("")) : "") +
       state.tents.filter(C.isActive).map((t) => { const ins = C.insights(state, t); return ins.length ? card(t.name + " in Worten", ins.map((i) => '<p class="hint ink" style="display:flex;gap:10px;align-items:flex-start"><i class="dot" style="--c:' + (i.tone === 2 ? "#f2a93b" : i.tone === 1 ? "#9be15d" : "#9db8a3") + ';margin-top:7px;flex:none"></i><span><b>' + esc(i.title) + "</b><br>" + esc(i.text) + "</span></p>").join("")) : ""; }).join(""));
   }
+
+  // ------------------------------------------------------------ Begleiter: Erfahrung, Fahrplan, Hinweise, Neustart
+  const lvl = () => state.level || "mid";
+  const LEVELS = [["new", "Erster Grow", "Ich nehme dich an die Hand: Erklärungen in jedem Schritt, Fahrplan bis zur Ernte, Hinweise aus deinen Werten."], ["mid", "Ein paar Durchgänge", "Fahrplan und Hinweise ja, aber ohne die Erklärungen in jedem Schritt."], ["pro", "Profi", "Nur die Werkzeuge. Keine Erklärungen, kein Fahrplan."]];
+  const guideItem = (id) => GUIDE.groups.reduce((x, g) => x.concat(g.items), []).find((x) => x.id === id);
+  const TIPS = {
+    hydro: ["Schau zuerst nach den Pflanzen und der Technik, bevor du etwas ins Wasser gibst. Hängende Blätter, Flecken oder ein Geräusch der Pumpe sagen oft mehr als ein Messwert.", "Der EC zeigt, wie viel Dünger im Wasser ist, der pH, ob die Pflanze ihn aufnehmen kann. Miss immer an derselben Stelle und nachdem das Wasser umgewälzt wurde.", "Die App rechnet aus, wie viel von jeder Flasche fehlt, um vom gemessenen EC auf den Ziel-EC zu kommen. Halte die Reihenfolge ein und rühre nach jeder Flasche um.", "Der pH wird ganz zum Schluss eingestellt, weil jeder Dünger ihn verändert. Gib Korrekturmittel in kleinen Schritten dazu und miss nach.", "Speichern lohnt sich auch ohne Addback: Aus deinen Einträgen erkenne ich, ob EC und pH in die richtige Richtung laufen."],
+    soil: ["Erst prüfen, ob die Pflanzen Wasser brauchen: Topf anheben. Ein leichter Topf will gegossen werden, ein schwerer nicht.", "Lieber seltener und dafür durchdringend gießen als täglich einen Schluck. Kleine Pflanzen brauchen nur wenig.", "Wasser zuerst, dann die Dünger einzeln einrühren. Am Anfang reicht halbe Stärke, mehr geht später immer noch.", "Der pH wird erst gemessen, wenn alle Dünger im Wasser sind. Für Erde passt 6,2 bis 6,5.", "Mit jedem Eintrag sehe ich besser, wie oft und wie viel deine Pflanzen trinken."]
+  };
+  const tip = (t, step) => (lvl() === "new" ? kloniSays("", TIPS[C.isSoil(t) ? "soil" : "hydro"][step] || "") : "");
+  function wayCard(t) {
+    if (lvl() === "pro") return "";
+    const key = C.stageKey(t), it = key && guideItem(key);
+    if (!it) return "";
+    const i = C.WAY.indexOf(key), nx = guideItem(C.WAY[i + 1]);
+    return card("Dein Weg zur Ernte · " + t.name, '<div class="way">' + C.WAY.map((k, n) => '<i class="' + (n < i ? "done" : n === i ? "now" : "") + '"></i>').join("") + '</div><p class="hint ink" style="margin-top:10px"><b style="font-size:20px">' + esc(it.title.replace(/^\d+ · /, "")) + "</b><br>" + esc(it.short) + "</p>" +
+      "<h3>Jetzt wichtig</h3>" + (it.so || []).slice(0, 3).map((x) => '<p class="hint ink" style="display:flex;gap:8px"><i class="dot" style="--c:var(--accent);margin-top:7px;flex:none"></i><span>' + esc(x) + "</span></p>").join("") +
+      (nx ? hint("Als Nächstes: " + nx.title.replace(/^\d+ · /, "") + ". " + nx.short) : "") + '<button class="ghost" data-act="wissengo" data-v="' + esc(key) + '" style="margin-top:8px">Mehr zu dieser Etappe</button>' + hint("Die Etappe ergibt sich aus deinen Startdaten. Die Grenzen sind Faustregeln."));
+  }
+  function coachCard() {
+    if (lvl() === "pro") return "";
+    const many = state.tents.length > 1, rows = state.tents.map((t) => [t, C.coach(state, t)]).filter((x) => x[1].length), n = rows.reduce((a, x) => a + x[1].length, 0);
+    if (!n) return "";
+    return card("Kloni meint", kloniSays("", n === 1 ? "Mir ist eine Sache aufgefallen." : "Mir sind " + n + " Dinge aufgefallen.") + rows.map(([t, list]) => (many ? "<h3>" + esc(t.name) + "</h3>" : "") + list.map((x) => '<div class="info warn" style="margin-top:8px"><b>' + esc(x.title) + "</b>" + esc(x.text) + (x.go ? '<button class="link" data-act="wissengo" data-v="' + esc(x.go) + '">Mehr dazu</button>' : "") + "</div>").join("")).join(""));
+  }
+  // Blatt-Zeichnung für die Mangelbilder (eigene Zeichnung, keine Fotos)
+  function leafPic(kind) {
+    const leaf = (cfg) => {
+      const ang = cfg.droop ? [-118, -62, 0, 62, 118] : [-72, -36, 0, 36, 72], len = [34, 48, 58, 48, 34], w = cfg.narrow ? 4.5 : 8;
+      let s = "";
+      ang.forEach((a, n) => {
+        const L = len[n], path = (ww, LL) => "M0,0 C" + ww + "," + -LL * 0.3 + " " + ww + "," + -LL * 0.72 + " 0," + -LL + " C" + -ww + "," + -LL * 0.72 + " " + -ww + "," + -LL * 0.3 + " 0,0Z";
+        s += '<g transform="rotate(' + a + ')">' + (cfg.edge ? '<path d="' + path(w, L) + '" fill="' + cfg.edge + '"/><path d="' + path(w * 0.6, L * 0.86) + '" fill="' + cfg.fill + '"/>' : '<path d="' + path(w, L) + '" fill="' + cfg.fill + '"/>') +
+          (cfg.tip ? '<path d="M0,' + -L + " C" + w * 0.55 + "," + -L * 0.9 + " " + w * 0.5 + "," + -L * 0.84 + " 0," + -L * 0.8 + " C" + -w * 0.5 + "," + -L * 0.84 + " " + -w * 0.55 + "," + -L * 0.9 + " 0," + -L + 'Z" fill="' + cfg.tip + '"/>' : "") +
+          '<path d="M0,0 L0,' + -L * 0.94 + '" stroke="' + cfg.vein + '" stroke-width="' + (cfg.veins ? 1.8 : 1) + '" fill="none"/>' +
+          (cfg.veins ? [0.25, 0.42, 0.58, 0.74].map((f) => '<path d="M0,' + -L * f + " l" + w * 0.62 + "," + -L * 0.1 + " M0," + -L * f + " l" + -w * 0.62 + "," + -L * 0.1 + '" stroke="' + cfg.vein + '" stroke-width="1.4" fill="none"/>').join("") : "") +
+          (cfg.spots ? [[2.2, 0.3], [-2.6, 0.48], [1.6, 0.62], [-1.2, 0.78]].slice(0, n % 2 ? 3 : 4).map(([x, f]) => '<circle cx="' + x + '" cy="' + -L * f + '" r="' + (cfg.big ? 2.3 : 1.5) + '" fill="' + cfg.spots + '"/>').join("") : "") + "</g>";
+      });
+      return '<svg viewBox="-64 -66 128 86" width="128" height="86" aria-hidden="true"><path d="M0,0 L0,16" stroke="' + (cfg.stem || "#4f8a45") + '" stroke-width="3" stroke-linecap="round"/>' + s + "</svg>";
+    };
+    const G = "#4fae4a", V = "#2f7a35", K = {
+      n: { fill: "#d8d24a", vein: "#b9b23a" }, p: { fill: "#2f5d55", vein: "#24463f", spots: "#6a3f57", big: 1, stem: "#a3475a" }, k: { fill: G, vein: V, edge: "#8a5a2b" },
+      ca: { fill: G, vein: V, spots: "#8a4b22" }, mg: { fill: "#e0d24f", vein: "#2f7a35", veins: 1 }, fe: { fill: "#f1eeb0", vein: "#7fae55", veins: 1 }, burn: { fill: "#2c6b34", vein: "#1f4d26", tip: "#8a5a2b" },
+      droop: { fill: G, vein: V, droop: 1 }, light: { fill: "#b9cf7a", vein: "#8aa04f", narrow: 1, tip: "#d9d3a0" }, lock: { fill: "#a9c95a", vein: "#6f8f3a", spots: "#8a5a2b", tip: "#c9b24a" }
+    }[kind];
+    if (!K) return "";
+    return '<div class="leafpic"><figure>' + leaf({ fill: G, vein: V }) + "<figcaption>gesund</figcaption></figure><figure>" + leaf(K) + "<figcaption>typisches Bild</figcaption></figure></div>" + hint("Zeichnung des typischen Musters. Echte Blätter sehen je nach Sorte anders aus.");
+  }
+  // Neustart: Zelt für den nächsten Durchgang vorbereiten (Schritte aus dem Wissen, Kapitel „Neu starten“)
+  const cleanItem = (t) => guideItem(C.isSoil(t) ? "r-erde" : "r-hydro");
+  function cleanBox(t) {
+    if (!Array.isArray(t.clean)) return '<button class="ghost" data-act="cleanstart" style="margin-top:10px">Zelt reinigen: Anleitung starten</button>';
+    const n = cleanItem(t).so.length;
+    return '<div class="info" style="margin-top:10px"><b>Zelt vorbereiten</b>' + esc(t.clean.length + " von " + n + " Schritten erledigt") + bar(t.clean.length / n) + '<button class="btn" data-act="sheet" data-v="reset" style="margin-top:10px">' + (t.clean.length ? "Weitermachen" : "Jetzt sauber machen") + "</button></div>";
+  }
+  function sheetReset() {
+    const t = T(), it = cleanItem(t), done = Array.isArray(t.clean) ? t.clean : [], vol = C.num(t.vol), all = done.length >= it.so.length;
+    return sheetWrap("Zelt vorbereiten", kloniSays(t.name + " neu starten", "Bevor neue Pflanzen einziehen, machen wir einmal gründlich sauber. Hak ab, was erledigt ist. Du kannst jederzeit pausieren.") + '<div class="bar" style="margin:12px 0"><i style="width:' + Math.round(done.length * 100 / it.so.length) + '%"></i></div>' +
+      (!C.isSoil(t) ? card("Reiniger", '<div class="tiles">' + tile(vol ? C.fmt(vol * C.CLEAN_ML_L, 0) + " mL" : "–", "Cleanse auf " + (vol ? C.fmt(vol, 0) + " L" : "dein Volumen")) + tile(C.fmt(C.CLEAN_ML_L, 1) + " mL", "je Liter") + "</div>" + hint("Das ist die starke Dosierung aus dem Athena-Schema (10 mL je Gallone). Athena nennt sie für starke Verschmutzung und das letzte Spülen. Dass sie für ein leeres System reicht, ist eine Faustregel.") + hint("Alkohol (Isopropanol 70 %) nur auf dem Lappen für Flächen, Deckel und Werkzeug. Nicht ins Wasser, nicht an die pH-Elektrode. Lampe aus, lüften, kein offenes Feuer.")) : "") +
+      card("Schritt für Schritt", it.so.map((x, i) => '<button class="check ' + (done.includes(i) ? "on" : "") + '" data-act="cleanstep" data-v="' + i + '"><i>' + (done.includes(i) ? "✓" : "") + "</i><div><b>" + (i + 1) + ". " + esc(x) + "</b></div></button>").join("")) + info("Darauf achten", it.achtung, true) +
+      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="closesheet">Später weitermachen</button><button class="btn" data-act="cleandone"' + (all ? "" : ' style="opacity:.55"') + ">" + (all ? "Fertig, Zelt ist bereit" : "Trotzdem abschließen") + "</button></div>", true);
+  }
   // Wissen: Trainingsmethoden und Fachbegriffe; die Texte kommen aus guide/guide.json (GUIDE), dieselben wie in der App
   function sheetWissen() {
     const all = GUIDE.groups.reduce((a, g) => a.concat(g.items), []), it = all.find((x) => x.id === ui.wissen);
-    if (it) return sheetWrap(it.title, '<p style="font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 12px">' + esc(it.short) + "</p>" + (it.text ? '<p style="font-size:16px;line-height:1.55;margin:0">' + esc(it.text) + "</p>" : "") +
+    if (it) return sheetWrap(it.title, '<p style="font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 12px">' + esc(it.short) + "</p>" + (it.pic ? leafPic(it.pic) : "") + (it.text ? '<p style="font-size:16px;line-height:1.55;margin:0">' + esc(it.text) + "</p>" : "") +
       (it.was ? card("Was ist das?", '<p class="hint ink">' + esc(it.was) + "</p>") : "") + (it.wann ? card("Wann?", '<p class="hint ink">' + esc(it.wann) + "</p>") : "") +
       (it.so ? card("So geht's", it.so.map((x, i) => '<p class="hint ink" style="display:flex;gap:10px"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-content:center;font-size:13px">' + (i + 1) + "</b><span>" + esc(x) + "</span></p>").join("")) : "") +
       (it.achtung ? info("Darauf achten", it.achtung, true) : "") + (it.level ? hint("Schwierigkeit: " + it.level + ". Das sind Faustregeln aus der Praxis, richte dich nach deiner Pflanze.") : "") +
-      '<button class="ghost" data-act="wissen" data-v="" style="margin-top:14px">Zurück zur Übersicht</button>');
-    return sheetWrap("Wissen", kloniSays("Wissen mit Kloni", "Hier erkläre ich dir die Trainingsmethoden und die wichtigsten Begriffe. Tipp einfach an, was dich interessiert.") + hint(GUIDE.note) +
-      GUIDE.groups.map((g) => card(g.title, hint(g.intro) + g.items.map((x) => '<button class="choice" data-act="wissen" data-v="' + esc(x.id) + '" style="margin-top:8px;padding:10px 12px"><b style="font-size:16px">' + esc(x.title) + (x.level ? ' <small style="color:' + (x.level === "schwer" ? "#eb6263" : x.level === "mittel" ? "#f2a93b" : "#9be15d") + '">' + x.level + "</small>" : "") + "</b><span>" + esc(x.short) + "</span></button>").join(""))).join(""));
+      '<button class="ghost" data-act="wissen" data-v="" style="margin-top:14px">Zurück zur Übersicht</button>', true);
+    return sheetWrap("Wissen", kloniSays("Wissen mit Kloni", "Vom Samen bis ins Glas: der Weg zur Ernte, Training, Mängel, Schädlinge, Sauberkeit und die wichtigsten Begriffe. Tipp einfach an, was dich interessiert.") + hint(GUIDE.note) +
+      GUIDE.groups.map((g) => card(g.title, hint(g.intro) + g.items.map((x) => '<button class="choice" data-act="wissen" data-v="' + esc(x.id) + '" style="margin-top:8px;padding:10px 12px"><b style="font-size:16px">' + esc(x.title) + (x.level ? ' <small style="color:' + (x.level === "schwer" ? "#eb6263" : x.level === "mittel" ? "#f2a93b" : "#9be15d") + '">' + x.level + "</small>" : "") + "</b><span>" + esc(x.short) + "</span></button>").join(""))).join(""), true);
   }
   function sheetNews() {
     return '<div class="intro"><b style="color:var(--accent);font-size:18px;font-weight:900">GrowPilot</b><h2 style="margin:6px 0 14px;font-size:30px">Das ist neu</h2>' + NEWS.map((n, i) => '<div class="newsrow"><span class="num on">' + (i + 1) + "</span><div><b>" + esc(n[0]) + "</b>" + hint(n[1]) + "</div></div>").join("") + '<button class="btn" style="width:100%;margin-top:14px" data-act="newsdone">Alles klar</button></div>';
@@ -2317,7 +2865,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "auswertung" ? sheetStats() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "auswertung" ? sheetStats() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -2546,6 +3094,7 @@ if (typeof module !== "undefined") module.exports = Core;
         const t = T(), now = Date.now(), id = C.newId("r"), wetG = ui.harvest.wet.reduce((a, v) => a + (C.num(v) || 0), 0), extra = C.extraCost(t);
         ui.sheet = null; ui.fresh = true; ui.tab = "home";
         change((s) => {
+          { const ct = s.tents.find((x) => x.id === t.id); if (ct) ct.clean = []; }
           const cur = C.tentOf(s), lw = C.lightWatts(cur);
           s.runs.push({ id, tent: t.id, wetG: wetG > 0 ? wetG : null, extraCost: extra, name: "Durchgang " + (s.runs.filter((r) => r.tent === t.id).length + 1), end: now, yield: null, vegStart: t.vegStart, flowerStart: t.flowerStart, strains: t.strains.map((x, i) => ({ name: x.name || "Sorte " + (i + 1), count: x.count, grams: null, breeder: x.breeder, flowerDays: x.flowerDays })), photos: [], note: "", kwh: C.energyKwh(cur, t.vegStart, t.flowerStart, C.dateOf(now)), lightW: lw > 0 ? lw : null, drying: true, dryDev: "" });
           s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
@@ -2641,6 +3190,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const endTs = t.harvestTs > 0 ? t.harvestTs : Date.now(), wetG = (t.wet || []).reduce((a, v) => a + (C.num(v) || 0), 0), extra = C.extraCost(t);
       ui.sheet = "done"; ui.done = id;
       change((s) => {
+        { const ct = s.tents.find((x) => x.id === t.id); if (ct) ct.clean = []; }
         s.runs.push({ id, tent: t.id, wetG: wetG > 0 ? wetG : null, extraCost: extra, name: c.name.trim() || "Durchgang " + (s.runs.filter((r) => r.tent === t.id).length + 1), end: endTs, yield: total, vegStart: t.vegStart, flowerStart: t.flowerStart, strains: t.strains.map((x, i) => ({ name: x.name || "Sorte " + (i + 1), count: x.count, grams: grams[i], breeder: x.breeder, flowerDays: x.flowerDays })), photos: [], note: c.note.trim() });
         const run = s.runs[s.runs.length - 1], cur0 = C.tentOf(s), kwh = C.energyKwh(cur0, t.vegStart, t.flowerStart, C.dateOf(endTs)), lw = C.lightWatts(cur0);
         run.kwh = kwh; run.lightW = lw > 0 ? lw : null;
@@ -2650,6 +3200,12 @@ if (typeof module !== "undefined") module.exports = Core;
         const cur = C.tentOf(s); cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
       }, "Durchgang abgeschlossen");
     },
+    sulevel(v) { ui.setup.level = v; renderSheet(); $("sheet").scrollTop = 0; },
+    level(v) { change((s) => { s.level = v; }); },
+    wissengo(v) { ui.wissen = v || ""; ui.sheet = "wissen"; render(); $("sheet").scrollTop = 0; },
+    cleanstart() { ui.sheet = "reset"; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (t && !Array.isArray(t.clean)) t.clean = []; }); $("sheet").scrollTop = 0; },
+    cleanstep(v) { const y = $("sheet").scrollTop; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (!t) return; const c = Array.isArray(t.clean) ? t.clean : [], i = +v; t.clean = c.includes(i) ? c.filter((x) => x !== i) : c.concat([i]); }); $("sheet").scrollTop = y; },
+    cleandone() { ui.sheet = null; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (t) delete t.clean; }, "Zelt ist bereit für den nächsten Durchgang"); },
     sumode(v) { ui.setup.mode = v; if (v === "soil" || v === "hydro") ui.setup.tents.forEach((x) => { x.medium = v; }); renderSheet(); $("sheet").scrollTop = 0; },
     suadd() { ui.setup.tents.push({ name: "Zelt " + (ui.setup.tents.length + 1), vol: "", medium: ui.setup.mode === "soil" ? "soil" : "hydro" }); renderSheet(); },
     sudel(v) { ui.setup.tents.splice(+v, 1); renderSheet(); },
@@ -2657,7 +3213,7 @@ if (typeof module !== "undefined") module.exports = Core;
     sugo() {
       const su = ui.setup, tents = su.tents.map((x, i) => { const v = C.num(x.vol), name = x.name.trim() || "Zelt " + (i + 1); return x.medium === "soil" ? C.newTent("t" + (i + 1), name, "20", { medium: "soil", week: "1", soilOn: C.SOIL_DEFAULT.concat(su.ro ? ["CalMag"] : []) }) : v > 0 ? C.newTent("t" + (i + 1), name, x.vol.trim()) : null; }).filter(Boolean);
       if (!tents.length) return toast("Bitte bei mindestens einem Hydro-Zelt das Volumen in Litern eintragen.");
-      const s = C.defaults(); s.tents = tents; s.cur = tents[0].id; s.mode = su.mode; s.setupDone = true; s.water.ro = su.ro;
+      const s = C.defaults(); s.tents = tents; s.cur = tents[0].id; s.mode = su.mode; s.level = su.level || "mid"; s.setupDone = true; s.water.ro = su.ro;
       if (C.num(su.ec) != null) s.water[su.ro ? "roEc" : "tapEc"] = su.ec.trim();
       s.introSeen = false; ui.intro = 0;
       state = s; fresh = false; persist(); render(); window.scrollTo(0, 0);
