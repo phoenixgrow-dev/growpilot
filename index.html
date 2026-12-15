@@ -627,6 +627,41 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .todo{margin-bottom:10px;padding:4px 12px 8px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .todo h3{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.ampel .lights i,.drops i.next svg{animation:none}}
+
+/* Anzuchtbox: kleiner Tank, der sich mit der gewählten Stärke füllt; Samenbank-Zeilen */
+.seedtank{position:relative;height:104px;border-radius:18px;border:1px solid var(--line);background:var(--input);overflow:hidden;margin:10px 0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.seedtank i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent) 28%,transparent));transition:height .7s cubic-bezier(.3,1.4,.5,1);border-top:2px solid var(--accent)}
+.seedtank i::after{content:"";position:absolute;left:-20%;right:-20%;top:-7px;height:12px;border-radius:50%;background:color-mix(in srgb,var(--accent) 45%,transparent);animation:seedwave 3.2s ease-in-out infinite}
+@keyframes seedwave{0%,100%{transform:translateX(-4%)}50%{transform:translateX(4%)}}
+.seedtank b{position:relative;font-size:30px;font-weight:900}
+.seedtank span{position:relative;font-size:12px}
+.sbrow .sbn{min-width:34px;text-align:center;font-size:20px;font-weight:900;color:var(--accent)}
+.sbrow .round{margin-left:4px}
+@media (prefers-reduced-motion:reduce){.seedtank i::after{animation:none}}
+
+/* Samenbank als Samentütchen */
+.sbgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;align-items:stretch}
+.sbgrid .packet{margin:0;display:flex;flex-direction:column}.sbgrid .pkfoot{margin-top:auto}
+.packet{--pk:var(--accent);position:relative;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card2),var(--input));overflow:hidden;transition:border-color .2s,box-shadow .2s,transform .15s}
+.packet:active{transform:scale(.98)}
+.packet::before{content:"";display:block;height:6px;background:var(--pk)}
+.packet.k-reg{--pk:#5aa9e6}.packet.k-auto{--pk:#e667a0}
+.pkhead{all:unset;display:block;box-sizing:border-box;width:100%;padding:10px 12px 4px;cursor:pointer;text-align:left}
+.pkkind{display:block;font-size:11px;font-weight:800;color:var(--pk)}
+.pkhead b{display:block;font-size:16px;line-height:1.2;margin:2px 0}
+.pkhead small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.seeds{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 2px;min-height:24px;align-items:center}
+.seeds i{width:9px;height:13px;border-radius:50%/60% 60% 40% 40%;background:linear-gradient(160deg,#d2b07a,#7a5a2e);transform:rotate(-14deg)}
+.seeds i:nth-child(3n){transform:rotate(24deg)}.seeds i:nth-child(3n+1){transform:rotate(6deg)}
+.seeds em{font-style:normal;font-size:11px;color:var(--muted)}
+.pkfoot{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 10px}
+.pkfoot .sbn{font-size:22px;font-weight:900;color:var(--pk)}
+.packet.out{border-style:dashed}.packet.out .pkhead,.packet.out .sbn{opacity:.55}
+.packet.sel{border-color:var(--pk);box-shadow:0 0 0 2px color-mix(in srgb,var(--pk) 35%,transparent)}
+.packet.bump .sbn{animation:plop .4s cubic-bezier(.3,1.6,.5,1)}
+.packet.bump .seeds i:last-of-type{animation:seeddrop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes seeddrop{from{transform:translateY(-18px) rotate(50deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.packet.bump .sbn,.packet.bump .seeds i:last-of-type{animation:none}}
 </style>
 </head>
 <body>
@@ -1665,7 +1700,7 @@ const Core = (function () {
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "" };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "", seedbank: [], seedLightH: "", seedDimPct: "" };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -1698,6 +1733,8 @@ const Core = (function () {
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
+    s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0 }));
+    s.seedLightH = String(o.seedLightH || ""); s.seedDimPct = String(o.seedDimPct || "");
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
     s.friends = Array.isArray(o.friends) ? o.friends : [];
     s.strainNotes = o.strainNotes && typeof o.strainNotes === "object" ? o.strainNotes : {};
@@ -1968,6 +2005,27 @@ const Core = (function () {
     const main = (num(t.watts) || 0) * hours(stage === "Veg" ? t.hVeg : t.hFlower);
     return dailyWh(t, stage) - main + main * dimFactor(t, day);
   }
+  // ------------------------------------------------------------ Anzuchtbox: Nährlösung (4 L) und Strom der LED
+  // Wie in der App (SeedMix.kt): Start-Mischung aus dem RDWC-Programm, schwächer begonnen, höchstens 100 %. Die Stufen sind eine Festlegung der App.
+  const SEED_TENT = "seedbox", SEED_L = 4, SEED_STEPS = [50, 75, 100], SEED_LED_W = 30, SEED_MAX_W = 70;
+  const seedTarget = (pct) => planEc("Veg", "Initial") * pct / 100;
+  const seedCleanse = () => soll("Veg", "Initial").cleanse * SEED_L / 10;
+  function seedPlan(pct, actual) {
+    const res = addback("Veg", "Initial", SEED_L, seedTarget(pct), actual, 1000);
+    const lines = PRODUCTS.map((n, i) => ({ name: n, ml: res.total[i] || 0 })).filter((l) => l.ml > 0.004);
+    lines.push({ name: "Cleanse", ml: seedCleanse() });
+    return { res, lines };
+  }
+  const seedEntries = (s) => s.entries.filter((e) => e.tent === SEED_TENT).sort((a, b) => b.ts - a.ts);
+  /** Nur die LED (30 W laut Vivosun-Handbuch) aus Lichtstunden und Helligkeit; Heizung, Lüfter und Pumpe laufen nach Bedarf und fehlen. */
+  function seedPower(s) {
+    const act = (s.nursery || []).filter((n) => n.done == null); if (!act.length) return null;
+    const h = num(s.seedLightH); if (!(h > 0 && h <= 24)) return null;
+    const pct = Math.min(100, Math.max(1, num(s.seedDimPct) || 100)), day = SEED_LED_W * h * pct / 100 / 1000;
+    const days = Math.floor((Date.now() - Math.min.apply(null, act.map((n) => n.start))) / DAY) + 1;
+    return { name: "Anzuchtbox (nur LED)", dayKwh: day, kwh: day * days, pct: Math.round(pct) };
+  }
+
   function powerAll(s) {
     const now = today();
     const lines = s.tents.filter(isActive).map((t) => {
@@ -1975,6 +2033,7 @@ const Core = (function () {
       const stage = pd[0] == null && pd[1] == null ? t.stage : pd[1] != null ? "Flower" : "Veg", wh = dayWh(t, stage, day);
       return wh > 0 ? { name: t.name, dayKwh: wh / 1000, kwh: energyKwh(t, t.vegStart, t.flowerStart, now) || 0, pct: Math.round(dimFactor(t, day) * 100) } : null;
     }).filter(Boolean);
+    const sp = seedPower(s); if (sp) lines.push(sp);
     const past = s.runs.reduce((a, r) => { const t = s.tents.find((x) => x.id === r.tent); return a + (r.kwh != null ? r.kwh : t ? energyKwh(t, r.vegStart, r.flowerStart, dateOf(r.end)) || 0 : 0); }, 0);
     if (!lines.length && !(past > 0)) return null;
     const kwh = lines.reduce((a, l) => a + l.kwh, 0), price = num(s.kwhPrice);
@@ -2305,7 +2364,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2997,7 +3056,53 @@ if (typeof module !== "undefined") module.exports = Core;
         (n.kind === "clone" ? "" : (() => { const all = C.germRate(state, n.name); return '<div class="row" style="align-items:center;margin:6px 0"><b style="flex:1;font-size:15px">' + (n.sprouted == null ? "Gekeimt: noch nicht eingetragen" : "Gekeimt: " + n.sprouted + " von " + n.count + " · " + Math.round(n.sprouted * 100 / n.count) + " %") + '</b><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|-1") + '" aria-label="Einer weniger gekeimt">−</button><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|1") + '" aria-label="Einer mehr gekeimt">+</button></div>' + (n.sprouted != null ? '<div class="bar"><i style="width:' + Math.round(n.sprouted * 100 / n.count) + '%"></i></div>' : "") + (all && all[1] > n.count ? hint(n.name + " bisher insgesamt: " + all[0] + " von " + all[1] + " gekeimt.") : ""); })()) +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
+        (() => { const have = state.seedbank.filter((x) => x.count > 0); return have.length ? '<p class="hint ink" style="margin-top:10px">Aus der Samenbank</p>' + pills("nbank", have.map((x) => [x.id, x.name + " (" + x.count + ")"]), ui.nBank || "") : ""; })() +
         hint("Samen und Stecklinge, bevor sie ins Zelt umziehen. Die Werte einer Anzuchtbox zeigt nur die Android-App."));
+      // ---------- Nährlösung der Anzuchtbox (4 L), wie in der App
+      {
+        const pct = ui.sPct || (() => { const l = C.seedEntries(state)[0]; return l ? C.SEED_STEPS.reduce((b, p) => (Math.abs(C.seedTarget(p) - l.target) < Math.abs(C.seedTarget(b) - l.target) ? p : b), 50) : 50; })();
+        const list = C.seedEntries(state), fresh = ui.sFresh == null ? !list.length : !!ui.sFresh, so = C.soll("Veg", "Initial");
+        const actual = fresh ? 0 : C.num(ui.sEc), plan = actual == null ? null : C.seedPlan(pct, actual), phV = C.num(ui.sPh);
+        // Nährlösung und Strom erscheinen erst, wenn eine Anzucht läuft oder die Box schon einmal angesetzt wurde (sonst bleibt die Übersicht kurz)
+        const boxOn = act.length > 0 || list.length > 0;
+        if (boxOn) html += card("Nährlösung · " + C.SEED_L + " L",
+          hint("Angesetzt wird mit Athenas Start-Mischung. Fang schwächer an und steigere höchstens bis 100 %. Die Stufen sind eine Festlegung der App, keine Athena-Angabe.") +
+          '<div class="seedtank"><i style="height:' + pct + '%"></i><b>' + pct + ' %</b><span>der Start-Mischung</span></div>' +
+          pills("spct", C.SEED_STEPS.map((p) => [p, p + " %"]), pct) +
+          '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(C.seedTarget(pct), 2), "Ziel-EC") + tile(so.phText, "Ziel-pH") + tile(C.fmt(so.temp, 1) + " °C", "Wasser bis") + "</div>" +
+          '<div style="height:10px"></div>' + seg("sfresh", [["1", "Frisch angesetzt"], ["0", "Nachdüngen"]], fresh ? "1" : "0") +
+          (fresh ? "" : '<div style="height:10px"></div>' + field("EC jetzt im Tank", "ui.sEc", ui.sEc || "", { unit: "mS" })) +
+          (plan ? "<h3>Mischen, in dieser Reihenfolge</h3>" + hint("Reihenfolge wie im Zelt (Athena-RDWC-Verfahren): Balance nur, wenn der pH angehoben werden muss, und dann als Erstes. Danach Grow B, Grow A, CaMg, zum Schluss Cleanse.") +
+            (plan.res.sum > 0 ? "" : '<p class="hint ink">' + esc(plan.res.message || "Das EC liegt schon am Ziel. Nichts nachdüngen.") + "</p>") +
+            plan.lines.filter((l) => plan.res.sum > 0 || l.name === "Cleanse").map((l, i) => '<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;font-size:15px">' + (i + 1) + ". " + esc(l.name) + '</span><b style="color:var(--accent);font-size:16px">' + C.fmt(l.ml, 2) + " mL</b></div>").join("") +
+            hint("Die Mengen sind winzig: am besten mit einer 1-mL-Spritze abmessen. Nach jeder Flasche umrühren, pH zum Schluss.")
+            : hint("Trag das EC ein, das gerade im Tank ist. Dann rechnet die App, was bis zum Ziel fehlt.")) +
+          "<h3>Messen</h3>" + '<div class="row">' + field("pH", "ui.sPh", ui.sPh || "") + field("Wasser", "ui.sTemp", ui.sTemp || "", { unit: "°C" }) + "</div>" +
+          '<div class="row" style="margin-top:8px">' + field("Balance genutzt", "ui.sBal", ui.sBal || "", { unit: "mL" }) + field("pH-Minus genutzt", "ui.sDown", ui.sDown || "", { unit: "mL" }) + "</div>" +
+          (phV != null ? phScale(phV, 6.2, 6.3) + (phV < 5.9 || phV > 6.6 ? '<p class="hint ink">pH liegt neben dem Ziel ' + so.phText + ". Erst korrigieren, dann speichern.</p>" : "") : "") +
+          '<button class="primary" data-act="ssave" style="margin-top:12px">Speichern</button>' +
+          (list.length ? "<h3>Zuletzt</h3>" + list.slice(0, 5).map((e) => '<div class="row" style="align-items:center;margin:3px 0"><span class="muted" style="flex:1;font-size:13px">' + esc(C.short(e.ts) + (e.change ? " · neu angesetzt" : "")) + '</span><b style="font-size:14px">EC ' + C.fmt(e.target, 2) + (e.ph != null ? " · pH " + C.fmt(e.ph, 1) : "") + '</b><button class="round" data-act="sdel" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button></div>').join("") : ""));
+        // ---------- Samenbank
+        const sb = state.seedbank.slice().sort((x, y) => (y.count > 0) - (x.count > 0) || x.name.localeCompare(y.name)), ed = ui.sbEdit, KN = { fem: "Feminisiert", reg: "Regulär", auto: "Automatik" };
+        const form = (x) => '<div class="row">' + field("Sorte", "ui.sbName", ui.sbName || "", { mode: "text" }) + field("Anzahl", "ui.sbCount", ui.sbCount || "", { mode: "numeric" }) + "</div>" +
+          '<div style="height:8px"></div>' + field("Breeder", "ui.sbBreeder", ui.sbBreeder || "", { mode: "text" }) + '<div style="height:8px"></div>' + pills("sbkind", [["fem", "Feminisiert"], ["reg", "Regulär"], ["auto", "Automatik"]], ui.sbKind || "fem") +
+          '<div class="row" style="margin-top:8px">' + field("Blüte laut Breeder", "ui.sbDays", ui.sbDays || "", { unit: "Tage", mode: "numeric" }) + field("Preis gesamt", "ui.sbPrice", ui.sbPrice || "", { unit: "€" }) + "</div>" +
+          '<div style="height:8px"></div>' + field("Notiz", "ui.sbNote", ui.sbNote || "", { mode: "text" }) +
+          ((ui.sbName || "").trim().length >= 3 ? '<p style="margin:8px 0 0"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?hl=de&q=' + encodeURIComponent("site:seedfinder.eu " + (ui.sbName || "").trim() + " " + (ui.sbBreeder || "").trim()) + '">Fehlt etwas? Bei SeedFinder nachschlagen</a></p>' : "") +
+          '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
+        html += card("Samenbank", (sb.length ? '<div class="tiles">' + tile(String(sb.reduce((n, x) => n + x.count, 0)), "Samen") + tile(String(sb.filter((x) => x.count > 0).length), "Sorten") + tile((() => { const p = sb.reduce((n, x) => n + (C.num(x.price) || 0), 0); return p > 0 ? C.euro(p) : "–"; })(), "bezahlt") + "</div>"
+          : hint("Trag hier ein, welche Samen du auf Lager hast. Beim Start einer Anzucht wählst du die Sorte dann einfach aus.")) +
+          // Jede Sorte als Samentütchen: Farbe nach Art, die Samen liegen als Körner darin, Antippen öffnet die Angaben
+          (sb.length ? '<div class="sbgrid">' + sb.map((x) => { const r = C.germRate(state, x.name), n = Math.min(x.count, 12);
+            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + "</div>" : "") +
+          (ed && ed !== "new" && sb.some((x) => x.id === ed) ? form(ed) : "") +
+          (ed === "new" ? form("") : '<button class="ghost" data-act="sbedit" data-v="new" style="margin-top:8px">Sorte eintragen</button>'));
+        // ---------- Strom der Box (nur LED)
+        const spw = C.seedPower(state), pr = C.num(state.kwhPrice);
+        if (boxOn) html += card("Strom der Box", '<div class="row">' + field("Licht an", "s.seedLightH", state.seedLightH || "", { unit: "h je Tag" }) + field("Helligkeit", "s.seedDimPct", state.seedDimPct || "", { unit: "%", ph: "100" }) + "</div>" +
+          (spw ? '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(spw.dayKwh, 2) + " kWh", "LED je Tag") + tile(pr > 0 ? C.euro(spw.dayKwh * pr * 30) : "–", "auf 30 Tage") + tile(C.fmt(spw.kwh, 1) + " kWh", "bisher") + "</div>" : '<p class="hint ink">Gerechnet wird, sobald eine Anzucht läuft und die Lichtstunden eingetragen sind.</p>') +
+          hint("Gerechnet ist nur die LED (" + C.SEED_LED_W + " W laut Vivosun-Handbuch). Heizung, Lüfter und Pumpe laufen nach Bedarf und fehlen. Die echten Laufzeiten der Box liest nur die Android-App. Mehr als " + C.SEED_MAX_W + " W zieht die Box laut Handbuch nie."));
+      }
     }
     html += card("Wissen", kloniSays("", "Der Weg zur Ernte, Training, Mängel erkennen, Schädlinge, sauber neu starten: Ich erkläre dir alles Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
     const pw = C.powerAll(state);
@@ -3824,10 +3929,36 @@ if (typeof module !== "undefined") module.exports = Core;
     copytent() { change((st) => { const src = C.tentOf(st), id = C.newId("t"), cp = JSON.parse(JSON.stringify(src)); Object.assign(cp, { id, name: (src.name + " 2").slice(0, 24), vegStart: "", flowerStart: "", stage: "Veg", week: C.isSoil(src) ? "1" : "Initial", harvestTs: 0, wet: [], seedCost: "", soilCost: "" }); cp.strains.forEach((x) => { x.id = C.newId("s"); }); (cp.devices || []).forEach((d) => { d.id = C.newId("d"); }); st.tents.push(cp); st.cur = id; }, "Zelt kopiert"); $("sheet").scrollTop = 0; },
     hvcheck(v) { ui.harvest.checks[+v] = ui.harvest.checks[+v] ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
     hvaway() { ui.harvest.away = ui.harvest.away ? 0 : 1; const y = $("sheet").scrollTop; renderSheet(); $("sheet").scrollTop = y; },
+    spct(v) { ui.sPct = +v; render(); },
+    sfresh(v) { ui.sFresh = v === "1"; render(); },
+    ssave() {
+      const list = C.seedEntries(state), fresh = ui.sFresh == null ? !list.length : !!ui.sFresh, pct = ui.sPct || 50;
+      const actual = fresh ? 0 : C.num(ui.sEc), phV = C.num(ui.sPh);
+      if (actual == null && phV == null) return toast("Trag zuerst EC oder pH ein.");
+      const plan = actual == null ? null : C.seedPlan(pct, actual);
+      const e = { id: C.newId("e"), ts: Date.now(), tent: C.SEED_TENT, stage: "Veg", week: "Initial", vol: C.SEED_L, target: C.seedTarget(pct), actual: actual == null ? C.seedTarget(pct) : actual, ph: phV, phAfter: null, bal: C.num(ui.sBal) || 0, phDown: C.num(ui.sDown) || 0, temp: C.num(ui.sTemp),
+        ml: plan ? plan.res.total : [0, 0, 0, 0, 0, 0], sum: plan ? plan.res.sum : 0, n: 1, change: fresh, note: "", cleanse: actual != null && (fresh || (plan && plan.res.sum > 0)) ? C.seedCleanse() : 0 };
+      ui.sEc = ""; ui.sPh = ""; ui.sTemp = ""; ui.sBal = ""; ui.sDown = ""; ui.sFresh = false;
+      change((st) => { st.entries.push(e); }, "Gespeichert");
+    },
+    sdel(v) { change((st) => { st.entries = st.entries.filter((e) => e.id !== v); }, "Eintrag gelöscht"); },
+    nbank(v) { const x = state.seedbank.find((y) => y.id === v); ui.nBank = ui.nBank === v ? "" : v; if (x && ui.nBank) { ui.nName = x.name; if (!ui.nCount) ui.nCount = "1"; } render(); },
+    sbkind(v) { ui.sbKind = v; render(); },
+    sbedit(v) { ui.sbEdit = ui.sbEdit === v ? null : (v || null); const x = state.seedbank.find((y) => y.id === v); ui.sbName = x ? x.name : ""; ui.sbCount = x ? String(x.count) : ""; ui.sbBreeder = x ? x.breeder : ""; ui.sbKind = x ? x.kind : "fem"; ui.sbDays = x ? x.flowerDays : ""; ui.sbPrice = x ? x.price : ""; ui.sbNote = x ? x.note : ""; render(); },
+    sbsave(v) {
+      const name = String(ui.sbName || "").trim().slice(0, 40); if (!name) return toast("Erst die Sorte eintragen.");
+      const x = { name, breeder: String(ui.sbBreeder || "").trim().slice(0, 40), count: Math.min(999, Math.max(0, parseInt(ui.sbCount, 10) || 0)), kind: ui.sbKind || "fem", flowerDays: String(ui.sbDays || "").replace(/\D/g, "").slice(0, 3), price: String(ui.sbPrice || "").trim().slice(0, 7), note: String(ui.sbNote || "").trim().slice(0, 120) };
+      ui.sbEdit = null;
+      change((st) => { const old = st.seedbank.find((y) => y.id === v); if (old) Object.assign(old, x); else st.seedbank.push(Object.assign({ id: C.newId("sb"), added: Date.now() }, x)); }, "Samenbank gespeichert");
+    },
+    sbdel(v) { ui.sbEdit = null; change((st) => { st.seedbank = st.seedbank.filter((y) => y.id !== v); }, "Sorte gelöscht"); },
+    sbstep(v) { const [id, d] = String(v).split("|"); ui.sbJust = id; buzz(8); setTimeout(() => { ui.sbJust = null; }, 700); change((st) => { const x = st.seedbank.find((y) => y.id === id); if (x) x.count = Math.min(999, Math.max(0, x.count + +d)); }); },
     nadd(v) {
       const n = { id: C.newId("n"), name: String(ui.nName || "").trim().slice(0, 40), kind: v === "clone" ? "clone" : "seed", start: Date.now(), count: Math.min(999, Math.max(1, parseInt(ui.nCount, 10) || 1)), note: "", done: null };
-      ui.nName = ""; ui.nCount = "";
-      change((st) => { st.nursery.push(n); }, "Anzucht gestartet");
+      const bank = v === "clone" ? "" : ui.nBank || "";
+      ui.nName = ""; ui.nCount = ""; ui.nBank = "";
+      // Kam die Sorte aus der Samenbank, gehen die Samen dort vom Lager ab
+      change((st) => { st.nursery.push(n); const x = bank && st.seedbank.find((y) => y.id === bank); if (x) x.count = Math.max(0, x.count - n.count); }, "Anzucht gestartet");
     },
     wissen(v) { ui.wissen = v || ""; renderSheet(); $("sheet").scrollTop = 0; },
     nsprout(v) { const [id, d] = String(v).split("|"); change((st) => { const n = st.nursery.find((x) => x.id === id); if (n) n.sprouted = Math.min(n.count, Math.max(0, (n.sprouted || 0) + +d)); }); },
