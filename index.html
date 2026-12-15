@@ -662,6 +662,13 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .packet.bump .seeds i:last-of-type{animation:seeddrop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes seeddrop{from{transform:translateY(-18px) rotate(50deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.packet.bump .sbn,.packet.bump .seeds i:last-of-type{animation:none}}
+
+/* Zubehör im Vorrat */
+.suprow{display:flex;align-items:center;gap:6px;padding:8px 10px;margin:6px 0;border-radius:14px;border:1px solid var(--line);background:var(--input)}
+.suprow>div{flex:1;min-width:0}.suprow b{font-size:15px}.suprow small{display:block;color:var(--muted);font-size:12px}
+.suprow .sbn{min-width:30px;text-align:center;font-size:20px;font-weight:900;color:var(--accent)}
+.suprow.out{border-style:dashed}.suprow.out>div{opacity:.55}
+.suprow.bump .sbn{animation:plop .4s cubic-bezier(.3,1.6,.5,1)}
 </style>
 </head>
 <body>
@@ -1700,7 +1707,7 @@ const Core = (function () {
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "", seedbank: [], seedLightH: "", seedDimPct: "" };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "", seedbank: [], seedLightH: "", seedDimPct: "", supplies: [] };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -1734,6 +1741,7 @@ const Core = (function () {
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
     s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0 }));
+    s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) }));
     s.seedLightH = String(o.seedLightH || ""); s.seedDimPct = String(o.seedDimPct || "");
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
     s.friends = Array.isArray(o.friends) ? o.friends : [];
@@ -3082,21 +3090,6 @@ if (typeof module !== "undefined") module.exports = Core;
           (phV != null ? phScale(phV, 6.2, 6.3) + (phV < 5.9 || phV > 6.6 ? '<p class="hint ink">pH liegt neben dem Ziel ' + so.phText + ". Erst korrigieren, dann speichern.</p>" : "") : "") +
           '<button class="primary" data-act="ssave" style="margin-top:12px">Speichern</button>' +
           (list.length ? "<h3>Zuletzt</h3>" + list.slice(0, 5).map((e) => '<div class="row" style="align-items:center;margin:3px 0"><span class="muted" style="flex:1;font-size:13px">' + esc(C.short(e.ts) + (e.change ? " · neu angesetzt" : "")) + '</span><b style="font-size:14px">EC ' + C.fmt(e.target, 2) + (e.ph != null ? " · pH " + C.fmt(e.ph, 1) : "") + '</b><button class="round" data-act="sdel" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button></div>').join("") : ""));
-        // ---------- Samenbank
-        const sb = state.seedbank.slice().sort((x, y) => (y.count > 0) - (x.count > 0) || x.name.localeCompare(y.name)), ed = ui.sbEdit, KN = { fem: "Feminisiert", reg: "Regulär", auto: "Automatik" };
-        const form = (x) => '<div class="row">' + field("Sorte", "ui.sbName", ui.sbName || "", { mode: "text" }) + field("Anzahl", "ui.sbCount", ui.sbCount || "", { mode: "numeric" }) + "</div>" +
-          '<div style="height:8px"></div>' + field("Breeder", "ui.sbBreeder", ui.sbBreeder || "", { mode: "text" }) + '<div style="height:8px"></div>' + pills("sbkind", [["fem", "Feminisiert"], ["reg", "Regulär"], ["auto", "Automatik"]], ui.sbKind || "fem") +
-          '<div class="row" style="margin-top:8px">' + field("Blüte laut Breeder", "ui.sbDays", ui.sbDays || "", { unit: "Tage", mode: "numeric" }) + field("Preis gesamt", "ui.sbPrice", ui.sbPrice || "", { unit: "€" }) + "</div>" +
-          '<div style="height:8px"></div>' + field("Notiz", "ui.sbNote", ui.sbNote || "", { mode: "text" }) +
-          ((ui.sbName || "").trim().length >= 3 ? '<p style="margin:8px 0 0"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?hl=de&q=' + encodeURIComponent("site:seedfinder.eu " + (ui.sbName || "").trim() + " " + (ui.sbBreeder || "").trim()) + '">Fehlt etwas? Bei SeedFinder nachschlagen</a></p>' : "") +
-          '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
-        html += card("Samenbank", (sb.length ? '<div class="tiles">' + tile(String(sb.reduce((n, x) => n + x.count, 0)), "Samen") + tile(String(sb.filter((x) => x.count > 0).length), "Sorten") + tile((() => { const p = sb.reduce((n, x) => n + (C.num(x.price) || 0), 0); return p > 0 ? C.euro(p) : "–"; })(), "bezahlt") + "</div>"
-          : hint("Trag hier ein, welche Samen du auf Lager hast. Beim Start einer Anzucht wählst du die Sorte dann einfach aus.")) +
-          // Jede Sorte als Samentütchen: Farbe nach Art, die Samen liegen als Körner darin, Antippen öffnet die Angaben
-          (sb.length ? '<div class="sbgrid">' + sb.map((x) => { const r = C.germRate(state, x.name), n = Math.min(x.count, 12);
-            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + "</div>" : "") +
-          (ed && ed !== "new" && sb.some((x) => x.id === ed) ? form(ed) : "") +
-          (ed === "new" ? form("") : '<button class="ghost" data-act="sbedit" data-v="new" style="margin-top:8px">Sorte eintragen</button>'));
         // ---------- Strom der Box (nur LED)
         const spw = C.seedPower(state), pr = C.num(state.kwhPrice);
         if (boxOn) html += card("Strom der Box", '<div class="row">' + field("Licht an", "s.seedLightH", state.seedLightH || "", { unit: "h je Tag" }) + field("Helligkeit", "s.seedDimPct", state.seedDimPct || "", { unit: "%", ph: "100" }) + "</div>" +
@@ -3216,6 +3209,35 @@ if (typeof module !== "undefined") module.exports = Core;
     return '<svg class="bottle" viewBox="0 0 28 44" style="--h:' + h + 'px"><rect x="8" y="0" width="12" height="7" rx="2.5" fill="' + c + '"/><clipPath id="bc"><rect x="1" y="9" width="26" height="34" rx="7"/></clipPath><rect x="1" y="9" width="26" height="34" rx="7" fill="rgba(255,255,255,.08)"/><g clip-path="url(#bc)"><rect class="fill" x="1" y="' + (43 - h) + '" width="26" height="' + h + '" fill="' + c + '"/>' + (h > 1 ? '<path class="wave" d="M-28 ' + (43.6 - h) + 'q3.5-2 7 0t7 0t7 0t7 0t7 0t7 0t7 0t7 0v3h-56z" fill="' + c + '"/>' : "") + '</g><rect x="1" y="9" width="26" height="34" rx="7" fill="none" stroke="' + c + '" stroke-opacity=".65" stroke-width="1.5"/></svg>';
   }
   // Vorrat als Regal: je Flasche eine Kachel mit Füllstand; Antippen zeigt unten die Einzelheiten. Der Bedarf bis zur Ernte steht als Marke an der Kachel.
+  // ---------- Samenbank und Zubehör: stehen im Vorrat, weil sie Lagerbestand sind (Wunsch des Nutzers)
+  function seedBankCard() {
+        const sb = state.seedbank.slice().sort((x, y) => (y.count > 0) - (x.count > 0) || x.name.localeCompare(y.name)), ed = ui.sbEdit, KN = { fem: "Feminisiert", reg: "Regulär", auto: "Automatik" };
+        const form = (x) => '<div class="row">' + field("Sorte", "ui.sbName", ui.sbName || "", { mode: "text" }) + field("Anzahl", "ui.sbCount", ui.sbCount || "", { mode: "numeric" }) + "</div>" +
+          '<div style="height:8px"></div>' + field("Breeder", "ui.sbBreeder", ui.sbBreeder || "", { mode: "text" }) + '<div style="height:8px"></div>' + pills("sbkind", [["fem", "Feminisiert"], ["reg", "Regulär"], ["auto", "Automatik"]], ui.sbKind || "fem") +
+          '<div class="row" style="margin-top:8px">' + field("Blüte laut Breeder", "ui.sbDays", ui.sbDays || "", { unit: "Tage", mode: "numeric" }) + field("Preis gesamt", "ui.sbPrice", ui.sbPrice || "", { unit: "€" }) + "</div>" +
+          '<div style="height:8px"></div>' + field("Notiz", "ui.sbNote", ui.sbNote || "", { mode: "text" }) +
+          ((ui.sbName || "").trim().length >= 3 ? '<p style="margin:8px 0 0"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?hl=de&q=' + encodeURIComponent("site:seedfinder.eu " + (ui.sbName || "").trim() + " " + (ui.sbBreeder || "").trim()) + '">Fehlt etwas? Bei SeedFinder nachschlagen</a></p>' : "") +
+          '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
+        return card("Samenbank", (sb.length ? '<div class="tiles">' + tile(String(sb.reduce((n, x) => n + x.count, 0)), "Samen") + tile(String(sb.filter((x) => x.count > 0).length), "Sorten") + tile((() => { const p = sb.reduce((n, x) => n + (C.num(x.price) || 0), 0); return p > 0 ? C.euro(p) : "–"; })(), "bezahlt") + "</div>"
+          : hint("Trag hier ein, welche Samen du auf Lager hast. Beim Start einer Anzucht wählst du die Sorte dann einfach aus.")) +
+          // Jede Sorte als Samentütchen: Farbe nach Art, die Samen liegen als Körner darin, Antippen öffnet die Angaben
+          (sb.length ? '<div class="sbgrid">' + sb.map((x) => { const r = C.germRate(state, x.name), n = Math.min(x.count, 12);
+            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + "</div>" : "") +
+          (ed && ed !== "new" && sb.some((x) => x.id === ed) ? form(ed) : "") +
+          (ed === "new" ? form("") : '<button class="ghost" data-act="sbedit" data-v="new" style="margin-top:8px">Sorte eintragen</button>'));
+  }
+  const SUP_CATS = [["soil", "Erde & Töpfe"], ["train", "Training"], ["harvest", "Ernte"], ["other", "Sonstiges"]];
+  const SUP_IDEAS = { soil: ["Erde", "Kokos", "Töpfe", "Untersetzer", "Anzuchtwürfel"], train: ["Pflanzendraht", "Netz", "Clips", "Bambusstäbe"], harvest: ["Handschuhe", "Schere", "Gläser", "Trockennetz", "Feuchtepacks"], other: ["Gelbtafeln", "Spritzen", "pH-Eichlösung", "Filter"] };
+  function suppliesCard() {
+    const list = state.supplies, cat = ui.supCat || "soil";
+    const row = (x) => '<div class="suprow' + (x.count > 0 ? "" : " out") + (ui.supJust === x.id ? " bump" : "") + '"><div><b>' + esc(x.name) + "</b>" + (x.count > 0 ? "" : "<small>aufgebraucht</small>") + '</div><button class="round" data-act="supstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Eins weniger">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="supstep" data-v="' + esc(x.id + "|1") + '" aria-label="Eins mehr">+</button><button class="round" data-act="supdel" data-v="' + esc(x.id) + '" aria-label="Löschen">✕</button></div>';
+    const have = new Set(list.map((x) => x.name.toLowerCase())), ideas = (SUP_IDEAS[cat] || []).filter((n) => !have.has(n.toLowerCase()));
+    return card("Zubehör", hint("Alles, was keine Düngerflasche ist: Erde, Töpfe, Trainings-Material, Handschuhe und Gläser für die Ernte.") +
+      SUP_CATS.map(([k, l]) => { const mine = list.filter((x) => x.cat === k); return mine.length ? "<h3>" + l + "</h3>" + mine.map(row).join("") : ""; }).join("") +
+      "<h3>Hinzufügen</h3>" + pills("supcat", SUP_CATS, cat) +
+      (ideas.length ? '<div class="pills" style="margin-top:8px">' + ideas.map((n) => '<button class="pill" data-act="supadd" data-v="' + esc(n) + '">+ ' + esc(n) + "</button>").join("") + "</div>" : "") +
+      '<div class="row" style="margin-top:8px;align-items:flex-end">' + field("Eigenes", "ui.supName", ui.supName || "", { mode: "text" }) + '<button class="ghost" data-act="supadd" data-v="">Dazu</button></div>');
+  }
   function renderStock() {
     const soilT = C.isSoil(T()) && !ath(T()), mine = (x) => C.isSoilProduct(x.name) === soilT, fitting = C.stock(state).filter(mine), use = C.inUse(state, soilT), hidden = fitting.filter((x) => !use.includes(x.name) && !(x.rest > 0) && !(x.weekly > 0)), list = ui.allBottles ? fitting : fitting.filter((x) => !hidden.includes(x)), need = C.demand(state).filter(mine), amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), missing = need.filter((x) => x.missing > 0);
     const sel = list.find((x) => x.name === ui.bottleSel) || null, counted = need.filter((x) => x.rest != null), open = need.length - counted.length;
@@ -3237,7 +3259,7 @@ if (typeof module !== "undefined") module.exports = Core;
       (need.length ? card("Bis zur Ernte", '<div class="tiles">' + tile2(String(need.length - missing.length - open), "reichen") + tile2(String(missing.length), "fehlen", missing.length ? "#f2a93b" : "") + tile2(String(open), "nicht gezählt") + "</div>" +
         need.map((x) => '<button class="needrow" data-act="bottlesel" data-v="' + esc(x.name) + '"><i class="dot" style="--c:' + color(x.name) + '"></i><b>' + esc(x.name) + "</b><span>" + (x.estimated ? "≈ " : "") + amount(x.name, x.need) + "</span>" + (x.rest == null ? '<em class="q">?</em>' : x.missing > 0 ? '<em class="bad">−' + amount(x.name, x.missing) + "</em>" : '<em class="ok">✓</em>') + "</button>").join("") +
         hint(soilT ? "Gerechnet nach Schema und deiner Gießmenge." : "Geschätzt aus deinem Verbrauch der letzten Wochen.") +
-        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "");
+        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "") + seedBankCard() + suppliesCard();
   }
   const tile2 = (v, l, c) => '<div class="tile"><b' + (c ? ' style="color:' + c + '"' : "") + ">" + esc(v) + "</b><span>" + esc(l) + "</span></div>";
 
@@ -3943,6 +3965,10 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     sdel(v) { change((st) => { st.entries = st.entries.filter((e) => e.id !== v); }, "Eintrag gelöscht"); },
     nbank(v) { const x = state.seedbank.find((y) => y.id === v); ui.nBank = ui.nBank === v ? "" : v; if (x && ui.nBank) { ui.nName = x.name; if (!ui.nCount) ui.nCount = "1"; } render(); },
+    supcat(v) { ui.supCat = v; render(); },
+    supadd(v) { const name = String(v || ui.supName || "").trim().slice(0, 40); if (!name) return toast("Erst einen Namen eintragen."); ui.supName = ""; change((st) => { st.supplies.push({ id: C.newId("su"), name, cat: ui.supCat || "soil", count: 1 }); }, name + " eingetragen"); },
+    supstep(v) { const [id, d] = String(v).split("|"); ui.supJust = id; buzz(8); setTimeout(() => { ui.supJust = null; }, 700); change((st) => { const x = st.supplies.find((y) => y.id === id); if (x) x.count = Math.min(999, Math.max(0, x.count + +d)); }); },
+    supdel(v) { change((st) => { st.supplies = st.supplies.filter((y) => y.id !== v); }, "Gelöscht"); },
     sbkind(v) { ui.sbKind = v; render(); },
     sbedit(v) { ui.sbEdit = ui.sbEdit === v ? null : (v || null); const x = state.seedbank.find((y) => y.id === v); ui.sbName = x ? x.name : ""; ui.sbCount = x ? String(x.count) : ""; ui.sbBreeder = x ? x.breeder : ""; ui.sbKind = x ? x.kind : "fem"; ui.sbDays = x ? x.flowerDays : ""; ui.sbPrice = x ? x.price : ""; ui.sbNote = x ? x.note : ""; render(); },
     sbsave(v) {
