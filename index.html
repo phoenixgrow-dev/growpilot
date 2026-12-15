@@ -707,6 +707,51 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes bfall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(72px) rotate(200deg)}}
 @keyframes bsprout{0%,84%{transform:scaleY(0)}100%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.bpk,.bpk i,.burst u,.bcube s,.supt{animation:none}.burst u{opacity:1;transform:translateY(72px)}}
+
+/* ---------- Samenbank als Sammelkarten: hohe Tütchen zum Durchwischen, Farbe je Sorte, Antippen dreht um */
+.pkrow{display:flex;gap:12px;margin:12px -14px 0;padding:10px 14px 12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;perspective:900px}
+.pkrow::-webkit-scrollbar{display:none}
+.pkrow+.board{margin-top:0}
+.pk{--pk:var(--accent);--a:hsl(var(--h) 58% 40%);--b:hsl(calc(var(--h) + 38) 62% 17%);flex:none;width:150px;height:232px;scroll-snap-align:center}
+.pkrow.fresh .pk{animation:pkin .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i)*60ms)}
+.pk.k-reg{--pk:#5aa9e6}.pk.k-auto{--pk:#e667a0}
+.pkin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .15s}
+.pk:active .pkin{transform:scale(.97)}
+.pk.flip .pkin{transform:rotateY(180deg)}
+.pk.turn .pkin{animation:pkturn .55s cubic-bezier(.4,1.3,.5,1) both}
+.pk.flip.turn .pkin{animation-name:pkturn2}
+.pkf,.pkb{position:absolute;inset:0;border-radius:16px 16px 20px 20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 14px 22px -12px rgba(0,0,0,.7)}
+.pkf{all:unset;position:absolute;inset:0;box-sizing:border-box;cursor:pointer;border-radius:16px 16px 20px 20px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#fff;background:radial-gradient(120% 70% at 50% 34%,hsl(var(--h) 70% 58% / .55),transparent 62%),linear-gradient(165deg,var(--a),var(--b));box-shadow:0 14px 22px -12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.16)}
+.pkf:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.crimp{position:absolute;left:0;right:0;top:0;height:13px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,rgba(255,255,255,.16) 2px 5px);border-bottom:1px solid rgba(0,0,0,.3)}
+.stamp{position:absolute;left:9px;top:20px;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;color:#0b1a12;background:var(--pk)}
+.cnt{position:absolute;right:8px;top:18px;min-width:34px;height:34px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border-radius:99px;font-size:17px;font-weight:900;color:#0b1a12;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25);transform:rotate(8deg)}
+.pkart{position:absolute;left:50%;top:38px;width:104px;height:104px;margin-left:-52px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.pkart .lf{fill:hsl(calc(var(--h) + 70) 45% 30%)}.pkart .st{stroke:hsl(calc(var(--h) + 70) 40% 26%);stroke-width:4;stroke-linecap:round;fill:none}
+.pkart .c0{fill:hsl(var(--h) 75% 72%)}.pkart .c1{fill:hsl(calc(var(--h) + 18) 70% 62%)}.pkart .c2{fill:hsl(calc(var(--h) - 14) 65% 54%)}
+.pkart .hair{stroke:#ffb347;stroke-width:2;stroke-linecap:round;fill:none}
+.lbl{position:absolute;left:0;right:0;bottom:36px;padding:6px 10px 5px;background:rgba(6,16,11,.72);text-align:left}
+.lbl b{display:block;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbl small{display:block;font-size:11px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win{position:absolute;left:10px;right:10px;bottom:8px;height:22px;display:flex;align-items:center;gap:3px;padding:0 8px;border-radius:99px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+.win i{flex:none;width:7px;height:11px;border-radius:50%/60% 60% 40% 40%;background:linear-gradient(160deg,#e3c38d,#7a5a2e);transform:rotate(-14deg)}
+.win i:nth-child(3n){transform:rotate(24deg)}.win i:nth-child(3n+1){transform:rotate(6deg)}
+.win em{font-style:normal;font-size:10px;margin-left:auto}
+.shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.32) 48%,transparent 60%);transform:translateX(-120%);animation:pkshine 5.5s ease-in-out infinite;animation-delay:calc(var(--i)*.7s);pointer-events:none}
+.pk.out .pkf{filter:grayscale(.85) brightness(.75)}.pk.out .cnt{font-size:11px;transform:rotate(-6deg)}.pk.out .shine{display:none}
+.pk.bump .cnt{animation:plop .4s cubic-bezier(.3,1.6,.5,1)}.pk.bump .win i:last-of-type{animation:seeddrop .5s cubic-bezier(.3,1.6,.5,1)}
+.pkb{box-sizing:border-box;padding:12px 10px 10px;transform:rotateY(180deg);background:linear-gradient(180deg,var(--card2),var(--input));border:1.5px solid var(--pk);display:flex;flex-direction:column;gap:6px}
+.pkb>b{flex:none;line-height:1.3;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkst{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pkst div{padding:3px 6px 4px;border-radius:10px;background:rgba(255,255,255,.06)}
+.pkst b{display:block;font-size:14px;line-height:1.25;color:var(--pk)}.pkst span{display:block;font-size:10px;line-height:1.2;color:var(--muted)}
+.pkb .pkfoot{padding:2px 0 0;margin-top:auto}.pkb .pkfoot .round{width:34px;height:34px;min-width:0;padding:0}.pkb .sbn{font-size:22px;font-weight:900;color:var(--pk)}
+.pkbtn{display:flex;gap:6px}.pkbtn .ghost{flex:1;padding:6px 4px;font-size:13px;min-height:0}.pkbtn .ghost:last-child{flex:none;width:38px}
+@keyframes pkin{from{opacity:0;transform:translateY(26px) rotate(calc((var(--i) - 1)*4deg))}to{opacity:1;transform:none}}
+@keyframes pkturn{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+@keyframes pkturn2{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes pkshine{0%,62%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.pk,.pk.turn .pkin,.shine{animation:none}}
 </style>
 </head>
 <body>
@@ -3288,6 +3333,24 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   // Vorrat als Regal: je Flasche eine Kachel mit Füllstand; Antippen zeigt unten die Einzelheiten. Der Bedarf bis zur Ernte steht als Marke an der Kachel.
   // ---------- Samenbank und Zubehör: stehen im Vorrat, weil sie Lagerbestand sind (Wunsch des Nutzers)
+  // Farbton einer Sorte aus ihrem Namen (bleibt gleich, solange der Name gleich bleibt)
+  const strainHue = (name) => { let h = 7; for (const c of String(name || "").toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  // Gezeichnete Blüte fürs Tütchen: Kelche als Tropfen um eine Mitte, dazu zwei Blätter; nimmt die Farbe der Sorte
+  const BUD_ART = (() => { let s = ""; const rows = [[50, 22, 9], [41, 33, 10], [59, 33, 10], [50, 40, 12], [36, 48, 10], [64, 48, 10], [50, 56, 13], [40, 66, 10], [60, 66, 10], [50, 74, 11]];
+    rows.forEach(([x, y, r], i) => { s += '<ellipse class="c' + (i % 3) + '" cx="' + x + '" cy="' + y + '" rx="' + r * 0.8 + '" ry="' + r + '"/>'; });
+    return '<svg class="pkart" viewBox="0 0 100 100" aria-hidden="true"><path class="lf" d="M50 92C30 86 14 70 10 52c16 2 32 14 40 40z"/><path class="lf" d="M50 92c20-6 36-22 40-40-16 2-32 14-40 40z"/><path class="st" d="M50 96V70"/>' + s + '<g class="hair"><path d="M44 24l-6-6M56 24l6-6M38 44l-8-3M62 44l8-3M36 62l-8 2M64 62l8 2"/></g></svg>'; })();
+  function seedPack(x, i, KN) {
+    const r = C.germRate(state, x.name), n = Math.min(x.count, 10), flip = ui.sbFlip === x.id, key = x.name.trim().toLowerCase();
+    const runs = state.runs.filter((q) => (q.strains || []).some((y) => (y.name || "").trim().toLowerCase() === key));
+    const per = runs.map((q) => { const y = q.strains.find((z) => (z.name || "").trim().toLowerCase() === key); return y && y.grams > 0 ? y.grams / Math.max(1, y.count) : null; }).filter((v) => v != null);
+    const st = (v, l) => "<div><b>" + esc(v) + "</b><span>" + l + "</span></div>";
+    return '<div class="pk k-' + x.kind + (x.count > 0 ? "" : " out") + (flip ? " flip" : "") + (ui.sbTurn === x.id ? " turn" : "") + (ui.sbJust === x.id ? " bump" : "") + '" style="--h:' + strainHue(x.name) + ";--i:" + i + '"><div class="pkin">' +
+      '<button class="pkf" data-act="sbflip" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' umdrehen"><span class="crimp"></span><span class="stamp">' + KN[x.kind] + '</span><span class="cnt">' + (x.count > 0 ? x.count : "leer") + "</span>" + BUD_ART +
+        '<span class="lbl"><b>' + esc(x.name || "Ohne Namen") + "</b><small>" + esc(x.breeder || (x.flowerDays ? x.flowerDays + " Tage Blüte" : "Sorte")) + '</small></span><span class="win">' + "<i></i>".repeat(n) + (x.count > 10 ? "<em>+" + (x.count - 10) + "</em>" : "") + '</span><span class="shine"></span></button>' +
+      '<div class="pkb"><b>' + esc(x.name || "Ohne Namen") + '</b><div class="pkst">' + st(x.flowerDays ? x.flowerDays + " T" : "–", "Blüte") + st(r && r[1] > 0 ? Math.floor(r[0] * 100 / r[1]) + " %" : "–", "gekeimt") + st(String(runs.length), "Durchg.") + st(per.length ? C.fmt(per.reduce((a, v) => a + v, 0) / per.length, 0) + " g" : "–", "je Pfl.") + "</div>" +
+        '<div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div>' +
+        '<div class="pkbtn"><button class="ghost" data-act="sbedit" data-v="' + esc(x.id) + '">Bearbeiten</button><button class="ghost" data-act="sbflip" data-v="' + esc(x.id) + '" aria-label="Zurückdrehen">↺</button></div></div></div></div>';
+  }
   function seedBankCard() {
         const sb = state.seedbank.slice().sort((x, y) => (y.count > 0) - (x.count > 0) || x.name.localeCompare(y.name)), ed = ui.sbEdit, KN = { fem: "Feminisiert", reg: "Regulär", auto: "Automatik" };
         const form = (x) => '<div class="row">' + field("Sorte", "ui.sbName", ui.sbName || "", { mode: "text" }) + field("Anzahl", "ui.sbCount", ui.sbCount || "", { mode: "numeric" }) + "</div>" +
@@ -3298,9 +3361,8 @@ if (typeof module !== "undefined") module.exports = Core;
           '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
         return card("Samenbank", (sb.length ? '<div class="tiles">' + tile(String(sb.reduce((n, x) => n + x.count, 0)), "Samen") + tile(String(sb.filter((x) => x.count > 0).length), "Sorten") + tile((() => { const p = sb.reduce((n, x) => n + (C.num(x.price) || 0), 0); return p > 0 ? C.euro(p) : "–"; })(), "bezahlt") + "</div>"
           : hint("Trag hier ein, welche Samen du auf Lager hast. Beim Start einer Anzucht wählst du die Sorte dann einfach aus.")) +
-          // Jede Sorte als Samentütchen: Farbe nach Art, die Samen liegen als Körner darin, Antippen öffnet die Angaben
-          (sb.length ? '<div class="sbgrid">' + sb.map((x) => { const r = C.germRate(state, x.name), n = Math.min(x.count, 12);
-            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + '</div><div class="board"></div>' : "") +
+          // Jede Sorte als Sammelkarte zum Durchwischen: eigene Farbe aus dem Namen, gezeichnete Blüte, Sichtfenster mit den Körnern; Antippen dreht um
+          (sb.length ? '<div class="pkrow' + (ui.fresh ? " fresh" : "") + '">' + sb.map((x, i) => seedPack(x, i, KN)).join("") + '</div><div class="board"></div>' + hint("Wischen blättert, Antippen dreht das Tütchen um.") : "") +
           (ed && ed !== "new" && sb.some((x) => x.id === ed) ? strainProfile(sb.find((x) => x.id === ed)) + form(ed) : "") +
           (ed === "new" ? form("") : '<button class="ghost" data-act="sbedit" data-v="new" style="margin-top:8px">Sorte eintragen</button>'));
   }
@@ -4096,6 +4158,7 @@ if (typeof module !== "undefined") module.exports = Core;
       planRe(); },
     supdel(v) { change((st) => { st.supplies = st.supplies.filter((y) => y.id !== v); }, "Gelöscht"); },
     sbkind(v) { ui.sbKind = v; render(); },
+    sbflip(v) { ui.sbFlip = ui.sbFlip === v ? "" : v; ui.sbTurn = v; buzz(8); const row = document.querySelector(".pkrow"), x = row ? row.scrollLeft : 0; render(); const r2 = document.querySelector(".pkrow"); if (r2) r2.scrollLeft = x; setTimeout(() => { ui.sbTurn = null; }, 600); },
     sbedit(v) { ui.sbEdit = ui.sbEdit === v ? null : (v || null); const x = state.seedbank.find((y) => y.id === v); ui.sbName = x ? x.name : ""; ui.sbCount = x ? String(x.count) : ""; ui.sbBreeder = x ? x.breeder : ""; ui.sbKind = x ? x.kind : "fem"; ui.sbDays = x ? x.flowerDays : ""; ui.sbPrice = x ? x.price : ""; ui.sbNote = x ? x.note : ""; render(); },
     sbsave(v) {
       const name = String(ui.sbName || "").trim().slice(0, 40); if (!name) return toast("Erst die Sorte eintragen.");
