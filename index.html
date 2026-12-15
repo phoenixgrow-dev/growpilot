@@ -752,6 +752,9 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes pkturn2{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 @keyframes pkshine{0%,62%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.pk,.pk.turn .pkin,.shine{animation:none}}
+.suph em{font-style:normal;font-size:11px;font-weight:700;color:#f2a93b}.supt.low .suph span{color:#f2a93b}
+.supmin{padding:0 4px 8px;font-size:11px;color:var(--muted)}.supmin div{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:3px}
+.supmin .round{width:28px;height:28px;min-width:0;padding:0;font-size:15px}.supmin b{min-width:30px;text-align:center;font-size:13px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1824,7 +1827,7 @@ const Core = (function () {
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
     s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0 }));
-    s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) }));
+    s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) , min: Math.min(999, Math.max(0, parseInt(x.min, 10) || 0)) }));
     s.seedLightH = String(o.seedLightH || ""); s.seedDimPct = String(o.seedDimPct || "");
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
     s.friends = Array.isArray(o.friends) ? o.friends : [];
@@ -2206,7 +2209,7 @@ const Core = (function () {
     demand(s).filter((x) => x.missing > 0).forEach((x) => out.push([x.name + ": es fehlen " + amount(x.name, x.missing), "Dünger"]));
     const want = [];
     supplyNeeds(s, null, 10).forEach((m) => m.items.forEach((x) => { if (!want.includes(x)) want.push(x); }));
-    (s.supplies || []).filter((x) => x.count <= 0).forEach((x) => { if (!want.includes(x.name)) want.push(x.name); });
+    (s.supplies || []).filter((x) => x.count <= (x.min || 0)).forEach((x) => { if (!want.includes(x.name)) want.push(x.name); });
     want.forEach((x) => out.push([x, "Zubehör"]));
     (s.seedbank || []).filter((x) => x.count <= 0).forEach((x) => out.push([x.name + " (Samen)", "Samen"]));
     return out;
@@ -2634,8 +2637,10 @@ if (typeof module !== "undefined") module.exports = Core;
     const own = (ACCENTS.find((a) => a[0] === (T().accent || "")) || ACCENTS[0])[2];
     if (own) document.body.style.setProperty("--accent", own); else document.body.style.removeProperty("--accent");
   }
-  const BUDS = [["", "Orange", "#f2a93b"], ["purple", "Lila", "#9b6be0"], ["pink", "Pink", "#ea6fa8"], ["lime", "Hellgrün", "#c9e86a"], ["red", "Rot", "#e5574f"]];
+  const BUDS = [["", "Wie die Sorte", "#f2a93b"], ["purple", "Lila", "#9b6be0"], ["pink", "Pink", "#ea6fa8"], ["lime", "Hellgrün", "#c9e86a"], ["red", "Rot", "#e5574f"]];
   const budColor = (k) => (BUDS.find((b) => b[0] === (k || "")) || BUDS[0])[2];
+  // Blütenfarbe einer Sorte: die gewählte, sonst die Farbe ihres Samentütchens (aus dem Namen), ohne Namen Orange
+  const budOf = (x) => (x && x.color ? budColor(x.color) : x && (x.name || "").trim() ? "hsl(" + strainHue(x.name) + " 70% 62%)" : BUDS[0][2]);
   const ACCENTS = [["", "Automatisch", ""], ["blue", "Blau", "#5aa9f5"], ["violet", "Violett", "#a996f5"], ["pink", "Pink", "#f07aae"], ["teal", "Türkis", "#3fd0b0"]];
   const isBushy = (t) => ["top", "mix", "scrog"].includes(t.training);
   function plantParts(x, y, w, h, grow, bloom, leafC, budC, bushy, potC) {
@@ -2656,10 +2661,10 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   const growthOf = (t) => { const p = C.phaseNow(t); return C.plantGrowth(p ? p.stage : t.stage, p ? p.day : ((parseInt(t.week, 10) || 1) - 1) * 7 + 4, C.num(t.bloomWeeks) || 9); };
   const plantSvg = (g, cls, bud, bushy) => '<svg class="' + (cls || "plant") + '" viewBox="0 0 100 100">' + plantParts(10, 2, 80, 96, g[0], g[1], "#9be15d", bud || "#f2a93b", bushy) + "</svg>";
-  const heroPlant = (t) => plantSvg(growthOf(t), "", budColor((t.strains[0] || {}).color), isBushy(t));
+  const heroPlant = (t) => plantSvg(growthOf(t), "", budOf(t.strains[0]), isBushy(t));
   const stripColor = (n) => (/uv/i.test(n) ? "#9887ef" : /blue|blau/i.test(n) ? "#338ced" : /ir|red|rot/i.test(n) ? "#e5484d" : "#e24d8b");
   function tentScene(t, lit) {
-    const g = growthOf(t), p = C.phaseNow(t), veg = (p ? p.stage : t.stage) === "Veg", buds = [].concat(...t.strains.map((x) => Array(Math.min(5, Math.max(1, x.count))).fill(budColor(x.color)))).slice(0, 5), n = Math.max(1, buds.length), slot = 256 / n, soil = C.isSoil(t), tankH = soil ? 0 : 19, ph = 100 - tankH, pw = Math.min(slot, ph * 0.8), base = 46;
+    const g = growthOf(t), p = C.phaseNow(t), veg = (p ? p.stage : t.stage) === "Veg", buds = [].concat(...t.strains.map((x) => Array(Math.min(5, Math.max(1, x.count))).fill(budOf(x)))).slice(0, 5), n = Math.max(1, buds.length), slot = 256 / n, soil = C.isSoil(t), tankH = soil ? 0 : 19, ph = 100 - tankH, pw = Math.min(slot, ph * 0.8), base = 46;
     const lastW = C.current(state, t.id).filter((e) => e.soil).pop(), dry = C.num(t.waterDays) > 0 ? C.num(t.waterDays) : 3, wetv = !lastW ? 0.3 : Math.min(1, Math.max(0, 1 - (Date.now() - lastW.ts) / (dry * DAY)));
     const mix = (a, b, k) => "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",") + ")", potC = soil ? mix([169, 137, 108], [78, 54, 38], wetv) : "#2b3a33", fill = Math.min(1, Math.max(0.15, (C.num(t.actual) || 0) / (C.num(t.target) > 0 ? C.num(t.target) : 1)));
     let o = '<svg class="scene" viewBox="0 0 320 150"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1320"/><stop offset="1" stop-color="#07100b"/></linearGradient><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".42"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".04"/></linearGradient></defs><rect width="320" height="150" rx="14" fill="url(#sky)"/>';
@@ -3385,8 +3390,8 @@ if (typeof module !== "undefined") module.exports = Core;
   const supIcon = (name) => '<svg class="supi" viewBox="0 0 24 24" aria-hidden="true">' + SUP_ICON[supKind(name)] + "</svg>";
   function suppliesCard() {
     const list = state.supplies, cat = ui.supCat || "soil";
-    const tileS = (x, i) => '<div class="supt' + (x.count > 0 ? "" : " out") + (ui.supJust === x.id ? " bump" : "") + (ui.supSel === x.id ? " sel" : "") + '" style="--i:' + i + '"><button class="suph" data-act="supsel" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + '">' + supIcon(x.name) + "<b>" + esc(x.name) + "</b><span>" + (x.count > 0 ? x.count + " ×" : "nachkaufen") + "</span></button>" +
-      (ui.supSel === x.id ? '<div class="supb"><button class="round" data-act="supstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Eins weniger">−</button><button class="round" data-act="supstep" data-v="' + esc(x.id + "|1") + '" aria-label="Eins mehr">+</button><button class="round" data-act="supdel" data-v="' + esc(x.id) + '" aria-label="Löschen">✕</button></div>' : "") + "</div>";
+    const tileS = (x, i) => '<div class="supt' + (x.count > 0 ? "" : " out") + (x.count > 0 && x.count <= (x.min || 0) ? " low" : "") + (ui.supJust === x.id ? " bump" : "") + (ui.supSel === x.id ? " sel" : "") + '" style="--i:' + i + '"><button class="suph" data-act="supsel" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + '">' + supIcon(x.name) + "<b>" + esc(x.name) + "</b><span>" + (x.count > 0 ? x.count + " ×" : "nachkaufen") + "</span>" + (x.count > 0 && x.count <= (x.min || 0) ? "<em>wird knapp</em>" : "") + "</button>" +
+      (ui.supSel === x.id ? '<div class="supb"><button class="round" data-act="supstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Eins weniger">−</button><button class="round" data-act="supstep" data-v="' + esc(x.id + "|1") + '" aria-label="Eins mehr">+</button><button class="round" data-act="supdel" data-v="' + esc(x.id) + '" aria-label="Löschen">✕</button></div><div class="supmin"><span>Nachkaufen ab</span><div><button class="round" data-act="supmin" data-v="' + esc(x.id + "|-1") + '" aria-label="Mindestbestand senken">−</button><b>' + (x.min > 0 ? x.min : "leer") + '</b><button class="round" data-act="supmin" data-v="' + esc(x.id + "|1") + '" aria-label="Mindestbestand erhöhen">+</button></div></div>' : "") + "</div>";
     const have = new Set(list.map((x) => x.name.toLowerCase())), ideas = (SUP_IDEAS[cat] || []).filter((n) => !have.has(n.toLowerCase()));
     return card("Zubehör", hint("Alles, was keine Düngerflasche ist. Antippen zeigt Minus und Plus; ein leeres Fach landet auf der Einkaufsliste.") +
       SUP_CATS.map(([k, l]) => { const mine = list.filter((x) => x.cat === k); return mine.length ? "<h3>" + l + '</h3><div class="supgrid">' + mine.map(tileS).join("") + '</div><div class="board"></div>' : ""; }).join("") +
@@ -3530,8 +3535,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 21, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 22, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Samenbank als Sammelkarten", "Tütchen zum Durchwischen, jede Sorte in ihrer eigenen Farbe. Antippen dreht die Karte um. Dieselbe Farbe trägt die Sorte im Zelt-Bild."],
+    ["Zubehör mit Mindestbestand", "Im Fach „Nachkaufen ab“ setzen: Dann landet es schon vor dem letzten Stück auf der Einkaufsliste."],
     ["Vorrat als Regal", "Samenbank und Zubehör liegen auf Regalbrettern, das Zubehör mit eigenen Symbolen. Ein leeres Fach landet auf der neuen Einkaufsliste für Dünger, Zubehör und Samen."],
     ["Sorten-Steckbrief", "Ein Samentütchen antippen zeigt Durchgänge, Ertrag, Keimquote und Klima der Sorte. Im Plan wählst du die Sorte direkt aus der Samenbank."],
     ["Ernte-Ampel", "Trichom-Check, Breeder-Angabe und dein Ziel ergeben zusammen eine klare Ansage: warten, Fenster offen oder jetzt ernten."],
@@ -3902,7 +3909,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const es = (id) => state.entries.filter((e) => e.run === id), k = C.runKpi(state, r, es(r.id)), pd = C.phaseDays(r.vegStart, r.flowerStart, C.dateOf(r.end));
     const prev = state.runs.filter((x) => x.tent === r.tent && x.id !== r.id && x.end < r.end).sort((a, b) => b.end - a.end)[0], pk = prev ? C.runKpi(state, prev, es(prev.id)) : null;
     const tiles = [k.grams != null ? [C.fmt(k.grams, 0) + " g", "Ertrag trocken"] : null, k.perPlant != null ? [C.fmt(k.perPlant, 0) + " g", "je Pflanze"] : null, k.perWatt != null ? [C.fmt(k.perWatt, 2) + " g", "je Watt"] : null, k.perKwh != null ? [C.fmt(k.perKwh, 2) + " g", "je kWh"] : null, k.totalPerGram != null ? [C.fmt(k.totalPerGram, 2) + " €", "Kosten je Gramm"] : null, r.wetG > 0 && k.grams != null ? [C.fmt((1 - k.grams / r.wetG) * 100, 0) + " %", "beim Trocknen verloren"] : null].filter(Boolean);
-    let html = '<section class="card glow"><div class="hero">' + plantSvg([1, 1], "plant big", budColor(((r.strains || [])[0] || {}).color)) + '<div><div class="big" style="font-size:28px">' + esc(r.name) + "</div>" + hint([pd[0] != null ? pd[0] + " Tage Wachstum" : "", pd[1] != null ? pd[1] + " Tage Blüte" : ""].filter(Boolean).join(" · "), true) + "</div></div></section>";
+    let html = '<section class="card glow"><div class="hero">' + plantSvg([1, 1], "plant big", budOf((r.strains || [])[0])) + '<div><div class="big" style="font-size:28px">' + esc(r.name) + "</div>" + hint([pd[0] != null ? pd[0] + " Tage Wachstum" : "", pd[1] != null ? pd[1] + " Tage Blüte" : ""].filter(Boolean).join(" · "), true) + "</div></div></section>";
     for (let i = 0; i < tiles.length; i += 2) html += '<div class="row">' + stat(tiles[i][0], tiles[i][1]) + (tiles[i + 1] ? stat(tiles[i + 1][0], tiles[i + 1][1]) : '<div style="flex:1"></div>') + "</div>";
     if (!tiles.length) html += card(null, hint("Trag beim nächsten Mal Ertrag, Lampenleistung und Preise ein, dann stehen hier deine Kennzahlen."));
     if (prev && k.grams != null && pk.grams > 0) { const top = Math.max(k.grams, pk.grams), diff = (k.grams / pk.grams - 1) * 100; html += card("Gegen " + prev.name, '<b style="font-size:26px;font-weight:900;color:' + (diff >= 0 ? "#9be15d" : "#f2a93b") + '">' + (diff >= 0 ? "+" : "−") + C.fmt(Math.abs(diff), 0) + " % Ertrag</b>" + hint(r.name + " · " + C.fmt(k.grams, 0) + " g", true) + bar(k.grams / top) + hint(prev.name + " · " + C.fmt(pk.grams, 0) + " g") + bar(pk.grams / top, "#9db8a3")); }
@@ -4146,6 +4153,7 @@ if (typeof module !== "undefined") module.exports = Core;
     supcat(v) { ui.supCat = v; render(); },
     supadd(v) { const name = String(v || ui.supName || "").trim().slice(0, 40); if (!name) return toast("Erst einen Namen eintragen."); ui.supName = ""; change((st) => { st.supplies.push({ id: C.newId("su"), name, cat: ui.supCat || "soil", count: 1 }); }, name + " eingetragen"); },
     supstep(v) { const [id, d] = String(v).split("|"); ui.supJust = id; buzz(8); setTimeout(() => { ui.supJust = null; }, 700); change((st) => { const x = st.supplies.find((y) => y.id === id); if (x) x.count = Math.min(999, Math.max(0, x.count + +d)); }); },
+    supmin(v) { const [id, d] = String(v).split("|"); buzz(8); change((st) => { const x = st.supplies.find((y) => y.id === id); if (x) x.min = Math.min(999, Math.max(0, (x.min || 0) + +d)); }); },
     supsel(v) { ui.supSel = ui.supSel === v ? "" : v; render(); },
     shoptick(v) { const d = ui.shopDone || (ui.shopDone = {}); d[v] = !d[v]; buzz(8); render(); },
     shopall() {
