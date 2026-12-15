@@ -2982,7 +2982,7 @@ if (typeof module !== "undefined") module.exports = Core;
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
       const names = r.strains.length ? r.strains.map((x) => (x.count > 1 ? x.count + "× " : "") + x.name) : ["Ertrag gesamt (trocken)"];
-      return card("Trocknung · " + tn, '<p class="hint ink"><b style="font-size:22px">Trockentag ' + days + "</b></p>" + hint("Geerntet am " + C.short(r.end) + (r.wetG ? " · nass " + C.fmt(r.wetG, 0) + " g" : "") + ". Fertig ist es, wenn dünne Zweige beim Biegen knacken statt sich zu biegen.") + weighBox(r) + "<h3>Trockengewicht</h3>" + names.map((n, i) => field(n, "dry." + r.id + "." + i, d[i] || "", { unit: "g" })).join("") + '<button class="btn" style="margin-top:10px" data-act="drydone" data-v="' + esc(r.id) + '">Fertig getrocknet</button>');
+      return card("Trocknung · " + tn, '<p class="hint ink"><b style="font-size:22px">Trockentag ' + days + "</b></p>" + hint("Geerntet am " + C.short(r.end) + (r.wetG ? " · nass " + C.fmt(r.wetG, 0) + " g" : "") + ". Fertig ist es, wenn dünne Zweige beim Biegen knacken statt sich zu biegen.") + "<h3>Trockengewicht</h3>" + names.map((n, i) => field(n, "dry." + r.id + "." + i, d[i] || "", { unit: "g" })).join("") + '<button class="btn" style="margin-top:10px" data-act="drydone" data-v="' + esc(r.id) + '">Fertig getrocknet</button>');
     }).join("");
     html += state.runs.map(cureCard).join("");
     let week = "";
