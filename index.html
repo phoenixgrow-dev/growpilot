@@ -775,6 +775,7 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .stepper{display:flex;align-items:center;gap:8px}.stepper b{min-width:26px;text-align:center;font-size:18px;font-weight:900;color:var(--accent)}.stepper .round{width:34px;height:34px;min-width:0;padding:0}
 @keyframes lanegrow{from{transform:scaleX(0)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.lanes.fresh .lanebar i{animation:none}}
+.reachrow.first b{font-size:15px}.reachrow.first span{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -2199,27 +2200,32 @@ const Core = (function () {
   // Reichweite der Samen: wie viele Durchgänge sich mit dem Lager noch füllen lassen und bis wann nachgekauft sein muss.
   // Plätze je Zelt = Tent.slots (leer = Pflanzen der eingetragenen Sorten, sonst 1). Zeiten sind FAUSTREGELN und so beschriftet:
   // Anzucht REACH_NURSE Tage vor dem Einzug, Zelt belegt = Wachstum (vegWeeks, sonst 5 Wochen) + Blüte (bloomWeeks, sonst 9) + REACH_GAP Tage fürs Reinigen.
-  const REACH_NURSE = 18, REACH_GAP = 7;
+  // Regel des Nutzers: spätestens 2,5 Wochen (18 Tage) vor der Ernte neu ansetzen = 20 Tage Anzucht, davon 2 Tage, in denen das Zelt gereinigt wird
+  const REACH_NURSE = 20, REACH_GAP = 2;
   const tentSlots = (t) => { const n = parseInt(t.slots, 10); return n > 0 ? Math.min(99, n) : Math.max(1, (t.strains || []).reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0)); };
   function seedReach(s, nowTs) {
-    const day0 = today(), stock0 = (s.seedbank || []).reduce((a, x) => a + (x.count || 0), 0), cap = s.seedSlots || 3;
+    // Was schon in der Anzucht steht, zählt mit und füllt die nächsten Durchgänge der Reihe nach
+    const day0 = today(), inBox = (s.nursery || []).filter((n) => n.done == null).reduce((a, n) => a + (n.count || 0), 0), stock0 = (s.seedbank || []).reduce((a, x) => a + (x.count || 0), 0) + inBox, cap = s.seedSlots || 3;
     const q = s.tents.map((t) => { const h = isActive(t) ? harvest(t) : null, veg = Math.round((num(t.vegWeeks) || 5) * 7), bloom = Math.round((num(t.bloomWeeks) || 9) * 7);
       // Läuft das Zelt ohne Blüte-Datum, wird der Rest aus der geplanten Dauer geschätzt
       const vs = parseDate(t.vegStart), left = h ? Math.max(0, h.daysLeft) : isActive(t) ? Math.max(0, veg + bloom - (vs ? daysBetween(vs, day0) : 0)) : -REACH_GAP;
-      return { t, need: tentSlots(t), free: addDays(day0, left + REACH_GAP), len: veg + bloom }; });
-    let stock = stock0, short = null; const runs = [];
+      return { t, need: tentSlots(t), free: addDays(day0, left + REACH_GAP), len: veg + bloom, cur: isActive(t) ? addDays(day0, left) : null }; });
+    let stock = stock0, box = inBox, short = null; const runs = [];
     for (let i = 0; i < 24 && q.length; i++) {
       q.sort((a, b) => a.free - b.free);
       const x = q[0], nurse0 = addDays(x.free, -REACH_NURSE), nurse = nurse0 < day0 ? day0 : nurse0, move = addDays(nurse, REACH_NURSE), end = addDays(move, x.len);
       if (stock < x.need) { short = { tent: x.t.id, name: x.t.name, need: x.need, have: stock, buyBy: nurse }; break; }
       stock -= x.need;
-      runs.push({ tent: x.t.id, name: x.t.name, seeds: x.need, nurse, move, harvest: end });
+      const started = box >= x.need; if (started) box -= x.need;
+      runs.push({ tent: x.t.id, name: x.t.name, seeds: x.need, nurse, move, harvest: end, started });
       x.free = addDays(end, REACH_GAP);
     }
     // Passen gleichzeitige Anzuchten in die Box?
     let tight = q.some((x) => x.need > cap);
     runs.forEach((a, i) => { let sum = a.seeds; runs.forEach((b, j) => { if (j !== i && b.nurse < addDays(a.nurse, REACH_NURSE) && addDays(b.nurse, REACH_NURSE) > a.nurse) sum += b.seeds; }); if (sum > cap) tight = true; });
-    return { stock: stock0, left: stock, places: q.reduce((a, x) => a + x.need, 0), cap, runs, short, tight, until: runs.length ? runs.reduce((m, r) => (r.harvest > m ? r.harvest : m), runs[0].harvest) : null };
+    const crops = q.filter((x) => x.cur).map((x) => ({ tent: x.t.id, name: x.t.name, date: x.cur, running: true })).concat(runs.map((r) => ({ tent: r.tent, name: r.name, date: r.harvest, running: false }))).sort((a, b) => a.date - b.date);
+    const gap = crops.length < 2 ? null : Math.round(daysBetween(crops[0].date, crops[crops.length - 1].date) / (crops.length - 1));
+    return { inBox, crops, cropGapDays: gap, nextNurse: runs.find((r) => !r.started) || null, stock: stock0, left: stock, places: q.reduce((a, x) => a + x.need, 0), cap, runs, short, tight, until: runs.length ? runs.reduce((m, r) => (r.harvest > m ? r.harvest : m), runs[0].harvest) : null };
   }
   // Sortennamen für Vorschläge (dieselbe Liste wie Strains.KNOWN in der App, nur Namen) und was der Nutzer selbst schon eingetragen hat
   const STRAINS = ["Acapulco Gold", "Afghan Kush", "AK-47", "Alaskan Thunder Fuck", "Alien OG", "Amnesia Haze", "Amnesia Lemon", "Animal Cookies", "Animal Mints", "Apple Fritter", "Apples and Bananas", "Banana Kush", "Banana OG", "Banana Punch", "Big Bud", "Biscotti", "Black Domina", "Black Widow", "Blackberry Kush", "Blue Cheese", "Blue Cookies", "Blue Dream", "Blue Gelato 41", "Blueberry", "Blueberry Muffin", "Bruce Banner", "Bubba Kush", "Bubble Gum", "Bubblegum Gelato", "Candy Kush", "Candyland", "Cereal Milk", "Charlotte's Web", "Cheese", "Chem 91", "Chemdawg", "Chernobyl", "Cherry Pie", "Cherry Punch", "Chocolate Thai", "Chocolope", "Cinderella 99", "Citral", "Cookies and Cream", "Cookies Kush", "Critical", "Critical Kush", "Critical Mass", "Critical Orange Punch", "Death Star", "Devil Driver", "Do-Si-Dos", "Dosidos 33", "Durban Poison", "Dutch Treat", "Early Skunk", "East Coast Sour Diesel", "Fire OG", "Forbidden Fruit", "Frisian Dew", "Fruity Pebbles OG", "G13", "Garlic Cookies (GMO)", "Gary Payton", "Gelato", "Gelato 33", "Gelato 41", "Gelato 45", "Gelonade", "Ghost Train Haze", "Girl Scout Cookies", "GMO Cookies", "Godfather OG", "Gorilla Cookies", "Gorilla Glue #4", "Gorilla Zkittlez", "Granddaddy Purple", "Grape Ape", "Grapefruit", "Green Crack", "Green Gelato", "Gushers", "Harlequin", "Hash Plant", "Hawaiian Snow", "Haze", "Headband", "Hindu Kush", "Ice Cream Cake", "Jack Herer", "Jealousy", "Jelly Breath", "Jet Fuel", "Jillybean", "Kali Mist", "Khalifa Kush", "King Louis XIII", "Kosher Kush", "Kush Mints", "L.A. Confidential", "LA Kush Cake", "Larry OG", "Laughing Buddha", "Lava Cake", "Lavender", "Lemon Cherry Gelato", "Lemon Haze", "Lemon Kush", "Lemon OG", "Lemon Skunk", "Lemon Tree", "Lemonchello", "London Pound Cake", "MAC 1", "Mango Kush", "Master Kush", "Mazar", "Mendo Breath", "Mimosa", "Mimosa Evo", "Miracle Alien Cookies", "Moby Dick", "Monster Cookies", "Motorbreath", "NYC Diesel", "Neville's Haze", "Northern Lights", "Northern Lights #5", "OG Kush", "Oreoz", "Orange Bud", "Orange Sherbet", "Original Glue", "Panama Red", "Papaya", "Peanut Butter Breath", "Permanent Marker", "Pineapple Chunk", "Pineapple Express", "Pineapple Kush", "Pink Kush", "Pink Runtz", "Platinum OG", "Power Plant", "Purple Haze", "Purple Kush", "Purple Punch", "Purple Queen", "Purple Urkle", "Quantum Kush", "Rainbow Belts", "Rainbow Sherbet", "Red Dragon", "Royal Cheese", "Royal Cookies", "Royal Gorilla", "Royal Runtz", "RS11", "Runtz", "Runtz Muffin", "Sensi Star", "SFV OG", "Shining Silver Haze", "Shiva Skunk", "Silver Haze", "Skunk #1", "Skywalker OG", "Slurricane", "Somango", "Sour Diesel", "Sour Tangie", "Special Kush", "Special Queen #1", "Stardawg", "Strawberry Banana", "Strawberry Cough", "Strawberry Gelato", "Sugar Black Rose", "Sundae Driver", "Sunset Sherbet", "Super Lemon Haze", "Super Silver Haze", "Super Skunk", "Sweet Tooth", "Sweet Zkittlez", "Tahoe OG", "Tangerine Dream", "Tangie", "Trainwreck", "Triangle Kush", "Triple G", "Tropicana Cookies", "Tropicana Banana", "Wappa", "Watermelon Zkittlez", "Wedding Cake", "Wedding Crasher", "Wedding Gelato", "White Rhino", "White Runtz", "White Russian", "White Widow", "Zkittlez", "Zoap"];
@@ -3250,6 +3256,15 @@ if (typeof module !== "undefined") module.exports = Core;
     }
     {
       const kn = (k) => (k === "clone" ? "Stecklinge" : "Samen"), act = state.nursery.filter((n) => n.done == null);
+      // ---------- Ausblick: nächste Ernte, nächste Anzucht, Samen nachkaufen (Einzelheiten im Vorrat)
+      if (state.seedbank.length || act.length || state.tents.some((t) => C.isActive(t))) {
+        const r = C.seedReach(state), c = r.crops[0], n = r.nextNurse, dd = (d) => { const k = C.daysBetween(C.today(), d); return k <= 0 ? "jetzt" : k === 1 ? "morgen" : k < 21 ? "in " + k + " Tagen" : "in " + Math.round(k / 7) + " Wochen"; };
+        const line = (l, v, warn) => '<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1;color:var(--muted);font-size:13px">' + l + '</span><b style="font-size:14px' + (warn ? ";color:#f2a93b" : "") + '">' + esc(v) + "</b></div>";
+        if (c || n || r.short) html += card("Ausblick", (c ? line("Nächste Ernte", c.name + " · " + C.long(c.date) + " · " + dd(c.date)) : "") +
+          (n ? line("Nächste Anzucht", n.name + " · " + (C.daysBetween(C.today(), n.nurse) <= 0 ? "jetzt" : C.short(n.nurse) + " · " + dd(n.nurse)), C.daysBetween(C.today(), n.nurse) <= 3) : "") +
+          (r.short ? line("Samen nachkaufen", "bis " + C.long(r.short.buyBy), C.daysBetween(C.today(), r.short.buyBy) <= 21) : "") +
+          hint("Einzelheiten und die Plätze je Zelt stehen im Vorrat unter „Wie lange reichen meine Samen?“."));
+      }
       html += card("Anzucht", (ui.burst ? '<div class="burst k-' + ui.burst.kind + '"><div class="bpk"><i></i></div>' + '<u></u>'.repeat(Math.min(8, Math.max(1, ui.burst.count))) + '<div class="bcube"><s></s></div><b>' + esc(ui.burst.count + "× " + ui.burst.name + " eingesetzt") + "</b></div>" : "") + act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
         (n.kind === "clone" ? "" : (() => { const all = C.germRate(state, n.name); return '<div class="row" style="align-items:center;margin:6px 0"><b style="flex:1;font-size:15px">' + (n.sprouted == null ? "Gekeimt: noch nicht eingetragen" : "Gekeimt: " + n.sprouted + " von " + n.count + " · " + Math.round(n.sprouted * 100 / n.count) + " %") + '</b><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|-1") + '" aria-label="Einer weniger gekeimt">−</button><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|1") + '" aria-label="Einer mehr gekeimt">+</button></div>' + (n.sprouted != null ? '<div class="bar"><i style="width:' + Math.round(n.sprouted * 100 / n.count) + '%"></i></div>' : "") + (all && all[1] > n.count ? hint(n.name + " bisher insgesamt: " + all[0] + " von " + all[1] + " gekeimt.") : ""); })()) +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
@@ -3444,15 +3459,21 @@ if (typeof module !== "undefined") module.exports = Core;
     const lanes = state.tents.map((t, i) => { const mine = r.runs.filter((x) => x.tent === t.id);
       return '<div class="lane"><span>' + esc(t.name) + '</span><div class="lanebar" style="--c:' + calColor(t, i) + '">' + mine.map((x, k) => '<i class="n" style="left:' + pos(x.nurse) + "%;width:" + Math.max(1.5, pos(x.move) - pos(x.nurse)) + "%;--k:" + k + '"></i><i style="left:' + pos(x.move) + "%;width:" + Math.max(2, pos(x.harvest) - pos(x.move)) + "%;--k:" + k + '"></i>').join("") +
         (r.short && r.short.tent === t.id ? '<em style="left:' + pos(r.short.buyBy) + '%">!</em>' : "") + "</div></div>"; }).join("");
+    const inDays = (d) => { const n = C.daysBetween(C.today(), d); return n <= 0 ? "jetzt" : n === 1 ? "morgen" : n < 21 ? "in " + n + " Tagen" : "in " + Math.round(n / 7) + " Wochen"; };
+    const nn = r.nextNurse, nd = nn ? C.daysBetween(C.today(), nn.nurse) : 0;
+    const outlook = (nn ? '<div class="buyby' + (nd <= 3 ? " soon" : "") + '"><b>Nächste Anzucht: ' + (nd <= 0 ? "jetzt starten" : C.short(nn.nurse) + " (" + inDays(nn.nurse) + ")") + "</b><span>" + esc(nn.seeds + " Samen für „" + nn.name + "“ einsetzen. Dann sind sie fertig, wenn das Zelt am " + C.short(nn.move) + " frei und gereinigt ist, und es entsteht kein Leerlauf.") + "</span></div>" : "") +
+      (r.crops.length ? "<h3>Nächste Ernten</h3>" + r.crops.slice(0, 5).map((c, i) => '<div class="reachrow' + (i ? "" : " first") + '"><i class="dot" style="--c:' + tc(c.tent) + '"></i><b>' + esc(c.name + (c.running ? "" : " · geplant")) + '</b><span style="margin-left:auto">um ' + C.long(c.date) + " · " + inDays(c.date) + "</span></div>").join("") +
+        (r.cropGapDays ? hint("Im Schnitt etwa alle " + (r.cropGapDays >= 14 ? Math.round(r.cropGapDays / 7) + " Wochen" : r.cropGapDays + " Tage") + " eine Ernte. Termine laufender Zelte kommen aus „Blüte seit“ und der Blütedauer, geplante sind eine Faustregel.") : "") : "");
     return card("Wie lange reichen meine Samen?",
-      '<div class="tiles t4">' + tile(String(r.stock), "Samen") + tile(String(r.places), "Plätze") + tile(String(r.runs.length), r.runs.length === 1 ? "Durchgang" : "Durchgänge") + tile(r.until ? my(r.until) : "–", "reicht bis") + "</div>" +
+      '<div class="tiles t4">' + tile(String(r.stock), r.inBox ? "Samen + Anzucht" : "Samen") + tile(String(r.places), "Plätze") + tile(String(r.runs.length), r.runs.length === 1 ? "Durchgang" : "Durchgänge") + tile(r.until ? my(r.until) : "–", "reicht bis") + "</div>" +
       (r.short ? '<div class="buyby' + (C.daysBetween(C.today(), r.short.buyBy) <= 21 ? " soon" : "") + '"><b>Samen nachkaufen bis ' + C.long(r.short.buyBy) + "</b><span>" + esc("Dann müsste die nächste Anzucht für „" + r.short.name + "“ starten: " + r.short.need + (r.short.need === 1 ? " Platz" : " Plätze") + ", im Lager " + (r.short.have === 1 ? "bleibt 1 Samen" : "bleiben " + r.short.have + " Samen") + ".") + "</span></div>" : "") +
+      outlook +
       (r.runs.length ? '<div class="lanes' + (ui.fresh ? " fresh" : "") + '">' + lanes + '<div class="laneax"><span>heute</span><span>' + my(new Date(t1)) + "</span></div></div>" +
-        r.runs.slice(0, 6).map((x) => '<div class="reachrow"><i class="dot" style="--c:' + tc(x.tent) + '"></i><b>' + esc(x.name) + "</b><span>" + x.seeds + (x.seeds === 1 ? " Samen" : " Samen") + " · Anzucht ab " + C.short(x.nurse) + " · Ernte um " + C.long(x.harvest) + "</span></div>").join("") + (r.runs.length > 6 ? hint("… und " + (r.runs.length - 6) + " weitere.") : "") : "") +
+        r.runs.slice(0, 6).map((x) => '<div class="reachrow"><i class="dot" style="--c:' + tc(x.tent) + '"></i><b>' + esc(x.name) + "</b><span>" + x.seeds + " Samen" + (x.started ? " · steht schon in der Anzucht" : "") + " · Anzucht ab " + C.short(x.nurse) + " · Ernte um " + C.long(x.harvest) + "</span></div>").join("") + (r.runs.length > 6 ? hint("… und " + (r.runs.length - 6) + " weitere.") : "") : "") +
       (r.tight ? '<p class="hint" style="color:#f2a93b">Achtung: Zeitweise müssten mehr Pflanzen in die Anzucht, als dort Plätze sind (' + r.cap + ").</p>" : "") +
       "<h3>Plätze</h3>" + state.tents.map((t) => '<div class="slotrow"><span>' + esc(t.name) + "</span>" + step("slots", t.id, C.tentSlots(t)) + "</div>").join("") +
       '<div class="slotrow"><span>Anzucht</span>' + step("seedslots", "", r.cap) + "</div>" +
-      hint("Gerechnet mit einem Samen je Platz. Faustregel: " + C.REACH_NURSE + " Tage Anzucht vor dem Einzug, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen), " + C.REACH_GAP + " Tage zum Reinigen. Keimt ein Samen nicht, reicht es entsprechend kürzer."));
+      hint("Gerechnet mit einem Samen je Platz. Faustregel: spätestens " + (C.REACH_NURSE - C.REACH_GAP) + " Tage (2,5 Wochen) vor der Ernte neu ansetzen, " + C.REACH_GAP + " Tage zum Reinigen, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen). Keimt ein Samen nicht, reicht es entsprechend kürzer."));
   }
   const SUP_CATS = [["soil", "Erde & Töpfe"], ["train", "Training"], ["harvest", "Ernte"], ["other", "Sonstiges"]];
   const SUP_IDEAS = { soil: ["Erde", "Kokos", "Töpfe", "Untersetzer", "Anzuchtwürfel"], train: ["Pflanzendraht", "Netz", "Clips", "Bambusstäbe"], harvest: ["Handschuhe", "Schere", "Gläser", "Trockennetz", "Feuchtepacks"], other: ["Gelbtafeln", "Spritzen", "pH-Eichlösung", "Filter"] };
