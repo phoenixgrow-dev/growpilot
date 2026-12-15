@@ -669,6 +669,44 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .suprow .sbn{min-width:30px;text-align:center;font-size:20px;font-weight:900;color:var(--accent)}
 .suprow.out{border-style:dashed}.suprow.out>div{opacity:.55}
 .suprow.bump .sbn{animation:plop .4s cubic-bezier(.3,1.6,.5,1)}
+
+/* ---------- Vorrat als Regal: Brett, Zubehör-Fächer mit Symbolen, Einkaufsliste, Steckbrief, Tütchen reißt auf */
+.board{height:9px;margin:2px 0 14px;border-radius:4px;background:linear-gradient(#8a6a45,#5b4229);box-shadow:0 7px 9px -4px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.sbgrid+.board{margin-top:8px}
+.supgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.supt{border-radius:16px;border:1px solid var(--line);background:var(--input);text-align:center;animation:plop .35s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*40ms)}
+.supt.sel{border-color:var(--accent)}
+.supt.out{background:transparent;border:2px dashed var(--muted)}
+.suph{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:10px 4px 8px;background:none;border:0;color:var(--ink);font:inherit}
+.suph b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suph span{font-size:16px;font-weight:900;color:var(--accent)}
+.supt.out .suph b{color:var(--muted)}.supt.out .suph span{font-size:12px;color:#f2a93b}.supt.out .supi{opacity:.45}
+.supi{width:40px;height:40px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.supi .a{stroke:var(--accent)}.supi .af{fill:var(--accent);stroke:none}
+.supt.bump .supi{animation:plop .4s cubic-bezier(.3,1.6,.5,1)}
+.supb{display:flex;justify-content:center;gap:4px;padding:0 2px 8px}.supb .round{width:30px;height:30px;min-width:0;font-size:16px;padding:0}
+.shopl{display:flex;align-items:center;gap:10px;width:100%;padding:9px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;text-align:left}
+.shopl i{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--muted);transition:.2s}
+.shopl.on i{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--card)}
+.shopl.on span{color:var(--muted);text-decoration:line-through}
+.profile{padding:12px;margin:10px 0;border-radius:16px;background:var(--input)}
+.profile>b{display:block;font-size:16px;margin-bottom:8px}.profile .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.profile .row b{color:var(--accent)}
+.burst{position:relative;height:170px;margin-bottom:10px;overflow:hidden}
+.burst>b{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:15px}
+.bpk{position:absolute;left:50%;top:6px;width:64px;height:78px;margin-left:-32px;border-radius:10px;border:1.5px solid var(--line);background:linear-gradient(var(--card-top,#193a28),var(--input));animation:btilt 1.9s ease-in-out both}
+.bpk:before{content:"";position:absolute;left:0;right:0;top:24px;height:10px;background:var(--accent)}
+.bpk i{position:absolute;left:-1px;right:-1px;top:-3px;height:12px;border-radius:6px;background:var(--accent);transform-origin:0 0;animation:btear 1.9s ease-out both}
+.burst.k-reg .bpk:before,.burst.k-reg .bpk i{background:#5aa9e6}.burst.k-auto .bpk:before,.burst.k-auto .bpk i{background:#e667a0}
+.burst u{position:absolute;left:calc(44% + var(--x,0px));top:60px;width:9px;height:13px;border-radius:50%;background:linear-gradient(135deg,#d2b07a,#7a5a2e);opacity:0;animation:bfall .7s cubic-bezier(.5,0,1,.6) both}
+.burst u:nth-of-type(1){--x:6px;animation-delay:.8s}.burst u:nth-of-type(2){--x:26px;animation-delay:.88s}.burst u:nth-of-type(3){--x:14px;animation-delay:.96s}.burst u:nth-of-type(4){--x:34px;animation-delay:1.04s}
+.burst u:nth-of-type(5){--x:2px;animation-delay:1.12s}.burst u:nth-of-type(6){--x:22px;animation-delay:1.2s}.burst u:nth-of-type(7){--x:38px;animation-delay:1.28s}.burst u:nth-of-type(8){--x:10px;animation-delay:1.36s}
+.bcube{position:absolute;left:50%;bottom:26px;width:84px;height:26px;margin-left:-42px;border-radius:8px;background:#4a3526;box-shadow:inset 0 7px 0 #6a4b34}
+.bcube s{position:absolute;left:50%;bottom:24px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#7fd45a;transform-origin:50% 100%;animation:bsprout 1.9s ease-out both}
+@keyframes btear{0%,10%{transform:rotate(0)}35%,100%{transform:rotate(-70deg) translateY(-14px);opacity:.5}}
+@keyframes btilt{0%,25%{transform:rotate(0)}50%,100%{transform:rotate(150deg)}}
+@keyframes bfall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(72px) rotate(200deg)}}
+@keyframes bsprout{0%,84%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.bpk,.bpk i,.burst u,.bcube s,.supt{animation:none}.burst u{opacity:1;transform:translateY(72px)}}
 </style>
 </head>
 <body>
@@ -1948,6 +1986,7 @@ const Core = (function () {
     if (m && !mDark) { const cl = climate(t.stage, t.week), v = vpd(m.airT, m.rh); if (v > cl.vpdMax + 0.15) out.push({ title: "Luft zu trocken (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet mehr, als ihr guttut. Luftfeuchte anheben oder Temperatur senken.", go: "vpd" }); else if (v < cl.vpdMin - 0.15) out.push({ title: "Luft zu feucht (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet zu wenig, und in der Blüte droht Schimmel. Luftfeuchte senken, mehr Abluft.", go: "vpd" }); }
     if (p && p.stage === "Veg" && p.day >= 21 && !t.training && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && (k.kind === "train" || k.kind === "prune"))) out.push({ title: "Zeit fürs Training", text: "Die Pflanze ist jetzt kräftig genug. Mit Toppen oder Herunterbinden bekommst du mehr gleich hohe Triebe.", go: "topping" });
     if (p && p.stage === "Flower" && p.day >= 18 && p.day <= 24 && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && k.kind === "prune" && k.date >= iso(addDays(today(), -8)))) out.push({ title: "Entlauben um Tag 21", text: "Der Stretch ist fast vorbei. Wenn es im Zelt dicht ist, ist jetzt der übliche Zeitpunkt zum Auslichten.", go: "defol" });
+    { const m = supplyNeeds(s, t.id)[0]; if (m) out.push({ title: "Für „" + m.task + "“ fehlt: " + m.items.join(", "), text: "Der Termin steht am " + short(parseDate(m.date).getTime()) + " an. Im Zubehör unter Vorrat ist davon nichts mehr eingetragen. Was eine Aktion braucht, ist eine Faustregel.", go: "" }); }
     if (h && h.daysLeft <= 14 && h.daysLeft >= -14 && !(s.trichomes || []).some((x) => x.tent === t.id && !x.run && tNow - x.ts < 5 * DAY)) out.push({ title: "Trichome prüfen", text: "Die Ernte rückt näher. Schau alle paar Tage mit der Lupe nach und trag den Stand in der Pflege ein.", go: "w-reife" });
     return out;
   }
@@ -2087,6 +2126,45 @@ const Core = (function () {
     if (!n) return null;
     const mine = (s.nursery || []).filter((x) => x.kind !== "clone" && x.sprouted != null && x.name.trim().toLowerCase() === n);
     return mine.length ? [mine.reduce((a, x) => a + Math.min(x.sprouted, x.count), 0), mine.reduce((a, x) => a + x.count, 0)] : null;
+  }
+  // Zubehör, das eine Aktion üblicherweise braucht (Faustregel, wie SupplyNeeds in der App), und was davon vor nahen Terminen fehlt.
+  function supplyFor(title, kind) {
+    const n = String(title || "").toLowerCase();
+    if (n.includes("ernte") && !n.includes("spül")) return ["Handschuhe", "Schere", "Gläser"];
+    if (/topp|fim|entlaub|lollipop|beschneid|äste/.test(n) || kind === "prune") return ["Schere"];
+    if (/scrog|netz/.test(n)) return ["Netz"];
+    if (/lst|binden|biegen/.test(n) || kind === "train") return ["Pflanzendraht"];
+    if (n.includes("umtopf")) return ["Töpfe", "Erde"];
+    return [];
+  }
+  function supplyNeeds(s, tentId, days) {
+    const sup = s.supplies || [];
+    if (!sup.length) return [];
+    const span = days == null ? 6 : days, from = iso(today()), to = iso(addDays(today(), span)), out = [];
+    const has = (item) => { const key = item.toLowerCase().slice(0, 5); return sup.some((x) => x.count > 0 && x.name.toLowerCase().includes(key)); };
+    (s.tasks || []).filter((k) => !k.done && k.date >= from && k.date <= to && (!tentId || !k.tent || k.tent === tentId)).sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((k) => {
+      const miss = supplyFor(k.title, k.kind).filter((x) => !has(x));
+      if (miss.length) out.push({ task: k.title, date: k.date, items: miss });
+    });
+    s.tents.filter((t) => isActive(t) && (!tentId || t.id === tentId)).forEach((t) => {
+      const h = harvest(t);
+      if (h && h.daysLeft >= 0 && h.daysLeft <= span && !out.some((m) => m.task.toLowerCase().includes("ernte"))) {
+        const miss = supplyFor("Ernte", "").filter((x) => !has(x));
+        if (miss.length) out.push({ task: "Ernte " + t.name, date: iso(h.date), items: miss });
+      }
+    });
+    return out;
+  }
+  // Eine Einkaufsliste für alles: Dünger bis zur Ernte, Zubehör (leer oder für nahe Termine), leere Sorten. Zeilen [Text, Bereich].
+  function shopList(s) {
+    const out = [], amount = (n, v) => (soilUnit(n) === "g" ? fmt(v, 0) + " g" : volumeText(v));
+    demand(s).filter((x) => x.missing > 0).forEach((x) => out.push([x.name + ": es fehlen " + amount(x.name, x.missing), "Dünger"]));
+    const want = [];
+    supplyNeeds(s, null, 10).forEach((m) => m.items.forEach((x) => { if (!want.includes(x)) want.push(x); }));
+    (s.supplies || []).filter((x) => x.count <= 0).forEach((x) => { if (!want.includes(x.name)) want.push(x.name); });
+    want.forEach((x) => out.push([x, "Zubehör"]));
+    (s.seedbank || []).filter((x) => x.count <= 0).forEach((x) => out.push([x.name + " (Samen)", "Samen"]));
+    return out;
   }
   const DRY_SHARE = 0.25;
   function badges(s) {
@@ -2372,7 +2450,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3060,7 +3138,7 @@ if (typeof module !== "undefined") module.exports = Core;
     }
     {
       const kn = (k) => (k === "clone" ? "Stecklinge" : "Samen"), act = state.nursery.filter((n) => n.done == null);
-      html += card("Anzucht", act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
+      html += card("Anzucht", (ui.burst ? '<div class="burst k-' + ui.burst.kind + '"><div class="bpk"><i></i></div>' + '<u></u>'.repeat(Math.min(8, Math.max(1, ui.burst.count))) + '<div class="bcube"><s></s></div><b>' + esc(ui.burst.count + "× " + ui.burst.name + " eingesetzt") + "</b></div>" : "") + act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
         (n.kind === "clone" ? "" : (() => { const all = C.germRate(state, n.name); return '<div class="row" style="align-items:center;margin:6px 0"><b style="flex:1;font-size:15px">' + (n.sprouted == null ? "Gekeimt: noch nicht eingetragen" : "Gekeimt: " + n.sprouted + " von " + n.count + " · " + Math.round(n.sprouted * 100 / n.count) + " %") + '</b><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|-1") + '" aria-label="Einer weniger gekeimt">−</button><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|1") + '" aria-label="Einer mehr gekeimt">+</button></div>' + (n.sprouted != null ? '<div class="bar"><i style="width:' + Math.round(n.sprouted * 100 / n.count) + '%"></i></div>' : "") + (all && all[1] > n.count ? hint(n.name + " bisher insgesamt: " + all[0] + " von " + all[1] + " gekeimt.") : ""); })()) +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
         '<div class="row">' + field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }) + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
@@ -3217,26 +3295,62 @@ if (typeof module !== "undefined") module.exports = Core;
           '<div class="row" style="margin-top:8px">' + field("Blüte laut Breeder", "ui.sbDays", ui.sbDays || "", { unit: "Tage", mode: "numeric" }) + field("Preis gesamt", "ui.sbPrice", ui.sbPrice || "", { unit: "€" }) + "</div>" +
           '<div style="height:8px"></div>' + field("Notiz", "ui.sbNote", ui.sbNote || "", { mode: "text" }) +
           ((ui.sbName || "").trim().length >= 3 ? '<p style="margin:8px 0 0"><a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?hl=de&q=' + encodeURIComponent("site:seedfinder.eu " + (ui.sbName || "").trim() + " " + (ui.sbBreeder || "").trim()) + '">Fehlt etwas? Bei SeedFinder nachschlagen</a></p>' : "") +
-          '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
+          '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="sbsave" data-v="' + esc(x || "") + '">Speichern</button>' + (x ? '<button class="ghost red" data-act="sbdel" data-v="' + esc(x) + '">Löschen</button>' : "") + '<button class="ghost" data-act="sbedit" data-v="">Abbrechen</button></div>';
         return card("Samenbank", (sb.length ? '<div class="tiles">' + tile(String(sb.reduce((n, x) => n + x.count, 0)), "Samen") + tile(String(sb.filter((x) => x.count > 0).length), "Sorten") + tile((() => { const p = sb.reduce((n, x) => n + (C.num(x.price) || 0), 0); return p > 0 ? C.euro(p) : "–"; })(), "bezahlt") + "</div>"
           : hint("Trag hier ein, welche Samen du auf Lager hast. Beim Start einer Anzucht wählst du die Sorte dann einfach aus.")) +
           // Jede Sorte als Samentütchen: Farbe nach Art, die Samen liegen als Körner darin, Antippen öffnet die Angaben
           (sb.length ? '<div class="sbgrid">' + sb.map((x) => { const r = C.germRate(state, x.name), n = Math.min(x.count, 12);
-            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + "</div>" : "") +
-          (ed && ed !== "new" && sb.some((x) => x.id === ed) ? form(ed) : "") +
+            return '<div class="packet k-' + x.kind + (x.count > 0 ? "" : " out") + (ed === x.id ? " sel" : "") + (ui.sbJust === x.id ? " bump" : "") + '"><button class="pkhead" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' bearbeiten"><span class="pkkind">' + KN[x.kind] + "</span><b>" + esc(x.name || "Ohne Namen") + "</b><small>" + esc([x.breeder, x.flowerDays ? x.flowerDays + " Tage Blüte" : "", r ? "Keimquote " + r[0] + "/" + r[1] : ""].filter(Boolean).join(" · ") || "Antippen zum Ergänzen") + '</small></button><div class="seeds">' + "<i></i>".repeat(n) + (x.count > 12 ? "<em>+" + (x.count - 12) + "</em>" : "") + (x.count ? "" : "<em>leer</em>") + '</div><div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div></div>'; }).join("") + '</div><div class="board"></div>' : "") +
+          (ed && ed !== "new" && sb.some((x) => x.id === ed) ? strainProfile(sb.find((x) => x.id === ed)) + form(ed) : "") +
           (ed === "new" ? form("") : '<button class="ghost" data-act="sbedit" data-v="new" style="margin-top:8px">Sorte eintragen</button>'));
   }
   const SUP_CATS = [["soil", "Erde & Töpfe"], ["train", "Training"], ["harvest", "Ernte"], ["other", "Sonstiges"]];
   const SUP_IDEAS = { soil: ["Erde", "Kokos", "Töpfe", "Untersetzer", "Anzuchtwürfel"], train: ["Pflanzendraht", "Netz", "Clips", "Bambusstäbe"], harvest: ["Handschuhe", "Schere", "Gläser", "Trockennetz", "Feuchtepacks"], other: ["Gelbtafeln", "Spritzen", "pH-Eichlösung", "Filter"] };
+  // Eigene Strich-Symbole fürs Zubehör (wie supplyIcon in der App); die Art wird aus dem Namen gelesen
+  const SUP_ICON = {
+    scissors: '<circle cx="6.5" cy="18" r="3"/><circle cx="17.5" cy="18" r="3"/><path class="a" d="M8 15.5 17 3.5M16 15.5 7 3.5"/>',
+    glove: '<path d="M7 21v-9L4 8.6l2.3-1.8L9 9.6V4h3v4.6L13 3l2.8.4-.5 5.6 2-4.2 2.3 1-1.8 7.6V21z"/><path class="a" d="M7 17.8h10.8"/>',
+    wire: '<path d="M19.5 14a8 8 0 1 1-1-6.5"/><path class="a" d="M15.5 14.5a4.3 4.3 0 1 1 .6-4"/>',
+    net: '<path d="M4 4v16M20 4v16M4 4h16M4 20h16"/><path class="a" d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
+    jar: '<rect x="6" y="7.5" width="12" height="13.5" rx="2.4"/><rect class="af" x="5" y="3.4" width="14" height="3.4" rx="1.2"/><circle class="af" cx="10.2" cy="16.2" r="1.8"/><circle class="af" cx="14" cy="14.8" r="1.6"/>',
+    pot: '<path d="M5 9.6h14L16.8 21H7.2z"/><path d="M3.4 9.6h17.2"/><path class="a" d="M12 9V4"/><ellipse class="af" cx="14.6" cy="3.8" rx="2.6" ry="1.4"/>',
+    bag: '<rect x="5.4" y="4.8" width="13.2" height="16.2" rx="2"/><path d="M5.4 8.2h13.2"/><path class="a" d="M12 17.6v-5"/><ellipse class="af" cx="14.2" cy="12" rx="2.2" ry="1.2"/><ellipse class="af" cx="9.8" cy="12" rx="2.2" ry="1.2"/>',
+    stick: '<path d="M7.2 21 9.6 3M12.5 21V3"/><path class="a" d="M17.8 21 15.4 3"/>',
+    drop: '<path d="M12 3c8.5 9 6.2 18-0 18s-8.5-9 0-18z"/><path class="a" d="M15.6 15.4a3.8 3.8 0 0 1-3 3"/>',
+    box: '<rect x="4" y="7.4" width="16" height="13.4" rx="1.6"/><path d="M4 7.4 12 3.4l8 4"/><path class="a" d="M12 7.4v5.2"/>'
+  };
+  const supKind = (name) => { const n = String(name).toLowerCase(); return n.includes("scher") ? "scissors" : n.includes("handschuh") ? "glove" : /draht|clip|binde/.test(n) ? "wire" : n.includes("netz") ? "net" : /glas|gläser/.test(n) ? "jar" : /topf|töpfe|untersetzer/.test(n) ? "pot" : /erde|kokos|substrat|würfel/.test(n) ? "bag" : /stab|stäbe/.test(n) ? "stick" : /spritze|lösung/.test(n) ? "drop" : "box"; };
+  const supIcon = (name) => '<svg class="supi" viewBox="0 0 24 24" aria-hidden="true">' + SUP_ICON[supKind(name)] + "</svg>";
   function suppliesCard() {
     const list = state.supplies, cat = ui.supCat || "soil";
-    const row = (x) => '<div class="suprow' + (x.count > 0 ? "" : " out") + (ui.supJust === x.id ? " bump" : "") + '"><div><b>' + esc(x.name) + "</b>" + (x.count > 0 ? "" : "<small>aufgebraucht</small>") + '</div><button class="round" data-act="supstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Eins weniger">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="supstep" data-v="' + esc(x.id + "|1") + '" aria-label="Eins mehr">+</button><button class="round" data-act="supdel" data-v="' + esc(x.id) + '" aria-label="Löschen">✕</button></div>';
+    const tileS = (x, i) => '<div class="supt' + (x.count > 0 ? "" : " out") + (ui.supJust === x.id ? " bump" : "") + (ui.supSel === x.id ? " sel" : "") + '" style="--i:' + i + '"><button class="suph" data-act="supsel" data-v="' + esc(x.id) + '" aria-label="' + esc(x.name) + '">' + supIcon(x.name) + "<b>" + esc(x.name) + "</b><span>" + (x.count > 0 ? x.count + " ×" : "nachkaufen") + "</span></button>" +
+      (ui.supSel === x.id ? '<div class="supb"><button class="round" data-act="supstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Eins weniger">−</button><button class="round" data-act="supstep" data-v="' + esc(x.id + "|1") + '" aria-label="Eins mehr">+</button><button class="round" data-act="supdel" data-v="' + esc(x.id) + '" aria-label="Löschen">✕</button></div>' : "") + "</div>";
     const have = new Set(list.map((x) => x.name.toLowerCase())), ideas = (SUP_IDEAS[cat] || []).filter((n) => !have.has(n.toLowerCase()));
-    return card("Zubehör", hint("Alles, was keine Düngerflasche ist: Erde, Töpfe, Trainings-Material, Handschuhe und Gläser für die Ernte.") +
-      SUP_CATS.map(([k, l]) => { const mine = list.filter((x) => x.cat === k); return mine.length ? "<h3>" + l + "</h3>" + mine.map(row).join("") : ""; }).join("") +
+    return card("Zubehör", hint("Alles, was keine Düngerflasche ist. Antippen zeigt Minus und Plus; ein leeres Fach landet auf der Einkaufsliste.") +
+      SUP_CATS.map(([k, l]) => { const mine = list.filter((x) => x.cat === k); return mine.length ? "<h3>" + l + '</h3><div class="supgrid">' + mine.map(tileS).join("") + '</div><div class="board"></div>' : ""; }).join("") +
       "<h3>Hinzufügen</h3>" + pills("supcat", SUP_CATS, cat) +
       (ideas.length ? '<div class="pills" style="margin-top:8px">' + ideas.map((n) => '<button class="pill" data-act="supadd" data-v="' + esc(n) + '">+ ' + esc(n) + "</button>").join("") + "</div>" : "") +
       '<div class="row" style="margin-top:8px;align-items:flex-end">' + field("Eigenes", "ui.supName", ui.supName || "", { mode: "text" }) + '<button class="ghost" data-act="supadd" data-v="">Dazu</button></div>');
+  }
+  // Eine Einkaufsliste für alles: Dünger, Zubehör, Samen. Haken gelten nur, solange die Seite offen ist.
+  function shopCard() {
+    const lines = C.shopList(state), done = ui.shopDone || (ui.shopDone = {});
+    if (!lines.length) return card("Einkaufsliste", hint("Gerade fehlt nichts. Hier sammelt sich, was bis zur Ernte an Dünger fehlt, was im Zubehör aufgebraucht ist und was ein naher Termin braucht."));
+    let last = "";
+    return card("Einkaufsliste", lines.map(([text, area]) => { const head = area !== last ? "<h3>" + area + "</h3>" : ""; last = area;
+      return head + '<button class="shopl' + (done[text] ? " on" : "") + '" data-act="shoptick" data-v="' + esc(text) + '"><i></i><span>' + esc(text) + "</span></button>"; }).join("") +
+      (lines.some((x) => !done[x[0]]) ? '<button class="ghost" data-act="shopall" style="margin-top:10px">Liste teilen</button>' : "") +
+      hint("Erledigt ist es, wenn du den Bestand im Regal nachträgst."));
+  }
+  // Sorten-Steckbrief: was die Seite zu einer Sorte weiß
+  function strainProfile(x) {
+    const key = x.name.trim().toLowerCase(), runs = state.runs.filter((r) => (r.strains || []).some((y) => (y.name || "").trim().toLowerCase() === key)).sort((a, b) => b.end - a.end);
+    const mine = (r) => r.strains.find((y) => (y.name || "").trim().toLowerCase() === key), per = runs.map((r) => { const y = mine(r); return y && y.grams > 0 ? y.grams / Math.max(1, y.count) : null; }).filter((v) => v != null);
+    const g = C.germRate(state, x.name), sc = runs.map((r) => r.climScore).filter((v) => v != null), avg = (a) => a.reduce((n, v) => n + v, 0) / a.length;
+    return '<div class="profile pop"><b>Steckbrief ' + esc(x.name) + '</b><div class="tiles">' + tile(String(runs.length), runs.length === 1 ? "Durchgang" : "Durchgänge") + tile(per.length ? C.fmt(avg(per), 0) + " g" : "–", "je Pflanze") + tile(g && g[1] > 0 ? Math.floor(g[0] * 100 / g[1]) + " %" : "–", "gekeimt") + tile(sc.length ? String(Math.floor(avg(sc))) : "–", "Klima") + "</div>" +
+      runs.slice(0, 3).map((r) => { const y = mine(r); return '<div class="row" style="align-items:center"><span style="flex:1;color:var(--muted);font-size:13px">' + esc((r.name || "Durchgang") + " · " + C.short(r.end)) + "</span>" + (y && y.grams != null ? "<b>" + C.fmt(y.grams, 0) + " g</b>" : "") + "</div>"; }).join("") +
+      (runs.length ? "" : hint("Noch kein abgeschlossener Durchgang mit dieser Sorte. Nach der ersten Ernte stehen hier Ertrag und Klima.")) +
+      ((state.strainNotes || {})[key] ? hint("Deine Notiz: " + state.strainNotes[key]) : "") + "</div>";
   }
   function renderStock() {
     const soilT = C.isSoil(T()) && !ath(T()), mine = (x) => C.isSoilProduct(x.name) === soilT, fitting = C.stock(state).filter(mine), use = C.inUse(state, soilT), hidden = fitting.filter((x) => !use.includes(x.name) && !(x.rest > 0) && !(x.weekly > 0)), list = ui.allBottles ? fitting : fitting.filter((x) => !hidden.includes(x)), need = C.demand(state).filter(mine), amount = (n, v) => (C.soilUnit(n) === "g" ? C.fmt(v, 0) + " g" : C.volumeText(v)), missing = need.filter((x) => x.missing > 0);
@@ -3259,7 +3373,7 @@ if (typeof module !== "undefined") module.exports = Core;
       (need.length ? card("Bis zur Ernte", '<div class="tiles">' + tile2(String(need.length - missing.length - open), "reichen") + tile2(String(missing.length), "fehlen", missing.length ? "#f2a93b" : "") + tile2(String(open), "nicht gezählt") + "</div>" +
         need.map((x) => '<button class="needrow" data-act="bottlesel" data-v="' + esc(x.name) + '"><i class="dot" style="--c:' + color(x.name) + '"></i><b>' + esc(x.name) + "</b><span>" + (x.estimated ? "≈ " : "") + amount(x.name, x.need) + "</span>" + (x.rest == null ? '<em class="q">?</em>' : x.missing > 0 ? '<em class="bad">−' + amount(x.name, x.missing) + "</em>" : '<em class="ok">✓</em>') + "</button>").join("") +
         hint(soilT ? "Gerechnet nach Schema und deiner Gießmenge." : "Geschätzt aus deinem Verbrauch der letzten Wochen.") +
-        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "") + seedBankCard() + suppliesCard();
+        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "") + shopCard() + seedBankCard() + suppliesCard();
   }
   const tile2 = (v, l, c) => '<div class="tile"><b' + (c ? ' style="color:' + c + '"' : "") + ">" + esc(v) + "</b><span>" + esc(l) + "</span></div>";
 
@@ -3354,8 +3468,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 20, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 21, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Vorrat als Regal", "Samenbank und Zubehör liegen auf Regalbrettern, das Zubehör mit eigenen Symbolen. Ein leeres Fach landet auf der neuen Einkaufsliste für Dünger, Zubehör und Samen."],
+    ["Sorten-Steckbrief", "Ein Samentütchen antippen zeigt Durchgänge, Ertrag, Keimquote und Klima der Sorte. Im Plan wählst du die Sorte direkt aus der Samenbank."],
     ["Ernte-Ampel", "Trichom-Check, Breeder-Angabe und dein Ziel ergeben zusammen eine klare Ansage: warten, Fenster offen oder jetzt ernten."],
     ["Rundgang kennt den Kalender", "Was heute geplant ist, steht im ersten Schritt des Rundgangs und wird dort abgehakt."],
     ["Gieß-Rhythmus", "Bei Erde lernt GrowPilot aus deinen Gießgängen und sagt, wann es wieder so weit ist."],
@@ -3481,7 +3597,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const trains = auto ? C.TRAININGS.filter((x) => x[0] === "none" || x[0] === "lst") : C.TRAININGS;
     return sheetWrap("Durchgang planen", kloniSays(t.name, "Sechs kurze Fragen, dann trage ich dir alle Termine bis zur Ernte in den Kalender ein.") +
       (() => { const l = C.lessons(state, t), sn = (state.strainNotes || {})[(p.name || "").trim().toLowerCase()]; return (l ? card("Vom letzten Mal" + (l.name ? " · " + l.name : ""), '<div class="chips">' + l.list.map((x, i) => '<i class="pop" style="--i:' + i + '"><u>' + esc(x[0]) + "</u>" + esc(x[1]) + "</i>").join("") + "</div>" + (l.note ? hint("Deine Notiz: " + l.note) : "") + (l.bloom && !auto && String(p.days) !== String(l.bloom) ? '<button class="ghost" style="margin-top:10px" data-act="lessonsdays" data-v="' + l.bloom + '">Blütezeit übernehmen: ' + l.bloom + " Tage</button>" : "")) : "") + (sn ? card("Deine Notiz zu " + p.name.trim(), hint(sn)) : ""); })() +
-      card("1 · Was wächst?", '<div class="row">' + field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }) + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div><div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
+      card("1 · Was wächst?", '<div class="row">' + field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }) + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div>' + (() => { const have = state.seedbank.filter((x) => x.count > 0); return have.length ? '<p class="hint ink" style="margin-top:10px">Aus der Samenbank</p>' + pills("planbank", have.map((x) => [x.id, x.name + " (" + x.count + ")"]), ui.planBank || "") : ""; })() + '<div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
       card("2 · Start", '<div class="froms">' + [["seed", "Samen", '<ellipse cx="12" cy="14" rx="5" ry="3.6"/><path d="M12 10.4c0-3 1.6-5 4-5.4"/>'], ["clone", "Steckling", '<path d="M12 21v-9"/><path d="M12 12c-4 0-6-2-6-5 4 0 6 2 6 5z"/><path d="M12 12c4 0 6-2 6-5-4 0-6 2-6 5z"/><path d="M8 21h8"/>']].map(([v, l, ic]) => '<button class="' + (p.from === v ? "on" : "") + '" data-act="planfrom" data-v="' + v + '"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg><b>" + l + "</b></button>").join("") + '</div><div style="height:10px"></div>' + field(p.from === "clone" ? "Steckling eingesetzt am" : "Samen eingesetzt am", "plan.start", p.start, { type: "date", mode: "none" })) +
       card("Topf und Lampe · freiwillig", (C.isSoil(t) ? '<div class="pots">' + ["7", "11", "15", "20", "25"].map((v, n) => '<button class="' + (String(p.pot) === v ? "on" : "") + '" data-act="planpot" data-v="' + v + '"><i style="--s:' + (0.55 + n * 0.11).toFixed(2) + '"></i><b>' + v + " L</b></button>").join("") + "</div>" + (C.num(p.pot) > 0 ? hint("Gießmenge je Pflanze etwa " + C.fmt(C.num(p.pot) * 0.2, 1) + " bis " + C.fmt(C.num(p.pot) * 0.3, 1) + " L. Faustregel: 20–30 % vom Topf.") : hint("Mit der Topfgröße schlage ich dir später die Gießmenge vor.")) + '<div style="height:10px"></div>' : "") +
         field("Lampe", "plan.watts", p.watts, { unit: "Watt", mode: "numeric", ph: "z. B. 240" }) + (() => { const w = C.num(p.watts), n = Math.max(1, Math.round(C.num(p.count) || 1)); return w > 0 ? hint("Das sind etwa " + C.fmt(w / n, 0) + " Watt je Pflanze. Damit rechne ich Stromkosten und Gramm je Watt.") : ""; })()) +
@@ -3968,6 +4084,16 @@ if (typeof module !== "undefined") module.exports = Core;
     supcat(v) { ui.supCat = v; render(); },
     supadd(v) { const name = String(v || ui.supName || "").trim().slice(0, 40); if (!name) return toast("Erst einen Namen eintragen."); ui.supName = ""; change((st) => { st.supplies.push({ id: C.newId("su"), name, cat: ui.supCat || "soil", count: 1 }); }, name + " eingetragen"); },
     supstep(v) { const [id, d] = String(v).split("|"); ui.supJust = id; buzz(8); setTimeout(() => { ui.supJust = null; }, 700); change((st) => { const x = st.supplies.find((y) => y.id === id); if (x) x.count = Math.min(999, Math.max(0, x.count + +d)); }); },
+    supsel(v) { ui.supSel = ui.supSel === v ? "" : v; render(); },
+    shoptick(v) { const d = ui.shopDone || (ui.shopDone = {}); d[v] = !d[v]; buzz(8); render(); },
+    shopall() {
+      const d = ui.shopDone || {}, text = "Einkaufsliste GrowPilot\n\n" + C.shopList(state).filter((x) => !d[x[0]]).map((x) => "- " + x[0]).join("\n");
+      if (navigator.share) navigator.share({ title: "Einkaufsliste", text }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Einkaufsliste kopiert"));
+    },
+    planbank(v) { const x = state.seedbank.find((y) => y.id === v), p = ui.plan; if (!x || !p) return; ui.planBank = ui.planBank === v ? "" : v;
+      if (ui.planBank) { p.name = x.name; p.kind = x.kind === "auto" ? "auto" : "photo"; const d = parseInt(x.flowerDays, 10); if (d >= 30 && d <= 120) p.days = String(d); if (p.kind === "auto" && !["none", "lst"].includes(p.training)) p.training = "lst"; }
+      planRe(); },
     supdel(v) { change((st) => { st.supplies = st.supplies.filter((y) => y.id !== v); }, "Gelöscht"); },
     sbkind(v) { ui.sbKind = v; render(); },
     sbedit(v) { ui.sbEdit = ui.sbEdit === v ? null : (v || null); const x = state.seedbank.find((y) => y.id === v); ui.sbName = x ? x.name : ""; ui.sbCount = x ? String(x.count) : ""; ui.sbBreeder = x ? x.breeder : ""; ui.sbKind = x ? x.kind : "fem"; ui.sbDays = x ? x.flowerDays : ""; ui.sbPrice = x ? x.price : ""; ui.sbNote = x ? x.note : ""; render(); },
@@ -3984,6 +4110,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const bank = v === "clone" ? "" : ui.nBank || "";
       ui.nName = ""; ui.nCount = ""; ui.nBank = "";
       // Kam die Sorte aus der Samenbank, gehen die Samen dort vom Lager ab
+      if (bank) { const x = state.seedbank.find((y) => y.id === bank); if (x) { ui.burst = { name: n.name || x.name, kind: x.kind, count: n.count }; setTimeout(() => { ui.burst = null; render(); }, 2100); } }
       change((st) => { st.nursery.push(n); const x = bank && st.seedbank.find((y) => y.id === bank); if (x) x.count = Math.max(0, x.count - n.count); }, "Anzucht gestartet");
     },
     wissen(v) { ui.wissen = v || ""; renderSheet(); $("sheet").scrollTop = 0; },
