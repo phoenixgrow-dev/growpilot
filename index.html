@@ -2117,7 +2117,7 @@ const Core = (function () {
   // Cleanse zum Reinigen des leeren Systems: starke Dosierung laut Athena-Schema, 10 mL je US-Gallone (3,785 L)
   const CLEAN_ML_L = 10 / 3.785;
   // Addback: 25 Minuten einlaufen lassen, dann 30 Minuten umwälzen (wie TIMER_IN_MS/TIMER_ALL_MS in der App)
-  const TIMER_IN = 25 * 60000, TIMER_ALL = 55 * 60000;
+  const TIMER_IN = 25 * 60000, TIMER_ALL = 55 * 60000, TIMER_KEEP = 12 * 3600000; // ohne Endwerte verschwindet „Jetzt nachmessen“ nach 12 Stunden
   // Reinigungsmodus: Cleanse-Lösung läuft 24 oder 48 Stunden; die Menge wird als Eintrag mit diesem Zelt-Kennzeichen gebucht (zählt im Vorrat, in keinem Durchgang)
   const CLEAN_TENT = "clean";
   const cleanEnd = (t) => t.cleanStart + (t.cleanHours === 48 ? 48 : 24) * 3600000;
@@ -2220,7 +2220,7 @@ const Core = (function () {
   // Plätze je Zelt = Tent.slots (leer = Pflanzen der eingetragenen Sorten, sonst 1). Zeiten sind FAUSTREGELN und so beschriftet:
   // Anzucht REACH_NURSE Tage vor dem Einzug, Zelt belegt = Wachstum (vegWeeks, sonst 5 Wochen) + Blüte (bloomWeeks, sonst 9) + REACH_GAP Tage fürs Reinigen.
   // Regel des Nutzers: spätestens 2,5 Wochen (18 Tage) vor der Ernte neu ansetzen = 21 Tage Anzucht, davon 3 Tage, in denen das Zelt gereinigt wird (seit 16.12.2026)
-  const REACH_NURSE = 21, REACH_GAP = 3;
+  const REACH_NURSE = 21, REACH_GAP = 3, REACH_DRY = 10; // REACH_DRY: Trocknen im Zelt, Faustregel
   const tentSlots = (t) => { const n = parseInt(t.slots, 10); return n > 0 ? Math.min(99, n) : Math.max(1, (t.strains || []).reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0)); };
   function seedReach(s, nowTs) {
     // Was schon in der Anzucht steht, zählt mit und füllt die nächsten Durchgänge der Reihe nach
@@ -2228,7 +2228,10 @@ const Core = (function () {
     const q = s.tents.map((t) => { const h = isActive(t) ? harvest(t) : null, veg = Math.round((num(t.vegWeeks) || 5) * 7), bloom = Math.round((num(t.bloomWeeks) || 9) * 7);
       // Läuft das Zelt ohne Blüte-Datum, wird der Rest aus der geplanten Dauer geschätzt
       const vs = parseDate(t.vegStart), left = h ? Math.max(0, h.daysLeft) : isActive(t) ? Math.max(0, veg + bloom - (vs ? daysBetween(vs, day0) : 0)) : -REACH_GAP;
-      return { t, need: tentSlots(t), free: addDays(day0, left + REACH_GAP), len: veg + bloom, cur: isActive(t) ? addDays(day0, left) : null }; });
+      // Leeres Zelt: frei erst nach einer laufenden Reinigung (+1 Tag ablassen und spülen) bzw. nach dem Trocknen im Zelt (+ Reinigen)
+      const dOf = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+      const busy = isActive(t) ? null : isDrying(t) ? addDays(dOf(t.harvestTs), REACH_DRY + REACH_GAP) : t.cleanStart > 0 ? addDays(dOf(cleanEnd(t)), 1) : null;
+      return { t, need: tentSlots(t), free: busy && busy > day0 ? busy : addDays(day0, left + REACH_GAP), len: veg + bloom, cur: isActive(t) ? addDays(day0, left) : null }; });
     let stock = stock0, box = inBox, short = null; const runs = [];
     for (let i = 0; i < 24 && q.length; i++) {
       q.sort((a, b) => a.free - b.free);
@@ -2585,7 +2588,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, CLEAN_TENT, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3043,7 +3046,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const timerFollows = (d, k) => { const p = C.parseDate(d.date); return !!(k.result && k.result.sum > 0) && !(p && C.iso(p) !== C.iso(C.today())); };
   // Addback-Timer: einlaufen lassen, umwälzen, dann Endwerte eintragen (wie die Timer-Karte der App; ohne Meldung, die Seite zählt nur, solange sie offen ist)
   function timerCard() {
-    const tm = (state.timers || []).find((x) => x.tent === T().id); // nur das gewählte Zelt, die anderen meldet die Übersicht
+    const tm = (state.timers || []).find((x) => x.tent === T().id && Date.now() - x.start < C.TIMER_KEEP); // nur das gewählte Zelt, die anderen meldet die Übersicht
     if (!tm) return "";
     const dt = Date.now() - tm.start, tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || "", ph = dt < C.TIMER_IN ? 0 : dt < C.TIMER_ALL ? 1 : 2;
     const end = ph === 0 ? tm.start + C.TIMER_IN : tm.start + C.TIMER_ALL, R = 40, L = 2 * Math.PI * R, frac = Math.min(1, dt / C.TIMER_ALL);
@@ -3309,7 +3312,7 @@ if (typeof module !== "undefined") module.exports = Core;
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
     // Addback umgewälzt: Endwerte eintragen; Reinigungsmodus läuft oder ist fertig
-    (state.timers || []).forEach((tm) => { if (Date.now() - tm.start < C.TIMER_ALL) return; const tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || "";
+    (state.timers || []).forEach((tm) => { const age = Date.now() - tm.start; if (age < C.TIMER_ALL || age >= C.TIMER_KEEP) return; const tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || "";
       html += '<div class="info warn"><b>' + esc("Jetzt nachmessen" + (tn ? " · " + tn : "")) + "</b>Der Addback ist umgewälzt. Trag EC und pH als Endwerte ein." + '<button class="btn" data-act="hometent" data-v="' + esc(tm.tent) + '" style="margin-top:10px">Endwerte eintragen</button></div>'; });
     html += state.tents.map(cleanLine).join("");
     html += planCard(T()) + coachCard() + wayCard(T());
@@ -3545,7 +3548,7 @@ if (typeof module !== "undefined") module.exports = Core;
       (r.tight ? '<p class="hint" style="color:#f2a93b">Achtung: Zeitweise müssten mehr Pflanzen in die Anzucht, als dort Plätze sind (' + r.cap + ").</p>" : "") +
       "<h3>Plätze</h3>" + state.tents.map((t) => '<div class="slotrow"><span>' + esc(t.name) + "</span>" + step("slots", t.id, C.tentSlots(t)) + "</div>").join("") +
       '<div class="slotrow"><span>Anzucht</span>' + step("seedslots", "", r.cap) + "</div>" +
-      hint("Gerechnet mit einem Samen je Platz. Faustregel: spätestens " + (C.REACH_NURSE - C.REACH_GAP) + " Tage (2,5 Wochen) vor der Ernte neu ansetzen, " + C.REACH_GAP + " Tage zum Reinigen, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen). Keimt ein Samen nicht, reicht es entsprechend kürzer."));
+      hint("Gerechnet mit einem Samen je Platz. Faustregel: spätestens " + (C.REACH_NURSE - C.REACH_GAP) + " Tage (2,5 Wochen) vor der Ernte neu ansetzen, " + C.REACH_GAP + " Tage zum Reinigen, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen). Trocknet ein Zelt selbst, zählen " + C.REACH_DRY + " Tage Trocknen dazu, bei einer laufenden Reinigung ihr Ende plus ein Tag zum Spülen. Keimt ein Samen nicht, reicht es entsprechend kürzer."));
   }
   const SUP_CATS = [["soil", "Erde & Töpfe"], ["train", "Training"], ["harvest", "Ernte"], ["other", "Sonstiges"]];
   const SUP_IDEAS = { soil: ["Erde", "Kokos", "Töpfe", "Untersetzer", "Anzuchtwürfel"], train: ["Pflanzendraht", "Netz", "Clips", "Bambusstäbe"], harvest: ["Handschuhe", "Schere", "Gläser", "Trockennetz", "Feuchtepacks"], other: ["Gelbtafeln", "Spritzen", "pH-Eichlösung", "Filter"] };
