@@ -2896,7 +2896,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const off = t.active === "off";
     return card(t.name + (off ? " ist pausiert" : " ist leer"), hint(off ? "Du hast dieses Zelt pausiert. Es gibt keinen Rundgang und keine Erinnerungen, bis du es wieder einschaltest." : "In diesem Zelt ist keine Sorte eingetragen. Die App behandelt es deshalb als leer: kein Rundgang und keine Erinnerungen.", true) +
       (off ? "" : '<button class="btn" data-act="sheet" data-v="tent" style="margin:10px 0">Sorten eintragen</button>') + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="active" data-v="' + (off ? "auto" : "on") + '">' + (off ? "Zelt wieder einschalten" : "Trotzdem als aktiv nutzen") + '</button><button class="ghost" data-act="sheet" data-v="tent">Zelt</button></div>' +
-      (off ? "" : '<button class="ghost" data-act="planopen" style="margin-top:10px">Durchgang planen: Termine bis zur Ernte</button>' + cleanBox(t)) + hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
+      (off ? "" : '<button class="ghost" data-act="planopen" style="margin-top:10px">Durchgang planen: Termine bis zur Ernte</button>') + cleanBox(t) + hint("Verlauf, Kalender und abgeschlossene Durchgänge bleiben erhalten."), true);
   }
 
   // ------------------------------------------------------------ Heute: Hydro
