@@ -3052,6 +3052,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const end = ph === 0 ? tm.start + C.TIMER_IN : tm.start + C.TIMER_ALL, R = 40, L = 2 * Math.PI * R, frac = Math.min(1, dt / C.TIMER_ALL);
     const ring = '<svg class="tring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="9"/><circle class="tarc" cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + L.toFixed(1) + '" stroke-dashoffset="' + (L * (1 - frac)).toFixed(1) + '" transform="rotate(-90 50 50)" data-start="' + tm.start + '" data-len="' + L.toFixed(1) + '"/></svg>';
     const head = '<div class="row" style="align-items:center;gap:14px"><div class="tbox">' + ring + '<b class="tmr" data-end="' + end + '" data-start="' + tm.start + '" data-phase="' + ph + '">' + (ph === 2 ? "✓" : clockOf(end - Date.now())) + "</b></div><div style=\"flex:1\"><b style=\"font-size:22px;font-weight:900;color:var(--accent)\">" + ["Einlaufen lassen", "Umwälzen", "Jetzt nachmessen"][ph] + "</b><div style=\"font-weight:600\">" + esc(tn) + "</div>" + hint(["Addback langsam in den Kreislauf geben.", "System arbeiten lassen, noch nicht messen. Danach fragt dich die App nach EC und pH.", "Alles ist umgewälzt. Miss EC und pH und trag die Endwerte ein."][ph]) + (ph < 2 ? '<button class="ghost" data-act="endskip" style="margin-top:6px">Timer beenden</button>' : "") + "</div></div>";
+    if (ui.endFor !== tm.tent) { ui.endFor = tm.tent; ui.endEc = ""; ui.endPh = ""; } // Eingaben gehören zu einem Zelt
     if (ph < 2) return card(null, head);
     const e = state.entries.slice().reverse().find((x) => x.tent === tm.tent && x.ts === tm.start), tt = state.tents.find((x) => x.id === tm.tent);
     const goal = tt ? (C.num(tt.stage === "Veg" ? tt.phVeg : tt.phFlower) || C.soll(tt.stage, tt.week).ph) : null, ecNow = C.num(ui.endEc);
@@ -3109,7 +3110,7 @@ if (typeof module !== "undefined") module.exports = Core;
     } else {
       const k = hydroCalc(t);
       if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
-      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: C.num(d.phAfter), bal: C.num(d.bal) || 0, phDown: C.num(d.phDown) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
+      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: timerFollows(d, k) ? null : C.num(d.phAfter), bal: C.num(d.bal) || 0, phDown: C.num(d.phDown) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
       if (d.added.includes(99) && k.liters > 0) e.cleanse = r1(k.so.cleanse * k.liters / 10);   // Cleanse zählt mit genau der angezeigten Menge
     }
     const airT = C.num(d.airT), rhv = C.num(d.rh);
