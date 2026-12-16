@@ -776,6 +776,11 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes lanegrow{from{transform:scaleX(0)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.lanes.fresh .lanebar i{animation:none}}
 .reachrow.first b{font-size:15px}.reachrow.first span{color:var(--accent);font-weight:700}
+
+/* ---------- Addback-Timer */
+.tbox{position:relative;flex:none;width:96px;height:96px}.tbox .tring{width:96px;height:96px}
+.tbox .tmr{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--ink)}
+.tarc{transition:stroke-dashoffset 1s linear}
 </style>
 </head>
 <body>
@@ -1572,7 +1577,7 @@ const GUIDE = {
      "so": [
       "Strom für Pumpen aus, System ablassen.",
       "Pflanzenreste, Wurzeln, Netztöpfe und Blähton herausnehmen.",
-      "Mit frischem Wasser füllen, Reiniger dazu und ein bis zwei Stunden umwälzen lassen.",
+      "Mit frischem Wasser füllen, Cleanse in starker Dosierung dazu und 24 oder 48 Stunden umwälzen lassen (in der App: Reinigungsmodus).",
       "Ablassen, Wannen, Deckel und Schläuche mit Schwamm oder Bürste von Belag befreien.",
       "Sprudelsteine und Pumpe ausspülen, verkalkte oder schleimige Sprudelsteine ersetzen.",
       "Zweimal mit klarem Wasser füllen, kurz umwälzen, ablassen.",
@@ -1830,6 +1835,9 @@ const Core = (function () {
       n.devices = (Array.isArray(t.devices) ? t.devices : []).filter(Boolean).map((d, i) => ({ id: d.id || "d" + i, name: String(d.name || ""), watts: String(d.watts == null ? "" : d.watts), hVeg: String(d.hVeg == null ? "0" : d.hVeg), hFlower: String(d.hFlower == null ? "0" : d.hFlower), light: d.light !== false }));
       n.wet = Array.isArray(t.wet) ? t.wet.map(String) : [];
       n.harvestTs = typeof t.harvestTs === "number" && t.harvestTs > 0 ? t.harvestTs : 0;
+      // Reinigungsmodus: Start (0 = keine Reinigung) und Dauer 24 oder 48 Stunden
+      n.cleanStart = typeof t.cleanStart === "number" && t.cleanStart > 0 ? t.cleanStart : 0;
+      n.cleanHours = +t.cleanHours === 48 ? 48 : 24;
       n.chart = t.chart === "2021" ? "2021" : "2026";
       n.substrate = ["light", "all", "coco"].includes(t.substrate) ? t.substrate : "light";
       n.feed = t.feed === "athena" ? "athena" : "";
@@ -1848,6 +1856,8 @@ const Core = (function () {
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
     s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0 }));
+    // Addback-Timer wie in der App: { tent, start }; am Ende werden EC und pH als Endwerte eingetragen
+    s.timer = o.timer && typeof o.timer === "object" && o.timer.tent && typeof o.timer.start === "number" ? { tent: String(o.timer.tent), start: o.timer.start } : null;
     s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) , min: Math.min(999, Math.max(0, parseInt(x.min, 10) || 0)) }));
     s.seedLightH = String(o.seedLightH || ""); s.seedDimPct = String(o.seedDimPct || "");
     s.seedSlots = Math.min(99, Math.max(1, parseInt(o.seedSlots, 10) || 3));
@@ -2103,6 +2113,12 @@ const Core = (function () {
   }
   // Cleanse zum Reinigen des leeren Systems: starke Dosierung laut Athena-Schema, 10 mL je US-Gallone (3,785 L)
   const CLEAN_ML_L = 10 / 3.785;
+  // Addback: 25 Minuten einlaufen lassen, dann 30 Minuten umwälzen (wie TIMER_IN_MS/TIMER_ALL_MS in der App)
+  const TIMER_IN = 25 * 60000, TIMER_ALL = 55 * 60000;
+  // Reinigungsmodus: Cleanse-Lösung läuft 24 oder 48 Stunden; die Menge wird als Eintrag mit diesem Zelt-Kennzeichen gebucht (zählt im Vorrat, in keinem Durchgang)
+  const CLEAN_TENT = "clean";
+  const cleanEnd = (t) => t.cleanStart + (t.cleanHours === 48 ? 48 : 24) * 3600000;
+  const cleanLeft = (t, now) => { const ms = Math.max(0, cleanEnd(t) - (now || Date.now())), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min"; };
   // Geplante Wachstumsdauer, echte Wachstumswoche und Ausblick auf Blüte und Ernte: wie Logic.vegPlan/vegWeekReal/outlook in der App
   function vegPlan(t) { const n = Math.round(num(t.vegWeeks)); return n >= 1 && n <= 52 ? n : null; }
   function vegWeekReal(t) { const p = phaseNow(t); return p && p.stage === "Veg" ? Math.floor((p.day - 1) / 7) + 1 : null; }
@@ -2566,7 +2582,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    TIMER_IN, TIMER_ALL, CLEAN_TENT, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2979,17 +2995,17 @@ if (typeof module !== "undefined") module.exports = Core;
 
   function todayHydro(t) {
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = hydroCalc(t);
-    let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
+    let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + (t.cleanStart > 0 ? cleanRunCard(t) : "") + reminderBoxes(t) + timerCard() + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
     html += tip(t, step);
     if (step === 0) html += card("Kontrolle vor dem Mischen", todayTasks(t) + hint("Erst einmal durchs System schauen.") + checkCards(t)) + stepNav(0, "Weiter zum Messen");
     if (step === 1) html += card("Messen", field("Systemvolumen", "tent.vol", t.vol, { unit: "L" }) + '<div style="height:12px"></div>' +
       (p ? hint("Phase und Woche kommen aus deinen Startdaten.") : seg("stage", [["Veg", "Wachstum"], ["Flower", "Blüte"]], t.stage) + '<div style="height:10px"></div>' + pills("week", C.weeks(t.stage).map((w) => [w, C.weekLabel(w)]), t.week)) +
       out("plan") + '<div class="row">' + field("Ziel-EC", "tent.target", t.target) + field("Ist-EC gemessen", "tent.actual", t.actual) + '</div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="hint" style="flex:1">Ist-EC fein einstellen</span><button class="round" data-act="ec" data-v="-1">−</button><button class="round" data-act="ec" data-v="1">+</button></div><div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "5,4" }) + field("Wasser", "draft.temp", d.temp, { unit: "°C", ph: "19" }) + "</div>" + out("soll")) + stepNav(1, k.result && k.result.sum > 0 ? "Weiter zum Mischen" : "Weiter");
     if (step === 2) html += card("Dosierung", out("dosing"), !!(k.result && !k.result.message)) +
-      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Addback nach Athena</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["18,9-L-Eimer zu 90 % mit Osmosewasser füllen, bei kleinen Addbacks zu 50 %.", "Flaschen einzeln in dieser Reihenfolge zugeben und nach jeder umrühren: Balance, Grow B, Grow A, Bloom B, Bloom A, PK, CaMg, Cleanse.", "Nie direkt in den Control Bucket kippen. Die Mischung langsam über etwa 25 Minuten einlaufen lassen.", "30 Minuten umwälzen, dann EC und pH nachmessen.", "Höchstens 500 mL je Flasche pro Eimer, sonst auf mehrere Eimer verteilen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
-    if (step === 3) html += card("pH einstellen", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH-Minus genutzt", "draft.phDown", d.phDown, { unit: "mL", ph: "0" }) + "</div>" + hint("Balance hebt den pH nur an. Liegt er nach dem Dünger noch zu hoch, trag hier das pH-Minus ein, das du gebraucht hast.") + field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" })) + stepNav(3, "Weiter zum Speichern");
+      card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Addback nach Athena</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["18,9-L-Eimer zu 90 % mit Osmosewasser füllen, bei kleinen Addbacks zu 50 %.", "Flaschen einzeln in dieser Reihenfolge zugeben und nach jeder umrühren: Balance, Grow B, Grow A, Bloom B, Bloom A, PK, CaMg, Cleanse.", "Nie direkt in den Control Bucket kippen. Die Mischung langsam über etwa 25 Minuten einlaufen lassen.", "30 Minuten umwälzen, dann EC und pH nachmessen und als Endwerte eintragen (fragt der Timer ab).", "Höchstens 500 mL je Flasche pro Eimer, sonst auf mehrere Eimer verteilen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
+    if (step === 3) html += card("pH einstellen", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH-Minus genutzt", "draft.phDown", d.phDown, { unit: "mL", ph: "0" }) + "</div>" + hint("Balance hebt den pH nur an. Liegt er nach dem Dünger noch zu hoch, trag hier das pH-Minus ein, das du gebraucht hast.") + (timerFollows(d, k) ? '<p class="hint ink">EC und pH nach dem Umwälzen trägst du ein, wenn der Timer durch ist. Erst dann ist alles gemischt und die Werte stimmen.</p>' : field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" }))) + stepNav(3, "Weiter zum Speichern");
     if (step === 4) html += card("Ins Tagebuch", '<button class="check ' + (d.change ? "on" : "") + '" data-act="dchange"><i>' + (d.change ? "✓" : "") + "</i><div><b>Kompletter Wasserwechsel</b><span>Zählt für die Wasserwechsel-Erinnerung.</span></div></button>" + diary(d, false) +
-      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">' + (k.result && k.result.sum > 0 ? "Als angemischt speichern" : "Nur Messung speichern") + "</button></div>" + hint("Nach dem Addback: etwa 25 Minuten einlaufen lassen, 30 Minuten umwälzen, dann nachmessen."));
+      '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">' + (k.result && k.result.sum > 0 ? "Als angemischt speichern" : "Nur Messung speichern") + "</button></div>" + hint("Nach dem Addback: etwa 25 Minuten einlaufen lassen, 30 Minuten umwälzen. Dann fragt dich der Timer nach EC und pH."));
     return html;
   }
 
@@ -3020,6 +3036,53 @@ if (typeof module !== "undefined") module.exports = Core;
     if (step === 4) html += card("Runoff · freiwillig", hint("Wenn unten Wasser aus dem Topf läuft, kannst du es auffangen und messen. Steigt der EC von Mal zu Mal, sammelt sich Dünger in der Erde: dann einmal nur mit Wasser gießen.") + '<div class="row">' + field("Runoff-EC", "draft.roEc", d.roEc || "", { ph: "1,4" }) + field("Runoff-pH", "draft.roPh", d.roPh || "", { ph: "6,3" }) + "</div>") + card("Ins Tagebuch", diary(d, true) + '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">Als gegossen speichern</button></div>');
     return html;
   }
+  // Folgt auf das Speichern ein Addback-Timer? Dann werden EC und pH erst nach dem Umwälzen als Endwerte abgefragt.
+  const timerFollows = (d, k) => { const p = C.parseDate(d.date); return !!(k.result && k.result.sum > 0) && !(p && C.iso(p) !== C.iso(C.today())); };
+  // Addback-Timer: einlaufen lassen, umwälzen, dann Endwerte eintragen (wie die Timer-Karte der App; ohne Meldung, die Seite zählt nur, solange sie offen ist)
+  function timerCard() {
+    const tm = state.timer;
+    if (!tm) return "";
+    const dt = Date.now() - tm.start, tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || "", ph = dt < C.TIMER_IN ? 0 : dt < C.TIMER_ALL ? 1 : 2;
+    const end = ph === 0 ? tm.start + C.TIMER_IN : tm.start + C.TIMER_ALL, R = 40, L = 2 * Math.PI * R, frac = Math.min(1, dt / C.TIMER_ALL);
+    const ring = '<svg class="tring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="9"/><circle class="tarc" cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + L.toFixed(1) + '" stroke-dashoffset="' + (L * (1 - frac)).toFixed(1) + '" transform="rotate(-90 50 50)" data-start="' + tm.start + '" data-len="' + L.toFixed(1) + '"/></svg>';
+    const head = '<div class="row" style="align-items:center;gap:14px"><div class="tbox">' + ring + '<b class="tmr" data-end="' + end + '" data-phase="' + ph + '">' + (ph === 2 ? "✓" : clockOf(end - Date.now())) + "</b></div><div style=\"flex:1\"><b style=\"font-size:22px;font-weight:900;color:var(--accent)\">" + ["Einlaufen lassen", "Umwälzen", "Jetzt nachmessen"][ph] + "</b><div style=\"font-weight:600\">" + esc(tn) + "</div>" + hint(["Addback langsam in den Kreislauf geben.", "System arbeiten lassen, noch nicht messen. Danach fragt dich die App nach EC und pH.", "Alles ist umgewälzt. Miss EC und pH und trag die Endwerte ein."][ph]) + (ph < 2 ? '<button class="ghost" data-act="endskip" style="margin-top:6px">Timer beenden</button>' : "") + "</div></div>";
+    if (ph < 2) return card(null, head);
+    const e = state.entries.slice().reverse().find((x) => x.tent === tm.tent && x.ts === tm.start), tt = state.tents.find((x) => x.id === tm.tent);
+    const goal = tt ? (C.num(tt.stage === "Veg" ? tt.phVeg : tt.phFlower) || C.soll(tt.stage, tt.week).ph) : null, ecNow = C.num(ui.endEc);
+    return card(null, head + '<div class="row" style="margin-top:12px">' + field("EC jetzt", "ui.endEc", ui.endEc || "", { ph: e ? C.fmt(e.target, 2) : "1,20" }) + field("pH jetzt", "ui.endPh", ui.endPh || "", { ph: "5,8" }) + "</div>" +
+      (e ? hint("Ziel war EC " + C.fmt(e.target, 2) + (goal ? " · pH " + C.fmt(goal, 1) : "") + ". Die EC übernimmt der nächste Rundgang als Ist-Wert.") : "") +
+      (e && ecNow != null && Math.abs(ecNow - e.target) >= 0.1 ? '<p class="hint" style="color:#f2a93b">' + (ecNow < e.target ? "Etwas unter dem Ziel." : "Etwas über dem Ziel.") + " Beim nächsten Addback rechnet die App mit diesem Wert weiter.</p>" : "") +
+      '<div class="row" style="margin-top:12px"><button class="ghost" data-act="endskip">Ohne Werte schließen</button><button class="btn" data-act="endsave">Endwerte speichern</button></div>');
+  }
+  const clockOf = (ms) => { const sec = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); };
+  // Reinigungsmodus (Hydro): Cleanse-Lösung 24 oder 48 Stunden durch das leere System, bevor wieder Nährlösung hineinkommt
+  const cleanSteps = (list) => list.map((x, i) => '<p class="hint ink" style="display:flex;gap:10px;margin:4px 0"><b style="flex:none;width:18px;color:var(--accent)">' + (i + 1) + "</b><span>" + esc(x) + "</span></p>").join("");
+  function cleanRunCard(t) {
+    if (C.isSoil(t)) return "";
+    const vol = C.num(t.vol), amt = vol ? vol * C.CLEAN_ML_L : null, now = Date.now();
+    if (!(t.cleanStart > 0)) {
+      const h = ui.cleanH || t.cleanHours || 24;
+      return card("Reinigungsmodus", '<p class="hint ink"><b style="font-size:17px">Cleanse-Lösung durchlaufen lassen</b></p>' + hint("Das leere System läuft mit Cleanse in starker Dosierung, bevor wieder Nährlösung hineinkommt.") + pills("cleanhours", [[24, "24 Stunden"], [48, "48 Stunden"]], h) +
+        '<div class="tiles" style="margin-top:8px">' + tile(amt ? C.fmt(amt, 0) + " mL" : "–", "Cleanse auf " + (vol ? C.fmt(vol, 0) + " L" : "dein Volumen")) + tile(C.fmt(C.CLEAN_ML_L, 1) + " mL", "je Liter") + "</div>" +
+        cleanSteps(["System leer, Pflanzen und Netztöpfe raus.", "Mit frischem Osmosewasser auf Betriebsvolumen füllen.", "Cleanse dazugeben, Pumpe und Luft an.", "Hier starten. Die Seite zählt runter, solange sie offen ist."]) +
+        (amt ? "" : '<p class="hint" style="color:#f2a93b">Ohne Systemvolumen am Zelt kann ich die Menge nicht ausrechnen und buche nichts vom Vorrat ab.</p>') +
+        '<button class="btn" data-act="cleango" style="width:100%;margin-top:10px">Reinigung starten (' + h + " h)</button>" + hint("Die Menge ist die starke Dosierung aus dem Athena-Schema (10 mL je Gallone). Dass sie für das leere System passt, ist eine Faustregel. Die Dauer wählst du selbst."));
+    }
+    const total = t.cleanHours * 3600000, prog = Math.min(1, Math.max(0, (now - t.cleanStart) / total)), end = new Date(C.cleanEnd(t));
+    if (now < C.cleanEnd(t)) return card("Reinigungsmodus", cleanTank(prog, false) + '<div class="row" style="align-items:baseline"><b style="flex:1;font-size:26px;font-weight:900">noch ' + C.cleanLeft(t, now) + '</b><b style="color:var(--accent)">' + Math.round(prog * 100) + " %</b></div>" +
+      '<p class="hint ink">' + esc("Cleanse-Lösung läuft " + t.cleanHours + " Stunden um, fertig " + C.short(end) + " um " + String(end.getHours()).padStart(2, "0") + ":" + String(end.getMinutes()).padStart(2, "0") + " Uhr. Bis dahin keine Nährlösung einfüllen.") + "</p>" +
+      '<button class="ghost" data-act="cleanstop" data-v="' + esc(t.id) + '" style="margin-top:8px">Reinigung abbrechen</button>');
+    return card("Reinigungsmodus", cleanTank(1, false) + '<b style="display:block;font-size:26px;font-weight:900;color:var(--accent)">Durchgelaufen</b>' + '<p class="hint ink">' + esc("Die Cleanse-Lösung war " + t.cleanHours + " Stunden im Kreislauf. Jetzt in dieser Reihenfolge:") + "</p>" +
+      cleanSteps(["Pumpen aus, System komplett ablassen.", "Zweimal mit klarem Wasser füllen, kurz umwälzen, ablassen.", "Erst dann frisch ansetzen und die Nährlösung einfüllen."]) +
+      '<button class="btn" data-act="cleanfin" data-v="' + esc(t.id) + '" style="width:100%;margin-top:10px">Abgelassen und gespült</button>');
+  }
+  // Kurze Zeile für Übersicht und leeres Zelt
+  function cleanLine(t) {
+    if (!(t.cleanStart > 0)) return "";
+    const now = Date.now(), done = now >= C.cleanEnd(t), prog = Math.min(1, (now - t.cleanStart) / (t.cleanHours * 3600000));
+    return '<div class="info' + (done ? " warn" : "") + '" style="margin-top:10px"><b>' + esc((done ? "Reinigung fertig · " : "Reinigung läuft · ") + t.name) + "</b>" + esc(done ? "Jetzt ablassen, zweimal klar spülen, dann frisch ansetzen." : "Noch " + C.cleanLeft(t, now) + ". Bis dahin keine Nährlösung einfüllen.") + bar(prog) +
+      '<button class="ghost" data-act="cleanopen" data-v="' + esc(t.id) + '" style="margin-top:10px">' + (done ? "Abschließen" : "Öffnen") + "</button></div>";
+  }
   const r1 = (v) => Math.round(v * 10) / 10;
   function saveEntry() {
     const t = T(), d = draft(), picked = C.parseDate(d.date);
@@ -3047,7 +3110,8 @@ if (typeof module !== "undefined") module.exports = Core;
     if (rhv != null && rhv >= 1 && rhv <= 100) e.rh = rhv;
     delete ui.draft[t.id];
     ui.step[t.id] = 1;
-    change((s) => { s.entries.push(e); if (!e.soil && e.sum > 0) C.tentOf(s).actual = C.fmt(e.target, 2); }, (e.soil ? "Gießgang" : e.sum > 0 ? "Addback" : "Messung") + " gespeichert · " + t.name + nextUp(t));
+    const back = picked && C.iso(picked) !== C.iso(C.today());
+    change((s) => { s.entries.push(e); if (!e.soil && e.sum > 0) { C.tentOf(s).actual = C.fmt(e.target, 2); if (!back) s.timer = { tent: t.id, start: ts }; } }, (e.soil ? "Gießgang" : e.sum > 0 ? "Addback" : "Messung") + " gespeichert · " + t.name + nextUp(t));
     window.scrollTo(0, 0);
     burst();
   }
@@ -3097,7 +3161,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (e.roEc != null) out.push(chip("Runoff", C.fmt(e.roEc, 2)));
       return '<span class="chips">' + out.join("") + "</span>";
     }
-    out.push(chip("EC", C.fmt(e.actual, 2) + (e.sum > 0 ? " → " + C.fmt(e.target, 2) : ""), "#338ced"));
+    out.push(chip("EC", C.fmt(e.actual, 2) + (e.ecAfter != null ? " → " + C.fmt(e.ecAfter, 2) + " gemessen" : e.sum > 0 ? " → " + C.fmt(e.target, 2) : ""), "#338ced"));
     if (e.sum > 0) out.push(chip("Dünger", C.fmt(e.sum, 1) + " mL", "#9be15d"));
     if (e.ph != null || e.phAfter != null) out.push(chip("pH", arrow(e.ph, e.phAfter, 1), "#9887ef"));
     if (e.bal > 0) out.push(chip("Balance", C.fmt(e.bal, 1), "#e24d8b"));
@@ -3240,6 +3304,10 @@ if (typeof module !== "undefined") module.exports = Core;
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
+    // Addback umgewälzt: Endwerte eintragen; Reinigungsmodus läuft oder ist fertig
+    if (state.timer && Date.now() - state.timer.start >= C.TIMER_ALL) { const tn = (state.tents.find((x) => x.id === state.timer.tent) || {}).name || "";
+      html += '<div class="info warn"><b>' + esc("Jetzt nachmessen" + (tn ? " · " + tn : "")) + "</b>Der Addback ist umgewälzt. Trag EC und pH als Endwerte ein." + '<button class="btn" data-act="hometent" data-v="' + esc(state.timer.tent) + '" style="margin-top:10px">Endwerte eintragen</button></div>'; }
+    html += state.tents.map(cleanLine).join("");
     html += planCard(T()) + coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
@@ -3641,8 +3709,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 23, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 24, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Endwerte nach dem Umwälzen", "Nach dem Addback zählt ein Timer 25 Minuten Einlaufen und 30 Minuten Umwälzen runter. Erst dann fragt die Seite nach EC und pH. Die gemessene EC übernimmt der nächste Rundgang als Ist-Wert."],
+    ["Reinigungsmodus", "Zwischen zwei Durchgängen läuft die Cleanse-Lösung 24 oder 48 Stunden durch das leere System. Die Seite zählt runter und sagt, wann du ablassen und spülen kannst."],
     ["Wie lange reichen meine Samen?", "Im Vorrat: Plätze je Zelt und in der Anzucht einstellen, dann siehst du die nächsten Durchgänge als Zeitstrahl und bis wann du Samen nachkaufen musst."],
     ["Samenbank als Sammelkarten", "Tütchen zum Durchwischen, jede Sorte in ihrer eigenen Farbe. Antippen dreht die Karte um. Dieselbe Farbe trägt die Sorte im Zelt-Bild."],
     ["Zubehör mit Mindestbestand", "Im Fach „Nachkaufen ab“ setzen: Dann landet es schon vor dem letzten Stück auf der Einkaufsliste."],
@@ -3908,14 +3978,15 @@ if (typeof module !== "undefined") module.exports = Core;
   // Neustart: Zelt für den nächsten Durchgang vorbereiten (Schritte aus dem Wissen, Kapitel „Neu starten“)
   const cleanItem = (t) => guideItem(C.isSoil(t) ? "r-erde" : "r-hydro");
   function cleanBox(t) {
+    if (t.cleanStart > 0) return cleanLine(t);
     if (!Array.isArray(t.clean)) return '<button class="ghost" data-act="cleanstart" style="margin-top:10px">Zelt reinigen: Anleitung starten</button>';
     const n = cleanItem(t).so.length;
     return '<div class="info" style="margin-top:10px"><b>Zelt vorbereiten</b>' + esc(t.clean.length + " von " + n + " Schritten erledigt") + bar(t.clean.length / n) + '<button class="btn" data-act="sheet" data-v="reset" style="margin-top:10px">' + (t.clean.length ? "Weitermachen" : "Jetzt sauber machen") + "</button></div>";
   }
   function sheetReset() {
     const t = T(), it = cleanItem(t), done = Array.isArray(t.clean) ? t.clean : [], vol = C.num(t.vol), all = done.length >= it.so.length;
-    return sheetWrap("Zelt vorbereiten", kloniSays(t.name + " neu starten", "Bevor neue Pflanzen einziehen, machen wir einmal gründlich sauber. Hak ab, was erledigt ist. Du kannst jederzeit pausieren.") + cleanTank(done.length / it.so.length, C.isSoil(t)) + '<div class="bar" style="margin:12px 0"><i style="width:' + Math.round(done.length * 100 / it.so.length) + '%"></i></div>' +
-      (!C.isSoil(t) ? card("Reiniger", '<div class="tiles">' + tile(vol ? C.fmt(vol * C.CLEAN_ML_L, 0) + " mL" : "–", "Cleanse auf " + (vol ? C.fmt(vol, 0) + " L" : "dein Volumen")) + tile(C.fmt(C.CLEAN_ML_L, 1) + " mL", "je Liter") + "</div>" + hint("Das ist die starke Dosierung aus dem Athena-Schema (10 mL je Gallone). Athena nennt sie für starke Verschmutzung und das letzte Spülen. Dass sie für ein leeres System reicht, ist eine Faustregel.") + hint("Alkohol (Isopropanol 70 %) nur auf dem Lappen für Flächen, Deckel und Werkzeug. Nicht ins Wasser, nicht an die pH-Elektrode. Lampe aus, lüften, kein offenes Feuer.")) : "") +
+    return sheetWrap("Zelt vorbereiten", kloniSays(t.name + " neu starten", "Bevor neue Pflanzen einziehen, machen wir einmal gründlich sauber. Hak ab, was erledigt ist. Du kannst jederzeit pausieren.") + (t.cleanStart > 0 ? "" : cleanTank(done.length / it.so.length, C.isSoil(t))) + '<div class="bar" style="margin:12px 0"><i style="width:' + Math.round(done.length * 100 / it.so.length) + '%"></i></div>' +
+      (!C.isSoil(t) ? cleanRunCard(t) + hint("Alkohol (Isopropanol 70 %) nur auf dem Lappen für Flächen, Deckel und Werkzeug. Nicht ins Wasser, nicht an die pH-Elektrode. Lampe aus, lüften, kein offenes Feuer.") : "") +
       card("Schritt für Schritt", it.so.map((x, i) => '<button class="check ' + (done.includes(i) ? "on" : "") + '" data-act="cleanstep" data-v="' + i + '"><i>' + (done.includes(i) ? "✓" : "") + "</i><div><b>" + (i + 1) + ". " + esc(x) + "</b></div></button>").join("")) + info("Darauf achten", it.achtung, true) +
       '<div class="row" style="margin-top:14px"><button class="ghost" data-act="closesheet">Später weitermachen</button><button class="btn" data-act="cleandone"' + (all ? "" : ' style="opacity:.55"') + ">" + (all ? "Fertig, Zelt ist bereit" : "Trotzdem abschließen") + "</button></div>", true);
   }
@@ -4456,6 +4527,27 @@ if (typeof module !== "undefined") module.exports = Core;
     level(v) { change((s) => { s.level = v; }); },
     climflip(v) { ui.night[T().id] = v === "1"; ui.climJust = true; render(); ui.climJust = false; buzz(8); },
     wissengo(v) { ui.wissen = v || ""; ui.sheet = "wissen"; render(); $("sheet").scrollTop = 0; },
+    endsave() {
+      const tm = state.timer; if (!tm) return;
+      const ec = C.num(ui.endEc), p = C.num(ui.endPh), okEc = ec != null && ec >= 0 && ec <= 10 ? ec : null, okPh = p != null && p >= 2 && p <= 12 ? p : null;
+      if (okEc == null && okPh == null) return toast("Erst EC oder pH eintragen.");
+      ui.endEc = ""; ui.endPh = "";
+      buzz(12);
+      change((s) => { const e = s.entries.slice().reverse().find((x) => x.tent === tm.tent && x.ts === tm.start); if (e) { if (okEc != null) e.ecAfter = okEc; if (okPh != null) e.phAfter = okPh; }
+        if (okEc != null) { const t = s.tents.find((x) => x.id === tm.tent); if (t) t.actual = C.fmt(okEc, 2); } s.timer = null; }, "Endwerte gespeichert");
+    },
+    endskip() { change((s) => { s.timer = null; }); },
+    cleanhours(v) { ui.cleanH = +v === 48 ? 48 : 24; const y = $("sheet").scrollTop; render(); $("sheet").scrollTop = y; },
+    cleango() {
+      const t = T(), h = ui.cleanH || t.cleanHours || 24, vol = C.num(t.vol), amt = vol ? Math.round(vol * C.CLEAN_ML_L * 10) / 10 : null, now = Date.now();
+      buzz(12);
+      change((s) => { const x = s.tents.find((y) => y.id === t.id); if (!x) return; x.cleanStart = now; x.cleanHours = h;
+        if (amt) s.entries.push({ id: C.newId("e"), ts: now, tent: C.CLEAN_TENT, stage: x.stage, week: x.week, vol, target: 0, actual: 0, ph: null, phAfter: null, bal: 0, temp: null, ml: [0, 0, 0, 0, 0, 0], sum: 0, n: 1, change: false, note: "Reinigung " + x.name + " (" + h + " h)", cleanse: amt }); },
+        "Reinigung läuft " + h + " Stunden" + (amt ? " · " + C.fmt(amt, 0) + " mL Cleanse gebucht" : ""));
+    },
+    cleanstop(v) { change((s) => { const x = s.tents.find((y) => y.id === (v || s.cur)); if (x) x.cleanStart = 0; }, "Reinigung abgebrochen"); },
+    cleanfin(v) { buzz(12); change((s) => { const x = s.tents.find((y) => y.id === (v || s.cur)); if (!x) return; x.cleanStart = 0; if (Array.isArray(x.clean)) x.clean = Array.from(new Set(x.clean.concat([2, 5]))).sort((a, b) => a - b); }, "Reinigung erledigt · bereit für frisches Wasser"); },
+    cleanopen(v) { ui.sheet = "reset"; change((s) => { s.cur = v; }); $("sheet").scrollTop = 0; },
     cleanstart() { ui.sheet = "reset"; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (t && !Array.isArray(t.clean)) t.clean = []; }); $("sheet").scrollTop = 0; },
     cleanstep(v) { const y = $("sheet").scrollTop; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (!t) return; const c = Array.isArray(t.clean) ? t.clean : [], i = +v; t.clean = c.includes(i) ? c.filter((x) => x !== i) : c.concat([i]); }); $("sheet").scrollTop = y; },
     cleandone() { ui.sheet = null; change((s) => { const t = s.tents.find((x) => x.id === s.cur); if (t) delete t.clean; }, "Zelt ist bereit für den nächsten Durchgang"); },
@@ -4534,6 +4626,17 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   document.addEventListener("touchmove", scrub, { passive: true });
   document.addEventListener("mousemove", scrub);
+  // Addback-Timer: Uhr und Ring jede Sekunde nachführen; beim Wechsel der Phase einmal neu zeichnen (nicht, während getippt wird)
+  setInterval(() => {
+    if (document.hidden || !state.timer) return;
+    const now = Date.now();
+    document.querySelectorAll(".tmr").forEach((el) => {
+      const end = +el.dataset.end, ph = +el.dataset.phase, nowPh = now - state.timer.start < C.TIMER_IN ? 0 : now - state.timer.start < C.TIMER_ALL ? 1 : 2;
+      if (nowPh !== ph) { const a = document.activeElement; if (!(a && a.tagName === "INPUT")) render(); return; }
+      if (ph < 2) el.textContent = clockOf(end - now);
+    });
+    document.querySelectorAll(".tarc").forEach((el) => { const L = +el.dataset.len; el.setAttribute("stroke-dashoffset", (L * (1 - Math.min(1, (now - +el.dataset.start) / C.TIMER_ALL))).toFixed(1)); });
+  }, 1000);
   setInterval(() => { if (!document.hidden && !ui.sheet && state.setupDone && !lockedRaw) { const li = C.light(T()); document.body.classList.toggle("night", !!li && !li.on); } }, 60000);
   // Offline-Modus: Die Seite wird beim Besuch abgelegt und startet danach auch ohne Netz (nur über den https-Link möglich).
   let offlineReady = false;
