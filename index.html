@@ -781,6 +781,10 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .tbox{position:relative;flex:none;width:96px;height:96px}.tbox .tring{width:96px;height:96px}
 .tbox .tmr{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--ink)}
 .tarc{transition:stroke-dashoffset 1s linear}
+
+/* Übersicht: Zeilen in „Jetzt zu tun“ */
+.todo{display:flex;align-items:center;gap:10px;width:100%;padding:8px 2px;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;font-size:15px;text-align:left;border-radius:10px;cursor:pointer}
+.todo span{flex:1}.todo b{color:var(--muted);font-size:18px}.todo:active{background:rgba(255,255,255,.06)}
 </style>
 </head>
 <body>
@@ -1855,7 +1859,7 @@ const Core = (function () {
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
-    s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0 }));
+    s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0, label: typeof x.label === "number" && x.label > 0 ? x.label : 0 }));
     // Addback-Timer wie in der App: je Zelt höchstens einer, { tent, start }; am Ende werden EC und pH als Endwerte eingetragen.
     // Früher gab es nur einen ("timer"), der wird weiter gelesen und als erster mitgeschrieben, damit ältere Fassungen ihn finden.
     { const okT = (x) => x && typeof x === "object" && x.tent && typeof x.start === "number" ? { tent: String(x.tent), start: x.start } : null, by = {};
@@ -3294,7 +3298,18 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  const renderHome = () => folding("home", ["Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  const renderHome = () => folding("home", ["Jetzt zu tun", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  // „Jetzt zu tun“: Endwerte nach einem Addback, Reinigung, Termine und Fälliges von heute über alle Zelte in einer Karte (wie TodoCard in der App)
+  function todoCard(t0, many) {
+    const rows = [], seen = {}, now = Date.now();
+    (state.timers || []).forEach((tm) => { const age = now - tm.start, tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || ""; if (age >= C.TIMER_ALL && age < C.TIMER_KEEP) rows.push(["#f2a93b", "EC und pH nachmessen" + (tn ? " · " + tn : ""), "hometent", tm.tent]); });
+    state.tents.filter((t) => t.cleanStart > 0).forEach((t) => rows.push(C.cleanEnd(t) <= now ? ["#f2a93b", "Reinigung fertig: ablassen und spülen · " + t.name, "cleanopen", t.id] : ["#9db8a3", "Reinigung läuft, noch " + C.cleanLeft(t, now) + " · " + t.name, "cleanopen", t.id]));
+    state.tents.forEach((t) => {
+      state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).forEach((k) => { if (seen["t" + k.id]) return; seen["t" + k.id] = 1; rows.push(["#e24d8b", k.title + (many && k.tent ? " · " + t.name : ""), "hometent", t.id]); });
+      C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).forEach((r) => { const ti = r.title.replace(" · " + t.name, ""); if (seen[r.id + ti]) return; seen[r.id + ti] = 1; rows.push(["#00a888", ti + (many ? " · " + t.name : ""), "hometent", t.id]); });
+    });
+    return card("Jetzt zu tun", rows.length ? rows.map((r) => '<button class="todo" data-act="' + r[2] + '" data-v="' + esc(r[3]) + '"><i class="dot" style="--c:' + r[0] + '"></i><span>' + esc(r[1]) + "</span><b>›</b></button>").join("") : '<p class="hint ink" style="font-weight:600">✓ Heute steht nichts an.</p>');
+  }
   function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
     let html = state.tents.map((t) => {
@@ -3307,15 +3322,10 @@ if (typeof module !== "undefined") module.exports = Core;
           body += '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(m.airT, 1) + " °C", "Luft") + tile(C.fmt(m.rh, 0) + " %", "Feuchte") + tile(C.fmt(v, 2) + " kPa", "VPD") + '</div><p class="hint"' + (off ? ' style="color:var(--red)"' : "") + ">" + esc("Von Hand gemessen am " + C.short(m.ts) + " · VPD " + (off ? off + " dem Soll" : "im Soll") + " (" + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + ")") + "</p>";
         }
         body += '<p class="hint ink">' + esc(!last ? "Noch kein Eintrag in diesem Durchgang." : last.soil ? "Zuletzt gegossen " + C.ago(last.ts) + " · " + C.fmt(last.vol, 1) + " L" : (last.sum > 0 ? "Letzter Addback " : last.change ? "Wasserwechsel " : "Letzte Messung ") + C.ago(last.ts) + " · EC " + C.fmt(last.sum > 0 ? last.target : last.actual, 2) + (last.ph != null ? " · pH " + C.fmt(last.ph, 1) : "")) + "</p>";
-        const due = state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).map((k) => ["#e24d8b", k.title]).concat(C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).map((r) => ["#00a888", r.title])).filter((l, n, all) => all.findIndex((o) => o[1].replace(" · " + t.name, "") === l[1].replace(" · " + t.name, "")) === n);
-        body += due.map((l) => '<div style="font-weight:600;font-size:14px"><i class="dot" style="--c:' + l[0] + '"></i> ' + esc(l[1]) + "</div>").join("");
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
-    // Addback umgewälzt: Endwerte eintragen; Reinigungsmodus läuft oder ist fertig
-    (state.timers || []).forEach((tm) => { const age = Date.now() - tm.start; if (age < C.TIMER_ALL || age >= C.TIMER_KEEP) return; const tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || "";
-      html += '<div class="info warn"><b>' + esc("Jetzt nachmessen" + (tn ? " · " + tn : "")) + "</b>Der Addback ist umgewälzt. Trag EC und pH als Endwerte ein." + '<button class="btn" data-act="hometent" data-v="' + esc(tm.tent) + '" style="margin-top:10px">Endwerte eintragen</button></div>'; });
-    html += state.tents.map(cleanLine).join("");
+    html = todoCard(t0, many) + html;
     html += planCard(T()) + coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
@@ -3717,8 +3727,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 24, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 25, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Jetzt zu tun", "Die Übersicht beginnt mit einer Karte für alles, was heute ansteht: nachmessen, Reinigung, Termine. Antippen führt direkt hin."],
     ["Endwerte nach dem Umwälzen", "Nach dem Addback zählt ein Timer 25 Minuten Einlaufen und 30 Minuten Umwälzen runter. Erst dann fragt die Seite nach EC und pH. Die gemessene EC übernimmt der nächste Rundgang als Ist-Wert."],
     ["Reinigungsmodus", "Zwischen zwei Durchgängen läuft die Cleanse-Lösung 24 oder 48 Stunden durch das leere System. Die Seite zählt runter und sagt, wann du ablassen und spülen kannst."],
     ["Wie lange reichen meine Samen?", "Im Vorrat: Plätze je Zelt und in der Anzucht einstellen, dann siehst du die nächsten Durchgänge als Zeitstrahl und bis wann du Samen nachkaufen musst."],
