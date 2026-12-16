@@ -1859,7 +1859,7 @@ const Core = (function () {
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
     s.trichomes = (Array.isArray(o.trichomes) ? o.trichomes : []).filter((x) => x && x.tent);
     s.nursery = (Array.isArray(o.nursery) ? o.nursery : []).filter((x) => x && x.id && typeof x.start === "number").map((x) => ({ id: String(x.id), name: String(x.name || ""), kind: x.kind === "clone" ? "clone" : "seed", start: x.start, count: Math.max(1, parseInt(x.count, 10) || 1), note: String(x.note || ""), done: typeof x.done === "number" && x.done > 0 ? x.done : null, sprouted: typeof x.sprouted === "number" ? Math.max(0, Math.floor(x.sprouted)) : null }));
-    s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0, label: typeof x.label === "number" && x.label > 0 ? x.label : 0 }));
+    s.seedbank = (Array.isArray(o.seedbank) ? o.seedbank : []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), name: String(x.name || "").slice(0, 40), breeder: String(x.breeder || "").slice(0, 40), count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)), kind: ["fem", "reg", "auto"].includes(x.kind) ? x.kind : "fem", flowerDays: String(x.flowerDays || "").slice(0, 3), price: String(x.price || "").slice(0, 7), note: String(x.note || "").slice(0, 120), added: typeof x.added === "number" ? x.added : 0, label: typeof x.label === "number" && x.label > 0 ? x.label : 0, keeper: String(x.keeper || "").slice(0, 80) }));
     // Addback-Timer wie in der App: je Zelt höchstens einer, { tent, start }; am Ende werden EC und pH als Endwerte eingetragen.
     // Früher gab es nur einen ("timer"), der wird weiter gelesen und als erster mitgeschrieben, damit ältere Fassungen ihn finden.
     { const okT = (x) => x && typeof x === "object" && x.tent && typeof x.start === "number" ? { tent: String(x.tent), start: x.start } : null, by = {};
@@ -2228,7 +2228,7 @@ const Core = (function () {
   const tentSlots = (t) => { const n = parseInt(t.slots, 10); return n > 0 ? Math.min(99, n) : Math.max(1, (t.strains || []).reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0)); };
   function seedReach(s, nowTs) {
     // Was schon in der Anzucht steht, zählt mit und füllt die nächsten Durchgänge der Reihe nach
-    const day0 = today(), inBox = (s.nursery || []).filter((n) => n.done == null).reduce((a, n) => a + (n.count || 0), 0), stock0 = (s.seedbank || []).reduce((a, x) => a + (x.count || 0), 0) + inBox, cap = s.seedSlots || 3;
+    const day0 = today(), inBox = (s.nursery || []).filter((n) => n.done == null).reduce((a, n) => a + (n.count || 0), 0), stock0 = (s.seedbank || []).reduce((a, x) => a + (x.kind === "reg" ? Math.floor((x.count || 0) / 2) : x.count || 0), 0) + inBox, cap = s.seedSlots || 3;
     const q = s.tents.map((t) => { const h = isActive(t) ? harvest(t) : null, veg = Math.round((num(t.vegWeeks) || 5) * 7), bloom = Math.round((num(t.bloomWeeks) || 9) * 7);
       // Läuft das Zelt ohne Blüte-Datum, wird der Rest aus der geplanten Dauer geschätzt
       const vs = parseDate(t.vegStart), left = h ? Math.max(0, h.daysLeft) : isActive(t) ? Math.max(0, veg + bloom - (vs ? daysBetween(vs, day0) : 0)) : -REACH_GAP;
@@ -3304,6 +3304,10 @@ if (typeof module !== "undefined") module.exports = Core;
     const rows = [], seen = {}, now = Date.now();
     (state.timers || []).forEach((tm) => { const age = now - tm.start, tn = (state.tents.find((x) => x.id === tm.tent) || {}).name || ""; if (age >= C.TIMER_ALL && age < C.TIMER_KEEP) rows.push(["#f2a93b", "EC und pH nachmessen" + (tn ? " · " + tn : ""), "hometent", tm.tent]); });
     state.tents.filter((t) => t.cleanStart > 0).forEach((t) => rows.push(C.cleanEnd(t) <= now ? ["#f2a93b", "Reinigung fertig: ablassen und spülen · " + t.name, "cleanopen", t.id] : ["#9db8a3", "Reinigung läuft, noch " + C.cleanLeft(t, now) + " · " + t.name, "cleanopen", t.id]));
+    // Durchgang beendet und Reinigung offen; Zelt frei und Anzucht wartet (ab Tag 14, Faustregel)
+    state.tents.filter((t) => !C.isActive(t) && !C.isDrying(t) && Array.isArray(t.clean) && !(t.cleanStart > 0)).forEach((t) => rows.push(["#f2a93b", "Zelt reinigen vor dem nächsten Durchgang · " + t.name, "cleanopen", t.id]));
+    const free = state.tents.find((t) => !C.isActive(t) && !C.isDrying(t) && t.active !== "off" && !Array.isArray(t.clean) && !(t.cleanStart > 0));
+    if (free) (state.nursery || []).filter((n) => n.done == null && now - n.start >= 14 * DAY).forEach((n) => rows.push(["#9be15d", n.count + "× " + (n.name || "Anzucht") + " kann ins Zelt · " + free.name, "hometent", free.id]));
     state.tents.forEach((t) => {
       state.tasks.filter((k) => k.date === C.iso(t0) && !k.done && (!k.tent || k.tent === t.id)).forEach((k) => { if (seen["t" + k.id]) return; seen["t" + k.id] = 1; rows.push(["#e24d8b", k.title + (many && k.tent ? " · " + t.name : ""), "hometent", t.id]); });
       C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).forEach((r) => { const ti = r.title.replace(" · " + t.name, ""); if (seen[r.id + ti]) return; seen[r.id + ti] = 1; rows.push(["#00a888", ti + (many ? " · " + t.name : ""), "hometent", t.id]); });
@@ -3559,7 +3563,7 @@ if (typeof module !== "undefined") module.exports = Core;
       (r.tight ? '<p class="hint" style="color:#f2a93b">Achtung: Zeitweise müssten mehr Pflanzen in die Anzucht, als dort Plätze sind (' + r.cap + ").</p>" : "") +
       "<h3>Plätze</h3>" + state.tents.map((t) => '<div class="slotrow"><span>' + esc(t.name) + "</span>" + step("slots", t.id, C.tentSlots(t)) + "</div>").join("") +
       '<div class="slotrow"><span>Anzucht</span>' + step("seedslots", "", r.cap) + "</div>" +
-      hint("Gerechnet mit einem Samen je Platz. Faustregel: spätestens " + (C.REACH_NURSE - C.REACH_GAP) + " Tage (2,5 Wochen) vor der Ernte neu ansetzen, " + C.REACH_GAP + " Tage zum Reinigen, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen). Trocknet ein Zelt selbst, zählen " + C.REACH_DRY + " Tage Trocknen dazu, bei einer laufenden Reinigung ihr Ende plus ein Tag zum Spülen. Keimt ein Samen nicht, reicht es entsprechend kürzer."));
+      hint("Gerechnet mit einem Samen je Platz. Faustregel: spätestens " + (C.REACH_NURSE - C.REACH_GAP) + " Tage (2,5 Wochen) vor der Ernte neu ansetzen, " + C.REACH_GAP + " Tage zum Reinigen, dann Wachstum und Blüte wie beim Zelt eingestellt (sonst 5 und 9 Wochen). Trocknet ein Zelt selbst, zählen " + C.REACH_DRY + " Tage Trocknen dazu, bei einer laufenden Reinigung ihr Ende plus ein Tag zum Spülen. Reguläre Samen zählen halb, weil etwa die Hälfte männlich wird. Keimt ein Samen nicht, reicht es entsprechend kürzer."));
   }
   const SUP_CATS = [["soil", "Erde & Töpfe"], ["train", "Training"], ["harvest", "Ernte"], ["other", "Sonstiges"]];
   const SUP_IDEAS = { soil: ["Erde", "Kokos", "Töpfe", "Untersetzer", "Anzuchtwürfel"], train: ["Pflanzendraht", "Netz", "Clips", "Bambusstäbe"], harvest: ["Handschuhe", "Schere", "Gläser", "Trockennetz", "Feuchtepacks"], other: ["Gelbtafeln", "Spritzen", "pH-Eichlösung", "Filter"] };
