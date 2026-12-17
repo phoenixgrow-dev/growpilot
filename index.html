@@ -2824,7 +2824,7 @@ if (typeof module !== "undefined") module.exports = Core;
       return '<button class="pill ' + (t.id === state.cur ? "on" : "") + '" data-act="tent" data-v="' + esc(t.id) + '">' + esc(t.name) + "<small>" + esc(head + " · " + C.stageName(p ? p.stage : t.stage) + (p ? " T" + p.day : "")) + "</small></button>";
     }).join("");
     const icons = { home: '<path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/>', today: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', log: '<path d="M4 4v16h16M8 15l3-4 3 2 5-7"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', more: '<path d="M10 3h4v4l2 3v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9l2-3zM8 14h8"/>' };
-    const names = { home: "Übersicht", today: "Heute", log: "Verlauf", cal: "Kalender", more: "Vorrat" };
+    const names = { home: "Übersicht", today: "Heute", cal: "Kalender", log: "Verlauf", more: "Vorrat" };   // Reihenfolge wie in der App: handeln, planen, zurückschauen, Vorrat
     $("nav").innerHTML = Object.keys(names).map((k) => '<button data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? "on" : "") + '"><svg viewBox="0 0 24 24">' + icons[k] + "</svg>" + names[k] + "</button>").join("");
     document.body.classList.toggle("flower", (C.phaseNow(T()) || T()).stage === "Flower");
     const own = (ACCENTS.find((a) => a[0] === (T().accent || "")) || ACCENTS[0])[2];
@@ -4261,8 +4261,8 @@ if (typeof module !== "undefined") module.exports = Core;
   const tourSteps = () => [
     ["home", "Hi, ich bin Kloni!", "Ich zeige dir kurz alles. Das hier ist deine Übersicht: jedes Zelt mit Phase, Klima und dem, was heute ansteht. Dazu der Ausblick auf die nächste Ernte und die nächste Anzucht."],
     ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
-    ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
+    ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
     ["today", "Pflege gleich mit dabei", "Unter dem Rundgang findest du Lichtplan, Klima, Problem-Helfer und in der Blüte den Trichom-Check. Antippen klappt die Karte auf."],
     ["stock", "Dein Regal", "Flaschen, Samenbank und Zubehör: was angebrochen ist, was bis zur Ernte fehlt, und eine Einkaufsliste für alles. Die Samentütchen kannst du durchwischen und umdrehen."],
     ["stock", "Wie lange reicht das?", "Stell hier die Plätze je Zelt ein. Dann sage ich dir, wann du neu ansetzen musst, damit kein Zelt leer steht, und bis wann du Samen nachkaufen solltest."],
