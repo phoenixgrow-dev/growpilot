@@ -847,6 +847,18 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes hbin{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .pkx{margin:5px 0 0;font-size:10.5px;line-height:1.25;color:var(--pk);font-weight:700}
 @media (prefers-reduced-motion:reduce){.pod u,.pod .crown,.echit .hb{animation:none}}
+/* Kloni hält ein Requisit hoch; Bild der Anzuchtbox */
+.kwrap{position:relative;flex:none;display:block}
+.kprop{position:absolute;right:-6px;top:22px;width:30px;height:30px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));animation:khop .6s cubic-bezier(.3,1.7,.5,1) both,kfloat 2.4s ease-in-out .6s infinite}
+@keyframes khop{0%{transform:translateY(16px) scale(.3) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes kfloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(5deg)}}
+.sbox{width:100%;height:auto;display:block;margin-bottom:6px}
+.sbox .sbcone{animation:sbglow 3.4s ease-in-out infinite}
+.sbox .sprout{animation:sbsway 3.2s ease-in-out infinite;animation-delay:calc(var(--i,0)*-.45s)}
+.sbox .sbled{animation:spulse2 1.8s ease-in-out infinite}
+@keyframes sbglow{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes sbsway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@media (prefers-reduced-motion:reduce){.kprop,.sbox .sbcone,.sbox .sprout,.sbox .sbled{animation:none}}
 </style>
 </head>
 <body>
@@ -3428,6 +3440,25 @@ if (typeof module !== "undefined") module.exports = Core;
     return card("Addback-Treffer", '<svg class="chart echit" viewBox="0 0 ' + W + " " + H + '"><line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' + bars + '</svg><div class="row" style="margin-top:2px"><span class="hint" style="flex:1;margin:0">über dem Ziel ↑ · unter dem Ziel ↓</span><span class="hint" style="margin:0">letzte ' + all.length + "</span></div>" + hint(txt, true) +
       (m != null && Math.abs(m) >= 0.08 ? hint(m < 0 ? "Häufige Ursache: Das Systemvolumen am Zelt ist zu klein eingetragen, dann rechnet die Seite zu wenig Dünger aus. Das ist ein Hinweis, keine Athena-Angabe." : "Häufige Ursache: Das Systemvolumen am Zelt ist zu groß eingetragen, dann rechnet die Seite zu viel Dünger aus. Das ist ein Hinweis, keine Athena-Angabe.") : ""));
   }
+  /**
+   * Die Anzuchtbox als Zeichnung (Sockel, Schale, Haube, Deckel mit Lampe), gefüllt nach den eingetragenen Anzuchten: je Pflanze ein Würfel,
+   * die Keimlinge wachsen mit den Tagen. Reine Zeichnung aus den Einträgen; Messwerte der Box gibt es nur in der App.
+   */
+  function seedBoxArt(list) {
+    const cells = []; list.forEach((n) => { const day = Math.floor((Date.now() - n.start) / 864e5) + 1; for (let k = 0; k < n.count && cells.length < 8; k++) cells.push({ day, clone: n.kind === "clone", hue: strainHue(n.name || "x") }); });
+    const m = cells.length, gap = 200 / Math.max(m, 4), x0 = 60 + (200 - gap * m) / 2 + gap / 2;
+    const plants = cells.map((c, i) => { const x = x0 + i * gap, g = Math.min(1, Math.max(0, (c.day - (c.clone ? 0 : 3)) / 14)), h = (c.clone ? 16 : 4) + g * 30, y = 104;
+      return '<rect x="' + (x - 9) + '" y="' + (y - 2) + '" width="18" height="14" rx="3" fill="#6b4a32"/><rect x="' + (x - 9) + '" y="' + (y - 2) + '" width="18" height="4" rx="2" fill="#8a6244"/>' +
+        (c.clone || c.day > 3 ? '<g class="sprout" style="--i:' + i + ";transform-origin:" + x + "px " + y + 'px"><path d="M' + x + " " + y + "V" + (y - h).toFixed(1) + '" stroke="#3f8f2f" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="' + (x - 5) + '" cy="' + (y - h).toFixed(1) + '" rx="5.5" ry="2.6" fill="#6cc24a" transform="rotate(-24 ' + x + " " + (y - h).toFixed(1) + ')"/><ellipse cx="' + (x + 5) + '" cy="' + (y - h).toFixed(1) + '" rx="5.5" ry="2.6" fill="#3f8f2f" transform="rotate(24 ' + x + " " + (y - h).toFixed(1) + ')"/>' + (g > 0.5 ? '<ellipse cx="' + (x - 4) + '" cy="' + (y - h * 0.55).toFixed(1) + '" rx="4.5" ry="2.2" fill="#3f8f2f" transform="rotate(-30 ' + x + " " + (y - h * 0.55).toFixed(1) + ')"/><ellipse cx="' + (x + 4) + '" cy="' + (y - h * 0.55).toFixed(1) + '" rx="4.5" ry="2.2" fill="#6cc24a" transform="rotate(30 ' + x + " " + (y - h * 0.55).toFixed(1) + ')"/>' : "") + "</g>"
+          : '<ellipse cx="' + x + '" cy="' + (y - 3) + '" rx="3.2" ry="2.2" fill="hsl(' + c.hue + ' 45% 62%)"/>'); }).join("");
+    return '<svg class="sbox" viewBox="0 0 320 150" role="img" aria-label="Anzuchtbox"><defs><linearGradient id="sbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect x="44" y="6" width="232" height="16" rx="7" fill="#26332b"/><rect x="120" y="19" width="80" height="5" rx="2.5" fill="#fff3c4"/><circle cx="84" cy="14" r="4" fill="#3a4a40"/><circle cx="236" cy="14" r="4" fill="#3a4a40"/>' +
+      '<path class="sbcone" d="M120 24h80l46 94H74z" fill="url(#sbl)"/>' +
+      '<rect x="50" y="22" width="220" height="98" rx="12" fill="#bfe6ff" opacity=".10" stroke="#bfe6ff" stroke-opacity=".35"/><path d="M62 32v70" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="56" y="114" width="208" height="8" rx="3" fill="#1c2620"/>' + plants +
+      '<rect x="40" y="120" width="240" height="24" rx="9" fill="#2c3a31"/><rect x="134" y="126" width="52" height="12" rx="4" fill="#0e1712"/><circle cx="146" cy="132" r="2.4" fill="#9be15d" class="sbled"/><rect x="154" y="130" width="24" height="4" rx="2" fill="#9be15d" opacity=".5"/></svg>' +
+      hint("Zeichnung nach deinen Einträgen. Temperatur, Feuchte und die Steuerung der Box gibt es nur in der Android-App.");
+  }
   /** Mini-Kurve für eine Kachel: Linie mit weicher Fläche, der letzte Punkt pulst. */
   function spark(ys, col, id) {
     if (!ys.length) return "";
@@ -3494,7 +3525,7 @@ if (typeof module !== "undefined") module.exports = Core;
           (r.short ? line("Samen nachkaufen", "bis " + C.long(r.short.buyBy), C.daysBetween(C.today(), r.short.buyBy) <= 21) : "") +
           hint("Einzelheiten und die Plätze je Zelt stehen im Vorrat unter „Wie lange reichen meine Samen?“."));
       }
-      html += card("Anzucht", (ui.burst ? '<div class="burst k-' + ui.burst.kind + '"><div class="bpk"><i></i></div>' + '<u></u>'.repeat(Math.min(8, Math.max(1, ui.burst.count))) + '<div class="bcube"><s></s></div><b>' + esc(ui.burst.count + "× " + ui.burst.name + " eingesetzt") + "</b></div>" : "") + act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
+      html += card("Anzucht", (act.length ? seedBoxArt(act) : "") + (ui.burst ? '<div class="burst k-' + ui.burst.kind + '"><div class="bpk"><i></i></div>' + '<u></u>'.repeat(Math.min(8, Math.max(1, ui.burst.count))) + '<div class="bcube"><s></s></div><b>' + esc(ui.burst.count + "× " + ui.burst.name + " eingesetzt") + "</b></div>" : "") + act.map((n) => '<p class="hint ink"><b style="font-size:18px">' + esc(n.count + "× " + (n.name || kn(n.kind))) + " · Tag " + (Math.floor((Date.now() - n.start) / 864e5) + 1) + "</b></p>" + hint(kn(n.kind) + " seit " + C.short(n.start)) +
         (n.kind === "clone" ? "" : (() => { const all = C.germRate(state, n.name); return '<div class="row" style="align-items:center;margin:6px 0"><b style="flex:1;font-size:15px">' + (n.sprouted == null ? "Gekeimt: noch nicht eingetragen" : "Gekeimt: " + n.sprouted + " von " + n.count + " · " + Math.round(n.sprouted * 100 / n.count) + " %") + '</b><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|-1") + '" aria-label="Einer weniger gekeimt">−</button><button class="round" data-act="nsprout" data-v="' + esc(n.id + "|1") + '" aria-label="Einer mehr gekeimt">+</button></div>' + (n.sprouted != null ? '<div class="bar"><i style="width:' + Math.round(n.sprouted * 100 / n.count) + '%"></i></div>' : "") + (all && all[1] > n.count ? hint(n.name + " bisher insgesamt: " + all[0] + " von " + all[1] + " gekeimt.") : ""); })()) +
         '<div class="row" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">Umgezogen in:</span>' + state.tents.map((t) => '<button class="ghost" data-act="ndone" data-v="' + esc(n.id + "|" + t.id) + '">' + esc(t.name) + "</button>").join("") + '<button class="ghost" data-act="ndone" data-v="' + esc(n.id) + '">nur abschließen</button><button class="ghost red" data-act="ndel" data-v="' + esc(n.id) + '">Löschen</button></div>').join("") +
         strainList("sl-nurs") + '<div class="row">' + withList(field("Sorte", "ui.nName", ui.nName || "", { mode: "text" }), "sl-nurs") + field("Anzahl", "ui.nCount", ui.nCount || "", { mode: "numeric" }) + '</div><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="nadd" data-v="seed">Samen starten</button><button class="ghost" data-act="nadd" data-v="clone">Stecklinge starten</button></div>' +
@@ -3873,7 +3904,7 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 27, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 28, NEWS_KEY = "growpilot-news";
   const NEWS = [
     ["Bestenliste und Addback-Treffer", "Im Archiv steht jetzt die Sorten-Bestenliste mit Siegertreppchen, je Zelt. Unter den Kurven zeigt „Addback-Treffer“, wie nah du nach dem Umwälzen am Ziel-EC landest."],
     ["Samenbank genauer", "Mit der Packungsgröße rechnet die Samenbank den Preis je Samen und den Wert im Lager. Dazu Sortierung und, bei regulären Sorten, eine Keeper-Notiz."],
@@ -4216,11 +4247,21 @@ if (typeof module !== "undefined") module.exports = Core;
   };
 
   const KLONI = '<svg class="kloni" viewBox="0 0 100 100" aria-hidden="true"><path d="M42 93l-4 6M58 93l5 6" stroke="#efe6d2" stroke-width="3" stroke-linecap="round"/><rect x="29" y="70" width="42" height="24" rx="6" fill="#6b4a32"/><rect x="29" y="70" width="42" height="7" rx="4" fill="#8a6244"/><path d="M50 72V50" stroke="#3f8f2f" stroke-width="5.5" stroke-linecap="round"/><ellipse cx="36" cy="62" rx="14" ry="5.5" fill="#3f8f2f" transform="rotate(-28 50 62)"/><ellipse class="arm" cx="65" cy="62" rx="15" ry="5.5" fill="#6cc24a"/><ellipse cx="42.5" cy="7" rx="6.5" ry="8" fill="#3f8f2f" transform="rotate(-24 50 13)"/><ellipse cx="57.5" cy="7" rx="6.5" ry="8" fill="#6cc24a" transform="rotate(24 50 13)"/><circle cx="50" cy="33" r="25" fill="#6cc24a"/><circle cx="41" cy="23" r="10" fill="#fff" opacity=".16"/><circle cx="41" cy="32" r="5.8" fill="#fff"/><circle cx="59" cy="32" r="5.8" fill="#fff"/><circle cx="41.8" cy="33" r="3.2" fill="#12301a"/><circle cx="59.8" cy="33" r="3.2" fill="#12301a"/><g class="lid"><circle cx="41" cy="32" r="6.2" fill="#6cc24a"/><circle cx="59" cy="32" r="6.2" fill="#6cc24a"/><path d="M37 32h8M55 32h8" stroke="#12301a" stroke-width="3" stroke-linecap="round"/></g><circle cx="34" cy="39.5" r="3" fill="#ff9e8a" opacity=".55"/><circle cx="66" cy="39.5" r="3" fill="#ff9e8a" opacity=".55"/><path d="M44 41q6 6 12 0" fill="none" stroke="#12301a" stroke-width="3" stroke-linecap="round"/></svg>';
-  const kloniSays = (title, text) => '<div class="kloni-row">' + KLONI + '<div class="bubble">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + "</div></div>";
+  // Requisiten, die Kloni hochhält (wie `Kloni(prop)` in der App): kleine eigene Zeichnungen, hüpfen beim Erscheinen einmal
+  const KPROP = {
+    star: '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#f2c14e"/>',
+    drop: '<path d="M12 2.5S5 11 5 15.2a7 7 0 0 0 14 0C19 11 12 2.5 12 2.5z" fill="#5aa9f5"/><path d="M9 15.5a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>',
+    chart: '<path d="M4 3v17h17" fill="none" stroke="#9db8a3" stroke-width="2" stroke-linecap="round"/><path d="M6.5 16l4-5 3.5 3 5.5-8" fill="none" stroke="#9be15d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5" fill="#f07aae"/><rect x="3.5" y="5" width="17" height="5" rx="2.5" fill="#c4527f"/><path d="M8 3v4M16 3v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="14.5" r="1.4" fill="#fff"/><circle cx="12" cy="14.5" r="1.4" fill="#fff"/><circle cx="15.5" cy="14.5" r="1.4" fill="#fff"/>',
+    bottle: '<path d="M10 2.5h4v3.2l2.2 3.2V19a2.5 2.5 0 0 1-2.5 2.5h-3.4A2.5 2.5 0 0 1 7.8 19V8.9L10 5.7z" fill="#f2a93b"/><rect x="7.8" y="12" width="8.4" height="4.5" fill="#fff" opacity=".8"/>',
+    seed: '<ellipse cx="12" cy="12.5" rx="6" ry="8.5" fill="#c8a76a" transform="rotate(24 12 12.5)"/><path d="M9.5 6.5q4 5 3 12" fill="none" stroke="#7a5a2c" stroke-width="1.5" stroke-linecap="round"/>',
+    box: '<rect x="3" y="16" width="18" height="5" rx="2" fill="#3a4a40"/><path d="M5 16V9a7 7 0 0 1 14 0v7z" fill="#bfe6ff" opacity=".45"/><path d="M12 16v-4" stroke="#6cc24a" stroke-width="2" stroke-linecap="round"/><ellipse cx="9.8" cy="11.5" rx="2.6" ry="1.4" fill="#6cc24a" transform="rotate(-25 9.8 11.5)"/><ellipse cx="14.2" cy="11.5" rx="2.6" ry="1.4" fill="#3f8f2f" transform="rotate(25 14.2 11.5)"/>'
+  };
+  const kloniSays = (title, text, prop) => '<div class="kloni-row"><span class="kwrap">' + KLONI + (prop && KPROP[prop] ? '<svg class="kprop" viewBox="0 0 24 24" aria-hidden="true">' + KPROP[prop] + "</svg>" : "") + '</span><div class="bubble">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + "</div></div>";
   const tourSteps = () => [
     ["home", "Hi, ich bin Kloni!", "Ich zeige dir kurz alles. Das hier ist deine Übersicht: jedes Zelt mit Phase, Klima und dem, was heute ansteht. Dazu der Ausblick auf die nächste Ernte und die nächste Anzucht."],
     ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
-    ["log", "Dein Verlauf", "Alles, was du speicherst, landet hier: Diagramme, Kosten, Strom und am Ende Gramm pro Watt."],
+    ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
     ["today", "Pflege gleich mit dabei", "Unter dem Rundgang findest du Lichtplan, Klima, Problem-Helfer und in der Blüte den Trichom-Check. Antippen klappt die Karte auf."],
     ["stock", "Dein Regal", "Flaschen, Samenbank und Zubehör: was angebrochen ist, was bis zur Ernte fehlt, und eine Einkaufsliste für alles. Die Samentütchen kannst du durchwischen und umdrehen."],
@@ -4232,7 +4273,7 @@ if (typeof module !== "undefined") module.exports = Core;
     el.classList.toggle("on", on);
     if (!on) { el.innerHTML = ""; return; }
     const st = tourSteps(), i = Math.min(st.length - 1, ui.intro || 0), last = i === st.length - 1;
-    el.innerHTML = '<div class="box">' + kloniSays(st[i][1], st[i][2]) + '<div class="ctl"><button class="link" data-act="introdone">' + (last ? "Später" : "Überspringen") + '</button><div class="dots">' + st.map((_, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div></div><div class="btns">' +
+    el.innerHTML = '<div class="box">' + kloniSays(st[i][1], st[i][2], st[i][3] || ({ today: "drop", log: "chart", cal: "calendar", stock: "bottle", more: "bottle" })[st[i][0]] || "star") + '<div class="ctl"><button class="link" data-act="introdone">' + (last ? "Später" : "Überspringen") + '</button><div class="dots">' + st.map((_, k) => '<i class="' + (k === i ? "on" : "") + '"></i>').join("") + '</div></div><div class="btns">' +
       (i > 0 && !last ? '<button class="ghost" data-act="introback">Zurück</button>' : "") + '<button class="btn" data-act="' + (last ? "introtent" : "intronext") + '">' + (last ? (lvl() === "pro" ? "Zelt einrichten" : "Durchgang planen") : "Weiter") + "</button></div></div>";
   }
   function sheetIntro() {
