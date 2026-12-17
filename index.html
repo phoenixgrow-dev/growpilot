@@ -859,6 +859,27 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes sbglow{0%,100%{opacity:.75}50%{opacity:1}}
 @keyframes sbsway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
 @media (prefers-reduced-motion:reduce){.kprop,.sbox .sbcone,.sbox .sprout,.sbox .sbled{animation:none}}
+
+/* Eigene, bewegte Symbole (GLYPH in app.js, Icons.kt in der App) */
+.gl{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;overflow:visible;display:block;margin:auto;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+.gl *{transform-box:fill-box;transform-origin:center;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+.gl .sun,.gl .dotf{fill:currentColor;stroke:none}.gl .sun{fill:#f2c14e;animation:glpulse 2.6s ease-in-out infinite}
+.gl .fill{fill:currentColor;stroke:none;opacity:.45;transform-origin:center bottom;animation:glfill 2.6s ease-in-out infinite}
+.gl-tag{transform-origin:72% 28%;animation:glwob 2.6s ease-in-out infinite}
+.gl-cart{animation:glroll 2.6s ease-in-out infinite}
+.gl-edit{animation:glwrite 1.8s ease-in-out infinite}
+.gl-rotate{animation:glturn 3.6s linear infinite}
+.gl .lid{transform-origin:left bottom}
+:active>.gl-close{transform:rotate(90deg)}:active>.gl-plus{transform:rotate(90deg) scale(1.25)}:active>.gl-minus{transform:scaleX(1.35)}
+:active>.gl-prev{transform:translateX(-3px)}:active>.gl-next{transform:translateX(3px)}
+:active>.gl-trash .lid{transform:translateY(-2px) rotate(-22deg)}:active>.gl-share .arr{transform:translateY(-3px)}:active>.gl-image .sun{transform:scale(1.5)}
+@keyframes glpulse{50%{transform:scale(1.3)}}@keyframes glfill{50%{transform:scaleY(.45)}}@keyframes glwob{25%{transform:rotate(7deg)}75%{transform:rotate(-7deg)}}
+@keyframes glroll{50%{transform:translateX(1.5px)}}@keyframes glwrite{50%{transform:translateX(2px)}}@keyframes glturn{to{transform:rotate(360deg)}}
+.gtile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:66px;min-height:54px;padding:8px 10px;border:1px solid var(--accent);border-radius:16px;color:var(--accent);font-size:11px;font-weight:600;text-decoration:none;transition:transform .15s}
+.gtile:active{transform:scale(.95)}.gtile .gl{width:24px;height:24px;margin:0}.gtile.danger{border-color:var(--red);color:var(--red)}
+.gtiles{gap:8px}
+.x .gl,.round .gl{width:16px;height:16px}.pkbtn .ghost .gl{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.gl,.gl *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -2817,6 +2838,35 @@ if (typeof module !== "undefined") module.exports = Core;
   };
 
   // ------------------------------------------------------------ Kopf
+  // Eigene, bewegte Symbole für Knöpfe (wie Icons.kt in der App: beide Listen gleich halten)
+  const GLYPH = {
+    close: '<path d="M4.8 4.8L15.2 15.2M15.2 4.8L4.8 15.2"/>',
+    plus: '<path d="M10 4v12M4 10h12"/>',
+    minus: '<path d="M4 10h12"/>',
+    prev: '<path d="M12 4L6.4 10L12 16"/>',
+    next: '<path d="M8 4L13.6 10L8 16"/>',
+    rotate: '<path d="M16 10a6 6 0 1 1-2.2-4.6"/><path d="M14.2 2.2v3.4h-3.4"/>',
+    share: '<path d="M4 11.2V16.8H16V11.2"/><g class="arr"><path d="M10 12.8V3.2M6.4 6.4L10 2.8L13.6 6.4"/></g>',
+    trash: '<path d="M5.2 7.2L6.4 17.6H13.6L14.8 7.2M8.4 10l.2 4.8M11.6 10l-.2 4.8"/><g class="lid"><path d="M3.6 5.2H16.4M8 5.2L8.4 2.8H11.6L12 5.2"/></g>',
+    image: '<rect x="2" y="3.6" width="16" height="12.8" rx="2.4"/><path d="M3.6 14.4L8 9.2L10.8 12.4L13.2 10L16.4 14.4"/><circle class="sun" cx="13.6" cy="6.8" r="1.6"/>',
+    bottle: '<rect class="fill" x="6.4" y="10.5" width="7.2" height="7"/><path d="M8 2H12V5.6L14.4 8.4V18H5.6V8.4L8 5.6Z"/>',
+    tag: '<path d="M9.2 2.8H17.2V10.8L9.2 18L2.4 11.2Z"/><circle class="dotf" cx="14" cy="6" r="1.2"/>',
+    cart: '<path d="M2 4H4.8L6.8 12.8H15.6L17.2 6.8H5.6"/><circle class="dotf" cx="8" cy="16.4" r="1.4"/><circle class="dotf" cx="14.4" cy="16.4" r="1.4"/>',
+    edit: '<path d="M4 16L5.2 11.6L12.8 4L16 7.2L8.4 14.8Z"/><path d="M10.8 6L14 9.2"/>'
+  };
+  const glyph = (kind) => '<svg class="gl gl-' + kind + '" viewBox="0 0 20 20" aria-hidden="true">' + (GLYPH[kind] || "") + "</svg>";
+  // Symbol mit kurzem Wort darunter; `attrs` sind die fertigen Attribute (data-act … oder href …), `tagName` = button oder a
+  const gtile = (kind, label, attrs, danger, tagName) => "<" + (tagName || "button") + ' class="gtile' + (danger ? " danger" : "") + '" ' + attrs + ">" + glyph(kind) + "<span>" + esc(label) + "</span></" + (tagName || "button") + ">";
+  const GLYPH_OF = { "✕": "close", "×": "close", "+": "plus", "−": "minus", "-": "minus", "‹": "prev", "›": "next", "↺": "rotate" };
+  // Nach jedem Aufbau: runde Knöpfe, die nur ein Schriftzeichen tragen, bekommen das gezeichnete Symbol
+  function glyphify(root) {
+    if (!root) return;
+    root.querySelectorAll("button.x, button.round, .pkbtn button").forEach((b) => {
+      if (b.firstElementChild) return;
+      const k = GLYPH_OF[b.textContent.trim()];
+      if (k) b.innerHTML = glyph(k);
+    });
+  }
   function renderTop() {
     $("tents").innerHTML = state.tents.map((t) => {
       const p = C.phaseNow(t), head = C.isSoil(t) ? (C.isAthenaFeed(t) || t.substrate === "coco" ? "Kokos" : "Erde") : t.vol + " L";
@@ -3398,7 +3448,7 @@ if (typeof module !== "undefined") module.exports = Core;
         ((r.strains || []).length ? '<p class="runs">' + esc(r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(" · ")) + "</p>" : "") +
         (facts.length ? '<div class="runf">' + facts.map((f) => "<div><b>" + esc(f[0]) + "</b><span>" + esc(f[1]) + "</span></div>").join("") + "</div>" : "") + (r.drying ? hint("Trockengewicht fehlt noch: auf der Trocknungs-Karte in der Übersicht eintragen. Erst dann zählt der Durchgang in Vergleich und Bestenliste.") : "") +
         (open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
-          '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '<button class="ghost" data-act="sharerun" data-v="' + esc(r.id) + '">Teilen</button></div><div class="row" style="margin-top:8px"><button class="link" data-act="runimage" data-v="' + esc(r.id) + '">Als Bild teilen</button><button class="link" style="color:var(--red)" data-act="delrun" data-v="' + esc(r.id) + '">Löschen</button></div></div>' : "") + "</section>";
+          '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '</div><div class="row gtiles" style="margin-top:10px">' + gtile("share", "Teilen", 'data-act="sharerun" data-v="' + esc(r.id) + '"') + gtile("image", "Als Bild", 'data-act="runimage" data-v="' + esc(r.id) + '"') + gtile("trash", "Löschen", 'data-act="delrun" data-v="' + esc(r.id) + '"', true) + "</div></div>" : "") + "</section>";
       }).join("") : card(null, '<div class="empty"><b>Noch kein abgeschlossener Durchgang</b>' + hint("Nach der ersten Ernte steht hier jeder Durchgang als Karte: mit Ertrag, Tagen und Kennzahlen.") + "</div>");
     arch += compareCard() + rankCard(t) + yearCard() + badgeCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
@@ -3692,7 +3742,7 @@ if (typeof module !== "undefined") module.exports = Core;
       '<div class="pkb"><b>' + esc(x.name || "Ohne Namen") + '</b><div class="pkst">' + st(x.flowerDays ? x.flowerDays + " T" : "–", "Blüte") + st(r && r[1] > 0 ? Math.floor(r[0] * 100 / r[1]) + " %" : "–", "gekeimt") + st(String(runs.length), "Durchg.") + st(per.length ? C.fmt(per.reduce((a, v) => a + v, 0) / per.length, 0) + " g" : "–", "je Pfl.") + "</div>" +
         (C.perSeed(x) != null || (x.kind === "reg" && x.keeper) ? '<p class="pkx">' + [C.perSeed(x) != null ? C.euro(C.perSeed(x)) + " je Samen" : "", x.kind === "reg" && x.keeper ? "★ Keeper: " + esc(x.keeper) : ""].filter(Boolean).join(" · ") + "</p>" : "") +
         '<div class="pkfoot"><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|-1") + '" aria-label="Einen Samen abziehen">−</button><b class="sbn">' + x.count + '</b><button class="round" data-act="sbstep" data-v="' + esc(x.id + "|1") + '" aria-label="Einen Samen dazu">+</button></div>' +
-        '<div class="pkbtn"><button class="ghost" data-act="sbedit" data-v="' + esc(x.id) + '">Bearbeiten</button><button class="ghost" data-act="sbflip" data-v="' + esc(x.id) + '" aria-label="Zurückdrehen">↺</button></div></div></div></div>';
+        '<div class="pkbtn"><button class="ghost" data-act="sbedit" data-v="' + esc(x.id) + '" aria-label="Sorte bearbeiten">' + glyph("edit") + '</button><button class="ghost" data-act="sbflip" data-v="' + esc(x.id) + '" aria-label="Zurückdrehen">↺</button></div></div></div></div>';
   }
   // Sorten-Vorschläge unter einem Namensfeld: eigene Einträge zuerst, dann die eingebaute Liste (der Browser zeigt sie beim Tippen)
   const strainList = (id) => '<datalist id="' + id + '">' + C.strainNames(state).map((n) => '<option value="' + esc(n) + '">').join("") + "</datalist>";
@@ -3801,7 +3851,7 @@ if (typeof module !== "undefined") module.exports = Core;
         '<div class="chips">' + [has ? "von " + (unit === "g" ? C.fmt(b.ml, 0) + " g" : C.fmt(Math.floor(b.ml / 10) / 100, 2) + " L") : "noch nicht gezählt", has ? "offen " + C.ago(b.ts) : "", has && b.price != null ? C.euro(b.price) : "", x.weekly > 0 ? "≈ " + C.fmt(x.weekly, 0) + " " + unit + " je Woche" : "", x.weeksLeft != null ? "reicht " + (x.weeksLeft >= 1 ? "≈ " + C.fmt(x.weeksLeft, 0) + " Wochen" : "unter 1 Woche") : "", nd ? "bis Ernte " + (nd.estimated ? "≈ " : "") + amount(x.name, nd.need) : ""].filter(Boolean).map((c) => "<i>" + esc(c) + "</i>").join("") + "</div>" +
         (phm ? '<h3 style="margin-top:10px">Welches pH-Minus nutzt du?</h3><div class="row" style="flex-wrap:wrap">' + PH_BRANDS.map((b) => '<button class="pill' + (state.phDown === b ? " on" : "") + '" data-act="phbrand" data-v="' + esc(b) + '">' + esc(b) + "</button>").join("") + '</div><div class="row">' + field("anderes Produkt", "ui.phOther", ui.phOther || (PH_BRANDS.includes(state.phDown) ? "" : state.phDown), { ph: "Hersteller und Name" }) + '<button class="ghost" data-act="phbrand" data-v="other">Merken</button></div>' + (state.phDown ? "" : hint("Erst wählen, dann führen „Preise“ und „eBay“ zum richtigen Produkt.")) : "") +
         (ui.newBottle === x.name ? field("Preis der Flasche (freiwillig)", "ui.price", ui.price || "", { unit: "€", ph: "29,90" }) + '<div class="row" style="flex-wrap:wrap;margin-top:8px">' + (unit === "g" ? [[150, "150 g"]] : soilP || phm ? [[500, "0,5 L"], [1000, "1 L"], [5000, "5 L"]] : [[946, "0,94 L"], [3785, "3,78 L"]]).map(([ml, l]) => '<button class="ghost" data-act="startbottle" data-v="' + ml + '">' + l + "</button>").join("") + '</div><div class="row">' + field("andere Größe", "ui.other", ui.other || "", { unit: unit }) + '<button class="ghost" data-act="startbottle" data-v="other">Starten</button></div>' : "") +
-        '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="' + (has ? "ghost" : "btn") + '" data-act="newbottle" data-v="' + esc(x.name) + '">' + (ui.newBottle === x.name ? "Abbrechen" : has ? "Neue Flasche anbrechen" : "Flasche anbrechen und zählen") + '</button>' + (phm && !state.phDown ? "" : '<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '">Preise</a><a class="ghost" target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '">eBay</a>') + "</div></div>";
+        '<div class="row gtiles" style="flex-wrap:wrap;margin-top:10px">' + gtile(ui.newBottle === x.name ? "close" : "bottle", ui.newBottle === x.name ? "Abbrechen" : has ? "Neue Flasche" : "Flasche anbrechen", 'data-act="newbottle" data-v="' + esc(x.name) + '"') + (phm && !state.phDown ? "" : gtile("tag", "Preise", 'target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '"', false, "a") + gtile("cart", "eBay", 'target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '"', false, "a")) + "</div></div>";
     }
     return card("Dein Regal", (state.tents.some((t) => (C.isSoil(t) && !ath(t)) !== soilT) ? '<p class="hint">' + esc((soilT ? "BioBizz" : "Athena") + " für " + T().name + ". Andere Flaschen: oben das Zelt wechseln.") + "</p>" : "") +
         '<div class="shelf' + (ui.fresh ? " pop" : "") + '">' + list.map(tile).join("") + "</div>" + (sel ? detail : hint("Tipp eine Flasche an. Gezählt wird, sobald du eine anbrichst.")) +
@@ -4315,7 +4365,8 @@ if (typeof module !== "undefined") module.exports = Core;
   function sheetFilePass() {
     return sheetWrap("Geschütztes Backup", card(null, hint("Dieses Backup ist mit einem Passwort verschlüsselt.", true) + secret("Passwort des Backups", "ui.pw", ui.pw || "") + '<button class="btn" data-act="openbackup" style="margin-top:12px">Backup laden</button>'), true);
   }
-  function renderSheet() {
+  function renderSheet() { renderSheetRaw(); glyphify($("sheet")); }
+  function renderSheetRaw() {
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
@@ -4329,6 +4380,7 @@ if (typeof module !== "undefined") module.exports = Core;
     $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" || ui.tab === "care" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) + folding("care", [], () => renderCare(t), false) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : renderStock();
     renderSheet();
     renderTour();
+    glyphify(document.body);
     const li = state.setupDone && !lockedRaw ? C.light(t) : null;
     document.body.classList.toggle("night", !!li && !li.on);
     const main = $("main");
