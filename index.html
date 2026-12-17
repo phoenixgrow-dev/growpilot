@@ -785,6 +785,48 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 /* Übersicht: Zeilen in „Jetzt zu tun“ */
 .todo{display:flex;align-items:center;gap:10px;width:100%;padding:8px 2px;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;font-size:15px;text-align:left;border-radius:10px;cursor:pointer}
 .todo span{flex:1}.todo b{color:var(--muted);font-size:18px}.todo:active{background:rgba(255,255,255,.06)}
+
+/* Verlauf in drei Ansichten (17.12.2026): Umschalter mit gleitendem Feld, Kurven als Kacheln, Archiv als Karten */
+.logseg{position:relative;margin-bottom:14px}
+.logseg .logthumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px)/3);border-radius:12px;background:var(--accent);transform:translateX(calc(var(--n,0)*(100% + 4px)));transition:transform .38s cubic-bezier(.3,1.4,.5,1)}
+.logseg button{position:relative;z-index:1;background:none!important;transition:color .25s}
+.logseg button.on{color:var(--bg)}
+.logv{display:flex;flex-direction:column;gap:14px}
+.logv>.row{margin:0}
+.logv.in>*{animation:rise .4s ease both}
+.logv.in>*:nth-child(2){animation-delay:.05s}.logv.in>*:nth-child(3){animation-delay:.1s}.logv.in>*:nth-child(n+4){animation-delay:.15s}
+.cvg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cvt{position:relative;overflow:hidden;text-align:left;min-height:108px;padding:12px 12px 46px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card2),var(--card));transition:transform .18s,border-color .25s,box-shadow .25s}
+.cvt:active{transform:scale(.96)}
+.cvt span{display:block;font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvt b{display:block;font-size:21px;font-weight:900;color:var(--ink);margin-top:2px}
+.cvt.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 10px 26px -14px var(--c)}
+.cvt.on b{color:var(--c)}
+.spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;display:block}
+.logv.in .spark .sl{stroke-dasharray:1;stroke-dashoffset:1;animation:sdraw .9s ease forwards;animation-delay:calc(.12s + var(--i,0)*70ms)}
+.spark .sp{animation:spulse 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes sdraw{to{stroke-dashoffset:0}}
+@keyframes spulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:.55}}
+.cvbig{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.runc{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card2),var(--card));padding:14px 16px 14px 20px}
+.runc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc)}
+.runc::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,var(--tc),transparent 70%);opacity:.16;pointer-events:none}
+.logv.in .runc{animation:rise .42s ease both;animation-delay:calc(var(--i,0)*60ms)}
+.runh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;position:relative;z-index:1}
+.runt{flex:1;min-width:0}
+.runt b{display:block;font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.runt small{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.runm{flex:none;font-style:normal;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,#f2a93b 22%,transparent);color:#f2a93b;border:1px solid color-mix(in srgb,#f2a93b 50%,transparent);animation:spulse2 2.4s ease-in-out infinite}
+.runm.glass{background:color-mix(in srgb,#3fd0b0 20%,transparent);color:#3fd0b0;border-color:color-mix(in srgb,#3fd0b0 50%,transparent)}
+@keyframes spulse2{0%,100%{opacity:1}50%{opacity:.6}}
+.runx{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--muted)}
+.runs{margin:6px 0 0;font-size:13.5px;color:var(--ink);opacity:.9}
+.runf{display:flex;gap:8px;margin-top:10px}
+.runf div{flex:1;min-width:0;background:var(--input);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.runf b{display:block;font-size:17px;font-weight:900;color:var(--tc);white-space:nowrap}
+.runf span{font-size:11.5px;color:var(--muted)}
+.runb{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);animation:rise .3s ease both}
+@media (prefers-reduced-motion:reduce){.logseg .logthumb{transition:none}.logv.in>*,.logv.in .runc,.runb,.spark .sp,.runm,.logv.in .spark .sl{animation:none}.logv.in .spark .sl{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -3129,7 +3171,9 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Diagramme (SVG)
+  let lastYs = [];
   function lineChart(id, pts, col, dec, band) {
+    lastYs = pts.map((p) => p.y);
     if (!pts.length) return "";
     const W = 340, H = 190, L = 36, R = 8, Tp = 10, B = 22, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -3146,6 +3190,7 @@ if (typeof module !== "undefined") module.exports = Core;
       '<text x="' + L + '" y="' + (H - 6) + '" font-size="10" fill="#9db8a3">' + C.short(x0) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="10" fill="#9db8a3" text-anchor="end">' + C.short(x1) + '</text></svg><div class="tip" data-tipbox="' + id + '">' + esc(ui.tip[id] || "Punkt antippen zeigt die Werte.") + "</div>";
   }
   function barChart(id, bars, names) {
+    lastYs = bars.map((b) => b.values.reduce((a, v) => a + v, 0));
     if (!bars.length) return "";
     const W = 340, H = 200, L = 36, R = 8, Tp = 10, B = 22, top = Math.max(...bars.map((b) => b.values.reduce((a, v) => a + v, 0))) * 1.1 || 1, band = (W - L - R) / bars.length, bw = Math.min(30, band * 0.74);
     const py = (y) => Tp + (1 - y / top) * (H - Tp - B);
@@ -3247,10 +3292,18 @@ if (typeof module !== "undefined") module.exports = Core;
     cv.toBlob((blob) => { if (blob) download(name, "image/png", blob); else toast("Das Bild ließ sich nicht erzeugen."); }, "image/png");
   }
   // Verlauf: Karten einklappbar mit Sprungleiste; unten die Auswertung über alle Zelte (früher ein eigenes Fenster)
-  const renderLog = (t) => folding("log", ["Wochenrückblick", "Auswertung in Worten", "EC im Tank", "Gießmenge", "Einträge", "Strom"], () => logBody(t) + '<p class="cap" style="margin:18px 4px 8px">Alle Zelte zusammen</p>' + statsBody(), true);
+  // Verlauf in drei Ansichten statt einer langen Seite: Jetzt (laufender Durchgang) · Kurven (Kacheln mit Mini-Kurven) · Archiv (Durchgänge, Vergleich, alle Zelte)
+  const LOG_VIEWS = [["now", "Jetzt"], ["curves", "Kurven"], ["arch", "Archiv"]];
+  const renderLog = (t) => {
+    const v = LOG_VIEWS.some((x) => x[0] === ui.logView) ? ui.logView : "now", b = logBody(t), n = LOG_VIEWS.findIndex((x) => x[0] === v);
+    return '<div class="seg logseg" style="--n:' + n + '"><i class="logthumb"></i>' + LOG_VIEWS.map((x) => '<button data-act="logview" data-v="' + x[0] + '" class="' + (x[0] === v ? "on" : "") + '">' + x[1] + "</button>").join("") + '</div><div class="logv' + (ui.logJust ? " in" : "") + '">' +
+      (v === "now" ? b.now : v === "curves" ? b.curves : b.arch + '<p class="cap" style="margin:18px 4px 8px">Alle Zelte zusammen</p>' + statsBody()) + "</div>";
+  };
   function logBody(t) {
     const entries = C.current(state, t.id), soil = C.isSoil(t), mixes = entries.filter((e) => e.sum > 0), waterings = entries.filter((e) => e.soil), h = C.harvest(t), cost = C.cost(state, entries);
-    let html = "";
+    let html = "", arch = "";
+    // Kurven: jede wird eine Kachel mit Mini-Kurve und letztem Wert; das große Diagramm klappt beim Antippen auf
+    const cv = [], curve = (id, col, unit, dec, title, body) => { if (lastYs.length) cv.push({ id, col, title, body, ys: lastYs.slice(-24), val: C.fmt(lastYs[lastYs.length - 1], dec) + unit }); lastYs = []; };
     if (soil) { const lw = waterings[waterings.length - 1]; html += '<div class="row">' + stat(lw ? C.ago(lw.ts) : "–", "Zuletzt gegossen") + stat(waterings.length, "Gießgänge") + '</div><div class="row">' + stat(C.fmt(waterings.reduce((a, e) => a + e.vol, 0), 0) + " L", "Wasser gesamt") + stat(C.volumeText(waterings.reduce((a, e) => a + e.sum, 0)), "Dünger gesamt") + "</div>"; }
     else { const lm = mixes[mixes.length - 1], lc = entries.filter((e) => e.change).pop(); html += '<div class="row">' + stat(lm ? C.ago(lm.ts) : "–", "Zuletzt angemischt") + stat(lc ? C.ago(lc.ts) : "–", "Letzter Wasserwechsel") + '</div><div class="row">' + stat(mixes.length, "Addbacks") + stat(C.volumeText(mixes.reduce((a, e) => a + e.sum, 0)), "Nährstoff gesamt") + "</div>"; }
     if (h || cost != null) html += '<div class="row">' + (h ? stat(C.short(h.date), C.harvestText(h)) : "") + (cost != null ? stat(C.euro(cost), "Düngerkosten bisher") : "") + "</div>";
@@ -3258,33 +3311,41 @@ if (typeof module !== "undefined") module.exports = Core;
     if (kwhNow != null) html += '<div class="row">' + stat(C.fmt(kwhNow, 0) + " kWh", "Lichtstrom bisher") + (powerNow != null ? stat(C.euro(powerNow), "Stromkosten bisher") : "") + "</div>";
     html += weekCard(t, entries);
     { const ins = C.insights(state, t); if (ins.length) html += card("Auswertung in Worten", ins.map((i) => '<p class="hint ink" style="display:flex;gap:10px;align-items:flex-start"><i class="dot" style="--c:' + (i.tone === 2 ? "#f2a93b" : i.tone === 1 ? "#9be15d" : "#9db8a3") + ';margin-top:7px;flex:none"></i><span><b>' + esc(i.title) + "</b><br>" + esc(i.text) + "</span></p>").join("") + hint("Gerechnet aus deinen letzten Einträgen. Die Deutungen sind Faustregeln, keine Diagnose.")); }
-    if (C.isActive(t)) html += heightCard(t);
     const clim = entries.filter((e) => e.airT != null && e.rh != null);
     const soll = C.climate(t.stage, t.week);
-    if (clim.length >= 2) html += card("Klima im Zelt", hint((clim.some((e) => e.vpd > 0) ? "VPD zu deinen Einträgen: mit Controller-Wert aus der App, sonst aus Temperatur und Feuchte der Raumluft gerechnet (liegt höher)." : "VPD der Raumluft aus deinen Einträgen.") + " Helles Band = Soll dieser Woche (" + C.fmt(soll.vpdMin, 1) + "–" + C.fmt(soll.vpdMax, 1) + " kPa).") + lineChart("clim", clim.map((e) => ({ x: e.ts, y: e.vpd > 0 ? e.vpd : C.vpd(e.airT, e.rh), tip: C.short(e.ts) + ": " + C.fmt(e.vpd > 0 ? e.vpd : C.vpd(e.airT, e.rh), 2) + " kPa" + (e.vpd > 0 ? "" : " (Raumluft)") + ", " + C.fmt(e.airT, 1) + " °C, " + C.fmt(e.rh, 0) + " %" })), "#e76624", 2, [soll.vpdMin, soll.vpdMax]));
+    if (clim.length >= 2) curve("clim", "#e76624", " kPa", 2, "Klima im Zelt", hint((clim.some((e) => e.vpd > 0) ? "VPD zu deinen Einträgen: mit Controller-Wert aus der App, sonst aus Temperatur und Feuchte der Raumluft gerechnet (liegt höher)." : "VPD der Raumluft aus deinen Einträgen.") + " Helles Band = Soll dieser Woche (" + C.fmt(soll.vpdMin, 1) + "–" + C.fmt(soll.vpdMax, 1) + " kPa).") + lineChart("clim", clim.map((e) => ({ x: e.ts, y: e.vpd > 0 ? e.vpd : C.vpd(e.airT, e.rh), tip: C.short(e.ts) + ": " + C.fmt(e.vpd > 0 ? e.vpd : C.vpd(e.airT, e.rh), 2) + " kPa" + (e.vpd > 0 ? "" : " (Raumluft)") + ", " + C.fmt(e.airT, 1) + " °C, " + C.fmt(e.rh, 0) + " %" })), "#e76624", 2, [soll.vpdMin, soll.vpdMax]));
     if (!entries.length) html += card(null, '<div class="empty"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="52" fill="var(--accent)" opacity=".12"/><path d="M31 81h42" stroke="#9db8a3" stroke-width="6" stroke-linecap="round"/><path d="M52 81V48" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/><path d="M52 52Q23 54 23 28Q49 28 52 52Z" fill="var(--accent)"/><path d="M52 58Q81 60 81 36Q55 36 52 58Z" fill="var(--accent)" opacity=".7"/></svg><b>Noch nichts gespeichert</b>' + hint("Geh unter „Heute“ den Rundgang bis zum Speichern durch. Dann wachsen hier deine Diagramme.") + '<button class="btn" data-act="tab" data-v="today">Zum Rundgang</button></div>');
     else if (soil) {
-      html += card("Gießmenge", hint("Liter je Gießgang") + lineChart("liters", waterings.map((e) => ({ x: e.ts, y: e.vol, tip: C.short(e.ts) + ": " + C.fmt(e.vol, 1) + " L, " + (e.sum > 0 ? C.fmt(e.sum, 1) + " mL Dünger" : "nur Wasser") })), "#338ced", 1));
+      curve("liters", "#338ced", " L", 1, "Gießmenge", hint("Liter je Gießgang") + lineChart("liters", waterings.map((e) => ({ x: e.ts, y: e.vol, tip: C.short(e.ts) + ": " + C.fmt(e.vol, 1) + " L, " + (e.sum > 0 ? C.fmt(e.sum, 1) + " mL Dünger" : "nur Wasser") })), "#338ced", 1));
       const main = ["Bio-Grow", "Fish-Mix", "Bio-Bloom", "Top-Max", "Bio-Heaven", "Alg-A-Mic", "Root-Juice"], fed = waterings.filter((e) => e.sum > 0).slice(-20);
-      if (fed.length) html += card("Dünger je Gießgang", hint("mL gesamt, nach Flasche. „Weitere“ fasst Acti-Vera, CalMag und pH-Mittel zusammen.") + barChart("fed", fed.map((e) => ({ x: e.ts, title: C.short(e.ts), values: main.map((n) => e.soil[n] || 0).concat(Object.keys(e.soil).filter((n) => !main.includes(n) && C.soilUnit(n) === "mL").reduce((a, n) => a + e.soil[n], 0)) })), main.concat("Weitere")));
+      if (fed.length) curve("fed", "#9be15d", " mL", 0, "Dünger je Gießgang", hint("mL gesamt, nach Flasche. „Weitere“ fasst Acti-Vera, CalMag und pH-Mittel zusammen.") + barChart("fed", fed.map((e) => ({ x: e.ts, title: C.short(e.ts), values: main.map((n) => e.soil[n] || 0).concat(Object.keys(e.soil).filter((n) => !main.includes(n) && C.soilUnit(n) === "mL").reduce((a, n) => a + e.soil[n], 0)) })), main.concat("Weitere")));
     } else {
       const pts = [];
       entries.forEach((e) => { pts.push({ x: e.ts, y: e.actual, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.actual, 2) + (e.sum > 0 ? ", nach Addback " + C.fmt(e.target, 2) : "") }); if (e.sum > 0) pts.push({ x: e.ts, y: e.target, tip: C.short(e.ts) + ": nach Addback " + C.fmt(e.target, 2) }); });
-      html += card("EC im Tank", hint("Zacken nach oben = Addback. Dazwischen siehst du, wie der EC wandert.") + lineChart("ec", pts, "#338ced", 2));
-      if (mixes.length) html += card("Nährstoff je Addback", hint("mL gesamt, nach Flasche") + barChart("mix", mixes.slice(-20).map((e) => ({ x: e.ts, title: C.short(e.ts), values: e.ml })), C.PRODUCTS));
+      curve("ec", "#338ced", " mS", 2, "EC im Tank", hint("Zacken nach oben = Addback. Dazwischen siehst du, wie der EC wandert.") + lineChart("ec", pts, "#338ced", 2));
+      if (mixes.length) curve("mix", "#9be15d", " mL", 0, "Nährstoff je Addback", hint("mL gesamt, nach Flasche") + barChart("mix", mixes.slice(-20).map((e) => ({ x: e.ts, title: C.short(e.ts), values: e.ml })), C.PRODUCTS));
     }
     const ro = entries.filter((e) => e.roEc != null);
-    if (ro.length) { const l3 = ro.slice(-3).map((e) => e.roEc); html += card("Runoff-EC", hint("EC des Wassers, das unten herausläuft. Ein stetiger Anstieg heißt: Dünger sammelt sich in der Erde.") + lineChart("runoff", ro.map((e) => ({ x: e.ts, y: e.roEc, tip: C.short(e.ts) + ": EC " + C.fmt(e.roEc, 2) + (e.roPh != null ? ", pH " + C.fmt(e.roPh, 1) : "") })), "#e76624", 2) + (l3.length === 3 && l3[0] < l3[1] && l3[1] < l3[2] && l3[2] - l3[0] >= 0.3 ? info("Runoff steigt", "Dreimal in Folge höher. Beim nächsten Mal nur mit Wasser gießen und wieder messen.", true) : "")); }
+    if (ro.length) { const l3 = ro.slice(-3).map((e) => e.roEc); curve("runoff", "#e76624", " mS", 2, "Runoff-EC", hint("EC des Wassers, das unten herausläuft. Ein stetiger Anstieg heißt: Dünger sammelt sich in der Erde.") + lineChart("runoff", ro.map((e) => ({ x: e.ts, y: e.roEc, tip: C.short(e.ts) + ": EC " + C.fmt(e.roEc, 2) + (e.roPh != null ? ", pH " + C.fmt(e.roPh, 1) : "") })), "#e76624", 2) + (l3.length === 3 && l3[0] < l3[1] && l3[1] < l3[2] && l3[2] - l3[0] >= 0.3 ? info("Runoff steigt", "Dreimal in Folge höher. Beim nächsten Mal nur mit Wasser gießen und wieder messen.", true) : "")); }
     const phE = entries.filter((e) => e.ph != null || e.phAfter != null);
-    if (phE.length) { const pts = []; phE.forEach((e) => { if (e.ph != null) pts.push({ x: e.ts, y: e.ph, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.ph, 1) }); if (e.phAfter != null) pts.push({ x: e.ts, y: e.phAfter, tip: C.short(e.ts) + ": danach " + C.fmt(e.phAfter, 1) }); }); html += card(soil ? "pH des Gießwassers" : "pH im Tank", hint("Vor und nach dem Einstellen") + lineChart("ph", pts, "#9887ef", 1)); }
+    if (phE.length) { const pts = []; phE.forEach((e) => { if (e.ph != null) pts.push({ x: e.ts, y: e.ph, hollow: true, tip: C.short(e.ts) + ": gemessen " + C.fmt(e.ph, 1) }); if (e.phAfter != null) pts.push({ x: e.ts, y: e.phAfter, tip: C.short(e.ts) + ": danach " + C.fmt(e.phAfter, 1) }); }); curve("ph", "#9887ef", "", 1, soil ? "pH des Gießwassers" : "pH im Tank", hint("Vor und nach dem Einstellen") + lineChart("ph", pts, "#9887ef", 1)); }
     html += card("Einträge", (entries.length ? "" : hint("Keine Einträge in diesem Zelt.")) + entries.slice().reverse().slice(0, 60).map((e) => '<div class="item entry" data-swl="delentry" data-v="' + esc(e.id) + '"><i class="dbadge"><b>' + new Date(e.ts).getDate() + "</b>" + ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"][new Date(e.ts).getMonth()] + '</i><div style="flex:1;min-width:0"><b>' + (e.soil ? "Gegossen" : e.sum > 0 ? "Addback" : e.change ? "Wasserwechsel" : "Messung") + ' <small class="muted" style="font-weight:600">' + C.stageName(e.stage) + " " + (e.week === "Initial" ? "Start" : "W" + e.week) + "</small></b>" + (e.note ? hint(e.note, true) : "") + '</div><button class="x" data-act="delentry" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button>' + entryLine(e) + "</div>").join("") + '<div class="row" style="margin-top:12px"><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>');
-    const runs = state.runs.filter((r) => r.tent === t.id).sort((a, b) => b.end - a.end);
-    html += card("Durchgänge", '<div class="item"><div><b>Laufender Durchgang</b>' + hint(runLine(C.runStats(entries), { vegStart: t.vegStart, flowerStart: t.flowerStart }, C.today())) + "</div></div>" +
-      runs.map((r) => '<div class="item"><div><b>' + esc(r.name) + " · bis " + C.short(r.end) + "</b>" + hint(runLine(C.runStats(state.entries.filter((e) => e.run === r.id)), r, C.dateOf(r.end))) + ((r.strains || []).length ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") + '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '<button class="ghost" data-act="sharerun" data-v="' + esc(r.id) + '">Teilen</button></div><button class="link" data-act="runimage" data-v="' + esc(r.id) + '">Als Bild teilen</button></div><button class="x" data-act="delrun" data-v="' + esc(r.id) + '" aria-label="Durchgang löschen">✕</button></div>').join("") +
-      '<div class="row" style="margin-top:12px"><button class="ghost" data-act="sheet" data-v="close">Durchgang abschließen</button></div>' + hint("Mit Ertrag je Sorte. Die Einträge wandern ins Archiv, das Zelt startet leer."));
-    html += compareCard() + yearCard() + badgeCard();
+    // Laufender Durchgang: bleibt in „Jetzt“, mit dem Knopf zum Abschließen
+    html += card("Laufender Durchgang", hint(runLine(C.runStats(entries), { vegStart: t.vegStart, flowerStart: t.flowerStart }, C.today()), true) + '<div class="row" style="margin-top:12px"><button class="ghost" data-act="sheet" data-v="close">Durchgang abschließen</button></div>' + hint("Mit Ertrag je Sorte. Die Einträge wandern ins Archiv, das Zelt startet leer."));
+    // Archiv: alle abgeschlossenen Durchgänge aus allen Zelten, jeder als Karte in der Farbe seines Zelts
+    const runs = state.runs.slice().sort((a, b) => b.end - a.end), tcol = (id) => { const k = state.tents.findIndex((x) => x.id === id); return k < 0 ? "#9db8a3" : (ACCENTS.find((x) => x[0] === (state.tents[k].accent || "")) || ACCENTS[0])[2] || TENT_COLORS[k % TENT_COLORS.length]; };
+    arch += runs.length ? runs.map((r, n) => {
+      const es = state.entries.filter((e) => e.run === r.id), k = C.runKpi(state, r, es), pd = C.phaseDays(r.vegStart, r.flowerStart, C.dateOf(r.end)), tn = (state.tents.find((x) => x.id === r.tent) || {}).name || "", open = ui.runOpen === r.id;
+      const facts = [k.grams != null ? [C.fmt(k.grams, 0) + " g", "Ertrag"] : null, k.perPlant != null ? [C.fmt(k.perPlant, 0) + " g", "je Pflanze"] : null, k.perWatt != null ? [C.fmt(k.perWatt, 2), "g je Watt"] : null, pd[1] != null ? [pd[1], "Tage Blüte"] : pd[0] != null ? [pd[0], "Tage Wachstum"] : null].filter(Boolean).slice(0, 3);
+      return '<section class="runc' + (open ? " open" : "") + '" style="--tc:' + tcol(r.tent) + ";--i:" + Math.min(n, 8) + '"><button class="runh" data-act="runopen" data-v="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="runt"><b>' + esc(r.name) + "</b><small>" + esc([tn, "bis " + C.short(r.end)].filter(Boolean).join(" · ")) + "</small></span>" + (r.drying ? '<em class="runm">trocknet</em>' : r.cure && !r.cureDone ? '<em class="runm glass">im Glas</em>' : "") + '<i class="runx">' + (open ? "–" : "+") + "</i></button>" +
+        ((r.strains || []).length ? '<p class="runs">' + esc(r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(" · ")) + "</p>" : "") +
+        (facts.length ? '<div class="runf">' + facts.map((f) => "<div><b>" + esc(f[0]) + "</b><span>" + esc(f[1]) + "</span></div>").join("") + "</div>" : "") + (r.drying ? hint("Trockengewicht fehlt noch: auf der Trocknungs-Karte in der Übersicht eintragen. Erst dann zählt der Durchgang in Vergleich und Bestenliste.") : "") +
+        (open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
+          '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '<button class="ghost" data-act="sharerun" data-v="' + esc(r.id) + '">Teilen</button></div><div class="row" style="margin-top:8px"><button class="link" data-act="runimage" data-v="' + esc(r.id) + '">Als Bild teilen</button><button class="link" style="color:var(--red)" data-act="delrun" data-v="' + esc(r.id) + '">Löschen</button></div></div>' : "") + "</section>";
+      }).join("") : card(null, '<div class="empty"><b>Noch kein abgeschlossener Durchgang</b>' + hint("Nach der ersten Ernte steht hier jeder Durchgang als Karte: mit Ertrag, Tagen und Kennzahlen.") + "</div>");
+    arch += compareCard() + yearCard() + badgeCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
-    html += card("Geteilte Durchgänge", hint("Lass dir von anderen einen Durchgang schicken (bei ihnen: Verlauf → Durchgänge → „Teilen“) und lade die Datei hier. Dann siehst du ihre Kennzahlen und Wochenwerte.") + '<button class="ghost" data-act="importrun">Durchgang laden</button>' +
+    arch += card("Geteilte Durchgänge", hint("Lass dir von anderen einen Durchgang schicken (bei ihnen: Verlauf → Durchgänge → „Teilen“) und lade die Datei hier. Dann siehst du ihre Kennzahlen und Wochenwerte.") + '<button class="ghost" data-act="importrun">Durchgang laden</button>' +
       state.shared.slice().sort((a, b) => b.end - a.end).map((r) => {
         const same = r.strains.filter((y) => mine.includes(y.name.trim().toLowerCase())), open = ui.sharedOpen === r.id, tr = (C.TRAININGS.find((x) => x[0] === r.training && x[0] !== "none") || [])[1];
         const bits = [r.soil ? "Erde" : "Hydro", r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(", "), r.flowerDays != null ? r.flowerDays + " Tage Blüte" : "", r.grams != null ? C.fmt(r.grams, 0) + " g" : "", r.grams != null && r.plants > 0 ? C.fmt(r.grams / r.plants, 0) + " g je Pflanze" : "", r.grams != null && r.lightW > 0 ? C.fmt(r.grams / r.lightW, 2) + " g je Watt" : "", tr || "", r.stretch != null ? "Stretch × " + C.fmt(r.stretch, 1) : ""].filter(Boolean);
@@ -3294,7 +3355,18 @@ if (typeof module !== "undefined") module.exports = Core;
           (r.weeks.length || r.steps.length ? '<button class="link" data-act="sharedopen" data-v="' + esc(r.id) + '">' + (open ? "Wochenwerte und Ablauf ausblenden" : "Wochenwerte und Ablauf ansehen") + "</button>" + (open ? (r.steps.length ? '<p class="hint" style="color:var(--accent);font-weight:700">Was wann gemacht wurde</p>' + r.steps.map((x) => '<div class="row" style="padding:3px 0"><b style="width:112px;flex:none;font-size:14px">' + C.stageName(x.stage) + " Tag " + x.day + '</b><span class="hint ink" style="margin:0">' + esc(x.title) + "</span></div>").join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Wochenwerte</p>' : "") + r.weeks.map((w) => '<div class="row" style="padding:3px 0"><b style="width:112px;flex:none;font-size:14px">' + C.stageName(w.stage) + " W" + w.week + '</b><span class="hint ink" style="margin:0">' + ([w.ec != null ? "EC " + C.fmt(w.ec, 2) : "", w.mlPerL != null ? C.fmt(w.mlPerL, 1) + " mL Dünger je Liter" : "", w.ph != null ? "pH " + C.fmt(w.ph, 1) : ""].filter(Boolean).join(" · ") || "nur Wasser oder Messung") + "</span></div>").join("") + hint("Andere Zelte, anderes Wasser: als Anhaltspunkt lesen, nicht als Rezept.") : "") : "") +
           '</div><button class="x" data-act="delshared" data-v="' + esc(r.id) + '" aria-label="Geteilten Durchgang löschen">✕</button></div>';
       }).join(""));
-    return html;
+    // Kurven: Kachel-Raster, darunter das gewählte Diagramm
+    const sel = cv.find((c) => c.id === ui.curve) || cv[0];
+    const curves = (cv.length ? '<div class="cvg">' + cv.map((c, i) => '<button class="cvt' + (sel && c.id === sel.id ? " on" : "") + '" style="--c:' + c.col + ";--i:" + i + '" data-act="curve" data-v="' + c.id + '"><span>' + esc(c.title) + "</span><b>" + esc(c.val) + "</b>" + spark(c.ys, c.col, c.id) + "</button>").join("") + "</div>" + (sel ? '<section class="card cvbig" style="--c:' + sel.col + '"><h2>' + esc(sel.title) + "</h2>" + sel.body + "</section>" : "")
+      : card(null, '<div class="empty"><b>Noch keine Kurven</b>' + hint("Sobald du im Rundgang Werte speicherst, wachsen hier EC, pH, Klima und Mengen als Kurven.") + "</div>")) + (C.isActive(t) ? heightCard(t) : "");
+    return { now: html, curves, arch };
+  }
+  /** Mini-Kurve für eine Kachel: Linie mit weicher Fläche, der letzte Punkt pulst. */
+  function spark(ys, col, id) {
+    if (!ys.length) return "";
+    const W = 170, H = 44, lo = Math.min(...ys), hi = Math.max(...ys), sp = hi - lo || 1, px = (i) => (ys.length === 1 ? W / 2 : 4 + i / (ys.length - 1) * (W - 10)), py = (y) => 5 + (1 - (y - lo) / sp) * (H - 12);
+    const d = ys.map((y, i) => (i ? "L" : "M") + px(i).toFixed(1) + " " + py(y).toFixed(1)).join(" "), lx = px(ys.length - 1).toFixed(1), ly = py(ys[ys.length - 1]).toFixed(1);
+    return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><defs><linearGradient id="sg' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".38"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' + (ys.length > 1 ? '<path d="' + d + " L" + lx + " " + H + " L" + px(0).toFixed(1) + " " + H + ' Z" fill="url(#sg' + id + ')"/><path class="sl" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>' : "") + '<circle class="sp" cx="' + lx + '" cy="' + ly + '" r="3.2" fill="' + col + '"/></svg>';
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
@@ -3731,8 +3803,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 25, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 26, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Verlauf in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt den laufenden Durchgang, „Kurven“ jede Messreihe als Kachel mit Mini-Kurve (antippen öffnet das Diagramm), „Archiv“ alle abgeschlossenen Durchgänge aus allen Zelten als Karten."],
     ["Jetzt zu tun", "Die Übersicht beginnt mit einer Karte für alles, was heute ansteht: nachmessen, Reinigung, Termine. Antippen führt direkt hin."],
     ["Endwerte nach dem Umwälzen", "Nach dem Addback zählt ein Timer 25 Minuten Einlaufen und 30 Minuten Umwälzen runter. Erst dann fragt die Seite nach EC und pH. Die gemessene EC übernimmt der nächste Rundgang als Ist-Wert."],
     ["Reinigungsmodus", "Zwischen zwei Durchgängen läuft die Cleanse-Lösung 24 oder 48 Stunden durch das leere System. Die Seite zählt runter und sagt, wann du ablassen und spülen kannst."],
@@ -4330,6 +4403,9 @@ if (typeof module !== "undefined") module.exports = Core;
       Vault.open(ui.pending, ui.pw).then((r) => { if (!r) return toast("Das Passwort stimmt nicht."); ui.pw = ""; applyBackup(r.text); });
     },
     cmp(v) { ui.cmp = v; render(); },
+    logview(v) { ui.logView = v; ui.logJust = true; render(); ui.logJust = false; window.scrollTo(0, 0); },
+    curve(v) { ui.curve = v; render(); const el = document.querySelector(".cvbig"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
+    runopen(v) { ui.runOpen = ui.runOpen === v ? null : v; render(); },
     allbottles() { ui.allBottles = !ui.allBottles; render(); },
     bottlesel(v) { ui.bottleSel = ui.bottleSel === v ? "" : v; ui.newBottle = null; if (ui.tab !== "more") ui.tab = "more"; render(); const d = document.querySelector(".shelfd"); if (d && ui.bottleSel) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
     checkmode() { ui.checkList = !ui.checkList; render(); },
