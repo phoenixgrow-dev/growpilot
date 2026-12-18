@@ -1914,7 +1914,7 @@ const Core = (function () {
   const newId = (p) => p + Date.now().toString(36) + Math.floor(100 + Math.random() * 900);
   function newTent(id, name, vol, extra) {
     return Object.assign({ id, name, vol, stage: "Veg", week: "3", target: "0,50", actual: "0,30", vegStart: "", flowerStart: "", phVeg: "", phFlower: "", bloomWeeks: "9", changeDays: "0",
-      strains: [], watts: "", medium: "hydro", substrate: "light", chart: "2026", feed: "", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15", calmag: "normal", potL: "", lightOn: "", accent: "", harvestTs: 0, wet: [], seedCost: "", soilCost: "", dimPct: "", dimDays: "28", vegWeeks: "" }, extra || {});
+      strains: [], watts: "", medium: "hydro", substrate: "light", chart: "2026", feed: "", waterL: "", soilOn: SOIL_DEFAULT.slice(), strength: "100", waterDays: "0", training: "", active: "auto", hVeg: "18", hFlower: "12", devices: [], amberGoal: "15", calmag: "normal", potL: "", lightOn: "", accent: "", harvestTs: 0, wet: [], seedCost: "", soilCost: "", dimPct: "", dimDays: "28", vegLevel: "", vegWeeks: "" }, extra || {});
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
@@ -2236,9 +2236,17 @@ const Core = (function () {
     const p = Math.min(100, Math.max(1, p0 <= 10 ? p0 * 10 : p0)), n = Math.max(1, num(t.dimDays) || 0);
     return (p + (100 - p) * Math.min(1, Math.max(0, day / n))) / 100;
   }
+  // Grenze der Hauptlampe im Wachstum (wie Logic.vegCap in der App): Stufe bis 10 oder Prozent; ohne Angabe 50 % = Stufe 5,
+  // Festlegung der App auf Wunsch des Nutzers (18.12.2026: im Wachstum fährt niemand die Lampe voll)
+  const VEG_CAP_DEFAULT = 0.5;
+  function vegCap(t) {
+    const v = num(t.vegLevel);
+    return v == null ? VEG_CAP_DEFAULT : Math.min(100, Math.max(1, v <= 10 ? v * 10 : v)) / 100;
+  }
+  function lampFactor(t, stage, day) { const f = dimFactor(t, day); return stage === "Veg" ? Math.min(f, vegCap(t)) : f; }
   function dayWh(t, stage, day) {
     const main = (num(t.watts) || 0) * hours(stage === "Veg" ? t.hVeg : t.hFlower);
-    return dailyWh(t, stage) - main + main * dimFactor(t, day);
+    return dailyWh(t, stage) - main + main * lampFactor(t, stage, day);
   }
   // ------------------------------------------------------------ Anzuchtbox: Nährlösung (4 L) und Strom der LED
   // Wie in der App (SeedMix.kt): Start-Mischung aus dem RDWC-Programm, schwächer begonnen, höchstens 100 %. Die Stufen sind eine Festlegung der App.
@@ -2266,10 +2274,10 @@ const Core = (function () {
     const lines = s.tents.filter(isActive).map((t) => {
       const pd = phaseDays(t.vegStart, t.flowerStart, now), day = (pd[0] || 0) + (pd[1] || 0);
       const stage = pd[0] == null && pd[1] == null ? t.stage : pd[1] != null ? "Flower" : "Veg", wh = dayWh(t, stage, day);
-      return wh > 0 ? { name: t.name, dayKwh: wh / 1000, kwh: energyKwh(t, t.vegStart, t.flowerStart, now) || 0, pct: Math.round(dimFactor(t, day) * 100) } : null;
+      return wh > 0 ? { name: t.name, dayKwh: wh / 1000, kwh: energyKwh(t, t.vegStart, t.flowerStart, now) || 0, pct: Math.round(lampFactor(t, stage, day) * 100) } : null;
     }).filter(Boolean);
     const sp = seedPower(s); if (sp) lines.push(sp);
-    const past = s.runs.reduce((a, r) => { const t = s.tents.find((x) => x.id === r.tent); return a + (r.kwh != null ? r.kwh : t ? energyKwh(t, r.vegStart, r.flowerStart, dateOf(r.end)) || 0 : 0); }, 0);
+    const past = s.runs.filter((r) => !r.photoOnly).reduce((a, r) => { const t = s.tents.find((x) => x.id === r.tent); return a + (r.kwh != null ? r.kwh : t ? energyKwh(t, r.vegStart, r.flowerStart, dateOf(r.end)) || 0 : 0); }, 0);
     if (!lines.length && !(past > 0)) return null;
     const kwh = lines.reduce((a, l) => a + l.kwh, 0), price = num(s.kwhPrice);
     return { lines, dayKwh: lines.reduce((a, l) => a + l.dayKwh, 0), kwh, allKwh: kwh + past, price: price > 0 ? price : null };
@@ -2440,7 +2448,7 @@ const Core = (function () {
   }
   function years(s) {
     const by = {};
-    s.runs.forEach((r) => { const y = dateOf(r.end).getFullYear(); (by[y] = by[y] || []).push(r); });
+    s.runs.filter((r) => !r.photoOnly).forEach((r) => { const y = dateOf(r.end).getFullYear(); (by[y] = by[y] || []).push(r); });
     return Object.keys(by).map((y) => {
       const runs = by[y], best = runs.filter((r) => r.yield != null).sort((a, b) => b.yield - a.yield)[0], kp = runs.map((r) => runKpi(s, r, s.entries.filter((e) => e.run === r.id))), costs = kp.map((k) => k.totalCost).filter((v) => v != null);
       const per = [].concat(...runs.map((r) => (r.strains || []).filter((x) => x.grams != null && x.count > 0).map((x) => [x.name, x.grams / x.count]))).sort((a, b) => b[1] - a[1])[0];
@@ -2455,7 +2463,7 @@ const Core = (function () {
   }
   function runKpi(s, r, entries) {
     const grams = r.yield == null ? null : r.yield, plants = (r.strains || []).reduce((a, y) => a + (y.count || 0), 0), tent = s.tents.find((t) => t.id === r.tent);
-    const watts = r.lightW != null ? r.lightW : tent ? lightWatts(tent) : null, kwh = r.kwh != null ? r.kwh : tent ? energyKwh(tent, r.vegStart, r.flowerStart, dateOf(r.end)) : null;
+    const watts = r.lightW != null ? r.lightW : tent ? lightWatts(tent) : null, kwh = r.photoOnly ? null : r.kwh != null ? r.kwh : tent ? energyKwh(tent, r.vegStart, r.flowerStart, dateOf(r.end)) : null;
     const c = cost(s, entries), power = powerCost(s, kwh), total = c != null || power != null || r.extraCost != null ? (c || 0) + (power || 0) + (r.extraCost || 0) : null;
     return { grams, perPlant: grams != null && plants > 0 ? grams / plants : null, perWatt: grams != null && watts > 0 ? grams / watts : null, kwh, powerCost: power,
       perKwh: grams != null && kwh > 0 ? grams / kwh : null, cost: c, totalCost: total, totalPerGram: grams > 0 && total != null ? total / grams : null };
@@ -2712,7 +2720,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3916,7 +3924,7 @@ if (typeof module !== "undefined") module.exports = Core;
         hint(t.active === "on" ? "Immer aktiv, auch ohne eingetragene Sorte." : t.active === "off" ? "Pausiert: kein Rundgang und keine Erinnerungen für dieses Zelt." : t.strains.length ? "Automatisch: aktiv, weil eine Sorte eingetragen ist." : "Automatisch: Ohne eingetragene Sorte gilt das Zelt als leer, also kein Rundgang und keine Erinnerungen.")) +
       card("Farbe des Zelts", pills("accent", ACCENTS.map((a) => [a[0], a[1]]), t.accent || "") + hint("Automatisch heißt: grün im Wachstum, orange in der Blüte. Mit eigener Farbe erkennst du das Zelt sofort am Farbton.")) +
       card("Kosten des Durchgangs", '<div class="row">' + field("Samen oder Stecklinge", "tent.seedCost", t.seedCost || "", { unit: "€" }) + field("Erde, Töpfe, Sonstiges", "tent.soilCost", t.soilCost || "", { unit: "€" }) + "</div>" + hint("Freiwillig. Zählt zusammen mit Dünger und Strom in die Kosten je Gramm und wird beim Abschließen am Durchgang festgehalten.")) +
-      card("Licht und Strom", field("Licht geht an um", "tent.lightOn", t.lightOn || "", { unit: "Uhr", ph: "06:00", mode: "text" }) + field("Hauptlampe", "tent.watts", t.watts, { unit: "W" }) + '<div class="row">' + field("Stunden im Wachstum", "tent.hVeg", t.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "tent.hFlower", t.hFlower, { unit: "h" }) + '</div><div class="row">' + field("Lampe startet mit", "tent.dimPct", t.dimPct || "", { ph: "% oder Stufe" }) + field("volle Leistung ab Tag", "tent.dimDays", t.dimDays || "", {}) + "</div>" + hint("Drehst du die Lampe am Anfang herunter? Startwert eintragen, in Prozent (Vivosun) oder als Stufe 1–10 (AC Infinity, Stufe 4 = 40 %): Der Strom rechnet dann gleichmäßig hoch bis 100 % am eingetragenen Tag des Durchgangs. Leer = volle Leistung von Tag 1 an. Bei „Hauptlampe“ die Leistung bei 100 % eintragen.") + "<h3>Zusatzlicht</h3>" + hint("Mars Hydro ADlite antippen oder ein eigenes Gerät anlegen. Lüfter und Pumpen zählen bewusst nicht mit.") +
+      card("Licht und Strom", field("Licht geht an um", "tent.lightOn", t.lightOn || "", { unit: "Uhr", ph: "06:00", mode: "text" }) + field("Hauptlampe", "tent.watts", t.watts, { unit: "W" }) + '<div class="row">' + field("Stunden im Wachstum", "tent.hVeg", t.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "tent.hFlower", t.hFlower, { unit: "h" }) + '</div><div class="row">' + field("Lampe startet mit", "tent.dimPct", t.dimPct || "", { ph: "% oder Stufe" }) + field("volle Leistung ab Tag", "tent.dimDays", t.dimDays || "", {}) + "</div>" + hint("Drehst du die Lampe am Anfang herunter? Startwert eintragen, in Prozent (Vivosun) oder als Stufe 1–10 (AC Infinity, Stufe 4 = 40 %): Der Strom rechnet dann gleichmäßig hoch bis 100 % am eingetragenen Tag des Durchgangs. Leer = volle Leistung von Tag 1 an. Bei „Hauptlampe“ die Leistung bei 100 % eintragen.") + field("Im Wachstum höchstens", "tent.vegLevel", t.vegLevel || "", { ph: "Stufe 5", mode: "text" }) + hint("Im Wachstum rechnet der Strom mit höchstens " + Math.round(C.vegCap(t) * 100) + " % der Hauptlampe" + (t.vegLevel ? "" : " (Stufe 5, so festgelegt, weil im Wachstum niemand voll fährt)") + ". Stufe 1–10 oder Prozent.") + "<h3>Zusatzlicht</h3>" + hint("Mars Hydro ADlite antippen oder ein eigenes Gerät anlegen. Lüfter und Pumpen zählen bewusst nicht mit.") +
         '<div class="row" style="flex-wrap:wrap">' + C.ADLITES.map(([n, w]) => '<button class="ghost" data-act="adddev" data-v="' + n + '">' + n + " · " + w + " W</button>").join("") + '<button class="ghost" data-act="adddev" data-v="">+ Andere</button></div>' +
         (t.devices || []).map((d, i) => '<div class="item" style="display:block"><div class="row">' + field("Gerät", "dev." + i + ".name", d.name, { mode: "text" }) + field("Leistung", "dev." + i + ".watts", d.watts, { unit: "W" }).replace('class="f unit"', 'class="f unit" style="flex:.6"') + '<button class="x" data-act="deldev" data-v="' + i + '" aria-label="Gerät entfernen">✕</button></div><div class="row">' + field("Stunden im Wachstum", "dev." + i + ".hVeg", d.hVeg, { unit: "h" }) + field("Stunden in der Blüte", "dev." + i + ".hFlower", d.hFlower, { unit: "h" }) + "</div></div>").join("") +
         hint("IR heißt bei Mars Hydro das Far Red (730–745 nm). Nutzt du nur eine Leiste aus dem Set, die Wattzahl halbieren.") + out("power")) +
