@@ -967,6 +967,27 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .bdots i small{position:absolute;bottom:3px;font-size:9px;font-weight:700}
 .bdots i svg{width:20px;height:20px}
 .todayv>.seg{margin:0}
+/* Abzeichen der Meilensteine */
+.mbadge{flex:none;display:block}
+.mbadge.spin{animation:mspin 1.3s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*60ms + .15s)}
+@keyframes mspin{from{transform:perspective(300px) rotateY(360deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.mrow{display:flex;gap:4px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){.mbadge.spin{animation:none}}
+/* Level-Aufstieg */
+.lvup{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.72);animation:lvfade .3s ease both}
+.lvup.out{opacity:0;transition:opacity .35s}
+.lvupin{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.lvupin>.rays{position:absolute;top:-45px;left:50%;width:260px;height:260px;margin-left:-130px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--accent) 38%,transparent) 0 6deg,transparent 6deg 30deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%);animation:rays 16s linear infinite}
+.lvupin>.lvring{animation:lvpop .9s cubic-bezier(.3,1.6,.5,1) both}
+.lvupin>.lvring b{font-size:64px;font-weight:900}
+.lvupin>em{position:relative;font-style:normal;color:var(--accent);font-weight:700;font-size:18px;margin-top:8px}
+.lvupin>b{position:relative;font-size:32px;font-weight:900;color:var(--ink);animation:lvrise .6s .5s ease both}
+.lvupin>small{position:relative;color:var(--muted);font-size:13px;margin-top:8px}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes lvpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes lvrise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvup,.lvupin *{animation:none!important}}
+@keyframes lvfade{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -3074,6 +3095,10 @@ if (typeof module !== "undefined") module.exports = Core;
         const m = C.MILES.find((x) => x.id === fresh[0]);
         setTimeout(() => { toast(fresh.length === 1 ? "Neuer Meilenstein: " + m.title : fresh.length + " Meilensteine erreicht! Unter Erfolge"); burst(); }, 900);
       }
+      // Level-Aufstieg (18.12.2026): zuletzt gesehenes Level im Browser merken; beim ersten Mal gilt das jetzige als gesehen
+      const lv = C.levelMe(state).level, seen = +(localStorage.getItem("growpilot-level") || -1);
+      if (seen < 0 || lv < seen) localStorage.setItem("growpilot-level", lv);
+      else if (lv > seen) { localStorage.setItem("growpilot-level", lv); setTimeout(() => levelUp(lv), 1400); }
     } catch (e) { /* Meilensteine sind Beiwerk */ }
     const json = JSON.stringify(state), fail = () => toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt.");
     if (!vault) { try { localStorage.setItem(KEY, json); } catch (e) { fail(); } return; }
@@ -3715,12 +3740,38 @@ if (typeof module !== "undefined") module.exports = Core;
     const r = (size - stroke) / 2, c = 2 * Math.PI * r;
     return '<span class="lvring" style="width:' + size + "px;height:" + size + 'px"><svg viewBox="0 0 ' + size + " " + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" class="bg"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" stroke="' + col + '" stroke-dasharray="' + c.toFixed(1) + '" style="--off:' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(1) + ";--c:" + c.toFixed(1) + '" class="fg"/></svg><b>' + inner + "</b></span>";
   };
+  // Abzeichen der Meilensteine (18.12.2026): Medaille in Bronze, Silber oder Gold mit einem Strich-Symbol je Kennzahl.
+  // Gleiche Pfade wie MileArt.kt in der App: beide Listen gleich halten.
+  const MILE_ICON = {"book": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4", "flame": "M12 21c-3.3 0-6-2.5-6-6 0-4 3-6 4-10 1 2 2 3 3 3.5C14 6 14 4 13.5 3c3 2.5 4.5 6 4.5 10 0 4.5-2.7 8-6 8z", "check": "M5 12.5l4.5 4.5L19 7.5", "cal": "M5 6h14v13H5zM5 10h14M9 4v4M15 4v4M9 14h2M13 14h2", "target": "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 11.5v1", "thermo": "M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v7", "sun": "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8", "leaf": "M12 21V11M12 11C9 9 6 9 4 10c2 3 5 4 8 1zM12 11c3-2 6-2 8-1-2 3-5 4-8 1zM12 11c-2-3-2-6 0-8 2 2 2 5 0 8z", "scale": "M12 4v16M8 20h8M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z", "bolt": "M13 3L5 13h6l-1 8 8-10h-6z", "seeds": "M8 5c2 1 2 5 0 6-2-1-2-5 0-6zM16 5c2 1 2 5 0 6-2-1-2-5 0-6zM12 12c2 1 2 5 0 6-2-1-2-5 0-6z", "wind": "M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7", "jar": "M8 3h8v3H8zM7 6h10v2a2 2 0 0 1 1 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9a2 2 0 0 1 1-2zM9 13h6", "sprout": "M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-3 2-6 7-6 0 4-3 6-7 6zM8 21h8", "germ": "M12 20c-3 0-4-2-4-4s2-4 4-4 4 2 4 4-1 4-4 4zM12 12c0-3 1-5 4-7M12 12c0-2-1-4-3-5", "packet": "M6 3h12v18H6zM6 7h12M9 12h6M9 15h4", "camera": "M4 8h3l2-2.5h6L17 8h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z", "star": "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z", "loupe": "M10 4a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM14.5 14.5L20 20M8 10h4M10 8v4", "share": "M3.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0zM15.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0zM15.5 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0zM8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6", "gift": "M4 10h16v4H4zM5 14h14v6H5zM12 10v10M12 10c-2-4-6-4-5-1 1 2 5 1 5 1zM12 10c2-4 6-4 5-1-1 2-5 1-5 1z", "people": "M9 11a3 3 0 1 0 0-6 3 3 0 1 0 0 6zM3.5 19a5.5 5.5 0 0 1 11 0M16 11a2.5 2.5 0 1 0 0-5M17 14a4.5 4.5 0 0 1 3.5 5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM12 8v4l3 2"};
+  const MILE_OF = {"entries": "book", "streak": "flame", "checkDays": "check", "tasks": "cal", "hits": "target", "clim90": "thermo", "clim100": "sun", "climRun": "thermo", "runs": "leaf", "bestRun": "scale", "totalG": "scale", "perPlant": "leaf", "gpw": "bolt", "strains": "seeds", "dry": "wind", "cured": "jar", "nursery": "sprout", "germ": "germ", "bank": "packet", "photos": "camera", "stars": "star", "trichomes": "loupe", "shared": "share", "friends": "gift", "buddies": "people", "days": "clock"};
+  const MILE_TIER = ["#D49A5E", "#D3DCE3", "#F4C752"], MILE_TIER_NAME = ["Bronze", "Silber", "Gold"];
+  const mileTier = (xp) => (xp >= 200 ? 2 : xp >= 80 ? 1 : 0);
+  const mileFresh = (at) => at && Date.now() - at < 7 * DAY;
+  const MILE_TEETH = (() => { const p = []; for (let i = 0; i < 32; i++) { const a = Math.PI * i / 16 - Math.PI / 2, r = i % 2 ? 21.1 : 24; p.push((24 + r * Math.cos(a)).toFixed(2) + "," + (24 + r * Math.sin(a)).toFixed(2)); } return p.join(" "); })();
+  function mileBadge(m, done, size, spin) {
+    const col = MILE_TIER[mileTier(m.xp)], d = MILE_ICON[MILE_OF[m.metric]] || MILE_ICON.star;
+    const body = done
+      ? '<polygon points="' + MILE_TEETH + '" fill="' + col + '"/><circle cx="24" cy="24" r="17.8" fill="#0E1C14" stroke="' + col + '" stroke-width="1.4"/><circle cx="18.7" cy="17.8" r="12" fill="#fff" opacity=".08"/>'
+      : '<circle cx="24" cy="24" r="21.6" fill="var(--input)" stroke="var(--line)" stroke-width="1.7"/>';
+    return '<svg class="mbadge' + (spin && done ? " spin" : "") + '" viewBox="0 0 48 48" width="' + size + '" height="' + size + '" aria-hidden="true">' + body +
+      '<path transform="translate(12 12)" d="' + d + '" fill="none" stroke="' + (done ? col : "var(--muted)") + '" stroke-opacity="' + (done ? 1 : 0.55) + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  // Level-Aufstieg: kurze Einblendung über der Seite (Ring füllt sich, Zahl springt hinein, Strahlen drehen sich), Antippen oder 5 s
+  function levelUp(lv) {
+    const el = document.createElement("div");
+    el.className = "lvup";
+    el.innerHTML = '<div class="lvupin"><div class="rays"></div>' + ringSvg(1, 170, 12, "var(--accent)", String(lv)) + '<em>Level aufgestiegen!</em><b>' + esc(C.levelName(lv)) + "</b><small>Antippen zum Weitermachen</small></div>";
+    const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 350); };
+    el.addEventListener("click", close);
+    document.body.appendChild(el); burst(); setTimeout(close, 5200);
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) { }
+  }
   function levelCard() {
     if (!state.setupDone) return "";
     const me = C.levelMe(state), next = C.MILES.filter((x) => !me.reached.includes(x.id)).sort((a, b) => Math.min(0.999, (me.metrics[b.metric] || 0) / b.need) - Math.min(0.999, (me.metrics[a.metric] || 0) / a.need))[0];
     const rank = (state.buddies || []).length ? (state.buddies.map((b) => b.xp).concat(me.xp).sort((a, b) => b - a).indexOf(me.xp) + 1) : 0;
     return card("Erfolge", '<button class="lvteaser" data-act="erfolge">' + ringSvg(me.into, 74, 7, "var(--accent)", String(me.level)) + '<span class="lvt"><b>Level ' + me.level + " · " + esc(me.title) + "</b><small>" + me.reached.length + " von " + C.MILES.length + " Meilensteinen" + (me.score != null ? " · Score " + me.score : "") + "</small>" +
-      (next ? "<em>Als Nächstes: " + esc(next.title) + "</em>" + bar((me.metrics[next.metric] || 0) / next.need) : "") + (rank ? "<small>Platz " + rank + " von " + (state.buddies.length + 1) + " unter deinen Kollegen</small>" : "") + "</span>" + glyph("next") + "</button>");
+      (next ? "<em>Als Nächstes: " + esc(next.title) + "</em>" + bar((me.metrics[next.metric] || 0) / next.need) : "") + (rank ? "<small>Platz " + rank + " von " + (state.buddies.length + 1) + " unter deinen Kollegen</small>" : "") + (() => { const rec = Object.entries(state.miles || {}).sort((a, b) => b[1] - a[1]).map(([id]) => C.MILES.find((x) => x.id === id)).filter(Boolean).slice(0, 6); return rec.length ? '<span class="mrow">' + rec.map((x) => mileBadge(x, true, 24)).join("") + "</span>" : ""; })() + "</span>" + glyph("next") + "</button>");
   }
   // Kollegen (18.12.2026: eigene Kachel in der Übersicht, unter „Erfolge“ war es dem Nutzer zu versteckt). Steht in „Erfolge“ und als eigenes Blatt.
   function buddiesBody() {
@@ -3767,8 +3818,8 @@ if (typeof module !== "undefined") module.exports = Core;
     h += "<h3>Meilensteine</h3>" + pills("milegroup", [["", "Alle"]].concat(C.MILE_GROUPS.map((x) => { const all = C.MILES.filter((m) => m.group === x); return [x, x + " " + all.filter((m) => me.reached.includes(m.id)).length + "/" + all.length]; })), g) +
       '<div class="miles">' + C.MILES.filter((m) => !g || m.group === g).sort((a, b) => (me.reached.includes(a.id) ? 0 : 1) - (me.reached.includes(b.id) ? 0 : 1)).map((m, i) => {
         const done = me.reached.includes(m.id), v = me.metrics[m.metric] || 0, at = (state.miles || {})[m.id], d = m.need % 1 ? 1 : 0;
-        return '<div class="mile pop' + (done ? " on" : "") + '" style="--i:' + Math.min(i, 12) + '"><div class="row"><i>' + (done ? glyph("check") : m.xp) + "</i><b>" + esc(m.title) + "</b></div><small>" + esc(m.desc) + "</small>" +
-          (done ? "<em>" + (at ? "erreicht am " + C.short(at) : "erreicht") + " · +" + m.xp + " XP</em>" : bar(v / m.need) + "<em>" + C.fmt(Math.min(v, m.need), d) + " von " + C.fmt(m.need, d) + " · +" + m.xp + " XP</em>") + "</div>";
+        return '<div class="mile pop' + (done ? " on" : "") + '" style="--i:' + Math.min(i, 12) + '"><div class="row">' + mileBadge(m, done, 38, mileFresh(at)) + "<b>" + esc(m.title) + "</b></div><small>" + esc(m.desc) + "</small>" +
+          (done ? "<em>" + (at ? "erreicht am " + C.short(at) : "erreicht") + " · " + MILE_TIER_NAME[mileTier(m.xp)] + " · +" + m.xp + " XP</em>" : bar(v / m.need) + "<em>" + C.fmt(Math.min(v, m.need), d) + " von " + C.fmt(m.need, d) + " · +" + m.xp + " XP</em>") + "</div>";
       }).join("") + "</div>";
     h += "<h3>Mit Kollegen</h3>" + buddiesBody();
     return sheetWrap("Erfolge", h, true);
@@ -4278,14 +4329,20 @@ if (typeof module !== "undefined") module.exports = Core;
         (ui.newBottle === x.name ? field("Preis der Flasche (freiwillig)", "ui.price", ui.price || "", { unit: "€", ph: "29,90" }) + '<div class="row" style="flex-wrap:wrap;margin-top:8px">' + (unit === "g" ? [[150, "150 g"]] : soilP || phm ? [[500, "0,5 L"], [1000, "1 L"], [5000, "5 L"]] : [[946, "0,94 L"], [3785, "3,78 L"]]).map(([ml, l]) => '<button class="ghost" data-act="startbottle" data-v="' + ml + '">' + l + "</button>").join("") + '</div><div class="row">' + field("andere Größe", "ui.other", ui.other || "", { unit: unit }) + '<button class="ghost" data-act="startbottle" data-v="other">Starten</button></div>' : "") +
         '<div class="row gtiles" style="flex-wrap:wrap;margin-top:10px">' + gtile(ui.newBottle === x.name ? "close" : "bottle", ui.newBottle === x.name ? "Abbrechen" : has ? "Neue Flasche" : "Flasche anbrechen", 'data-act="newbottle" data-v="' + esc(x.name) + '"') + (phm && !state.phDown ? "" : gtile("tag", "Preise", 'target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '"', false, "a") + gtile("cart", "eBay", 'target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '"', false, "a")) + "</div></div>";
     }
-    return card("Dein Regal", (state.tents.some((t) => (C.isSoil(t) && !ath(t)) !== soilT) ? '<p class="hint">' + esc((soilT ? "BioBizz" : "Athena") + " für " + T().name + ". Andere Flaschen: oben das Zelt wechseln.") + "</p>" : "") +
+    const regal = card("Dein Regal", (state.tents.some((t) => (C.isSoil(t) && !ath(t)) !== soilT) ? '<p class="hint">' + esc((soilT ? "BioBizz" : "Athena") + " für " + T().name + ". Andere Flaschen: oben das Zelt wechseln.") + "</p>" : "") +
         '<div class="shelf' + (ui.fresh ? " pop" : "") + '">' + list.map(tile).join("") + "</div>" + (sel ? detail : hint("Tipp eine Flasche an. Gezählt wird, sobald du eine anbrichst.")) +
-        (hidden.length ? '<button class="link" data-act="allbottles" style="margin-top:10px">' + (ui.allBottles ? "Nicht gebrauchte ausblenden" : "+ " + hidden.length + " weitere (" + hidden.map((x) => x.name).join(", ") + ")") + "</button>" : ""), true) +
-      (need.length ? card("Bis zur Ernte", '<div class="tiles">' + tile2(String(need.length - missing.length - open), "reichen") + tile2(String(missing.length), "fehlen", missing.length ? "#f2a93b" : "") + tile2(String(open), "nicht gezählt") + "</div>" +
+        (hidden.length ? '<button class="link" data-act="allbottles" style="margin-top:10px">' + (ui.allBottles ? "Nicht gebrauchte ausblenden" : "+ " + hidden.length + " weitere (" + hidden.map((x) => x.name).join(", ") + ")") + "</button>" : ""), true);
+    const needC = (need.length ? card("Bis zur Ernte", '<div class="tiles">' + tile2(String(need.length - missing.length - open), "reichen") + tile2(String(missing.length), "fehlen", missing.length ? "#f2a93b" : "") + tile2(String(open), "nicht gezählt") + "</div>" +
         need.map((x) => '<button class="needrow" data-act="bottlesel" data-v="' + esc(x.name) + '"><i class="dot" style="--c:' + color(x.name) + '"></i><b>' + esc(x.name) + "</b><span>" + (x.estimated ? "≈ " : "") + amount(x.name, x.need) + "</span>" + (x.rest == null ? '<em class="q">?</em>' : x.missing > 0 ? '<em class="bad">−' + amount(x.name, x.missing) + "</em>" : '<em class="ok">✓</em>') + "</button>").join("") +
         hint(soilT ? "Gerechnet nach Schema und deiner Gießmenge." : "Geschätzt aus deinem Verbrauch der letzten Wochen.") +
-        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "") + shopCard() + seedBankCard() + reachCard() + suppliesCard();
+        (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "");
+    // Vorrat wie der Verlauf (18.12.2026): Umschalter Flaschen · Samen · Einkauf, die Seite gleitet beim Wechsel
+    const v = STOCK_VIEWS.some((x) => x[0] === ui.stockView) ? ui.stockView : "bottles", n = STOCK_VIEWS.findIndex((x) => x[0] === v);
+    const sDone = shopDone(), shopOpen = C.shopList(state).filter((x) => !sDone[x[0]]).length;
+    return '<div class="seg logseg" style="--n:' + n + '"><i class="logthumb"></i>' + STOCK_VIEWS.map((x) => '<button data-act="stockview" data-v="' + x[0] + '" class="' + (x[0] === v ? "on" : "") + '">' + x[1] + (x[0] === "shop" && shopOpen ? " · " + shopOpen : "") + "</button>").join("") + "</div>" +
+      '<div class="logv' + (ui.stockJust ? " in" : "") + '">' + (v === "seeds" ? seedBankCard() + reachCard() : v === "shop" ? shopCard() + suppliesCard() : regal + needC) + "</div>";
   }
+  const STOCK_VIEWS = [["bottles", "Flaschen"], ["seeds", "Samen"], ["shop", "Einkauf"]];
   const tile2 = (v, l, c) => '<div class="tile"><b' + (c ? ' style="color:' + c + '"' : "") + ">" + esc(v) + "</b><span>" + esc(l) + "</span></div>";
 
   // ------------------------------------------------------------ Fenster: Einrichtung, Zelt, Einstellungen, Abschluss
@@ -4419,10 +4476,14 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 31, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 32, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Heute wie der Verlauf", "Oben schaltest du um: „Rundgang“ führt durchs Mischen, „Pflege“ zeigt Kontrolle, Problem-Helfer, Trichome, Wasserwechsel und Reinigung, „Zelt“ Lichtplan und Klima."],
+    ["Vorrat wie der Verlauf", "Auch im Vorrat: „Flaschen“, „Samen“ und „Einkauf“. Die Zahl bei „Einkauf“ zeigt, was noch auf der Liste steht."],
+    ["Kollegen in der Übersicht", "Kollegen haben eine eigene Kachel in der Übersicht: Grower-Karte teilen und laden, Pläne teilen, Rangliste."],
+    ["Abzeichen", "Jeder Meilenstein hat ein eigenes Abzeichen in Bronze, Silber oder Gold. Frisch erreichte drehen sich einmal ein."],
     ["Level und Meilensteine", "46 Meilensteine in neun Bereichen, dazu Level mit Erfahrung und ein Grower-Score aus Pflege, Klima, Mischen, Ertrag und Planung. Steht in der Übersicht unter „Erfolge“."],
-    ["Mit Kollegen", "Unter Erfolge teilst du deine Grower-Karte und liest die Karten deiner Kollegen ein: Rangliste, Vergleich und ihre besten Sorten mit einem Tipp auf deine Wunschliste. Auch Pläne lassen sich teilen und übernehmen. Ohne Server, App und Web-App passen zusammen."],
+    ["Mit Kollegen", "In der Kachel „Kollegen“ teilst du deine Grower-Karte und liest die Karten deiner Kollegen ein: Rangliste, Vergleich und ihre besten Sorten mit einem Tipp auf deine Wunschliste. Auch Pläne lassen sich teilen und übernehmen. Ohne Server, App und Web-App passen zusammen."],
     ["Einstellungen neu sortiert", "Die Einstellungen sind jetzt Kacheln mit Suche, und jede Kachel zeigt, wie es steht, zum Beispiel wann du zuletzt ein Backup gesichert hast."],
     ["Mischliste vorlesen", "Beim Mischen liest GrowPilot auf Antippen die offenen Flaschen mit Menge in der richtigen Reihenfolge vor. Stimme und Tempo stellst du unter Einstellungen, „Anbau“, ein."],
     ["Wie beim letzten Mal", "Im Kalender: Ein Tipp übernimmt die Aktionen des letzten Durchgangs im selben Zelt auf den laufenden, am selben Wachstums- und Blütetag."],
@@ -4791,8 +4852,8 @@ if (typeof module !== "undefined") module.exports = Core;
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
     ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
     ["today", "Rundgang, Pflege, Zelt", "Oben schaltest du um: „Rundgang“ führt durchs Mischen, „Pflege“ hat die Kontrolle, den Problem-Helfer und in der Blüte den Trichom-Check, „Zelt“ den Lichtplan und das Klima."],
-    ["stock", "Dein Regal", "Flaschen, Samenbank und Zubehör: was angebrochen ist, was bis zur Ernte fehlt, und eine Einkaufsliste für alles. Die Samentütchen kannst du durchwischen und umdrehen."],
-    ["stock", "Wie lange reicht das?", "Stell hier die Plätze je Zelt ein. Dann sage ich dir, wann du neu ansetzen musst, damit kein Zelt leer steht, und bis wann du Samen nachkaufen solltest."],
+    ["stock", "Dein Regal", "Oben schaltest du um: „Flaschen“ zeigt, was angebrochen ist und was bis zur Ernte fehlt, „Samen“ deine Samenbank zum Durchwischen und Umdrehen, „Einkauf“ eine Liste für alles samt Zubehör.", "bottles"],
+    ["stock", "Wie lange reicht das?", "Unter „Samen“ stellst du die Plätze je Zelt ein. Dann sage ich dir, wann du neu ansetzen musst, damit kein Zelt leer steht, und bis wann du Samen nachkaufen solltest.", "seeds"],
     [null, "Einstellungen", "Oben rechts hinter dem Zahnrad: Sicherung, Passwort, Strompreis und Wasserwerte."],
     ["today", "Jetzt du!", lvl() === "pro" ? "Trag Startdatum und Sorten für dein Zelt ein. Dann zähle ich Tage und Wochen bis zur Ernte und fülle den Kalender." : "Wir planen deinen Durchgang: Sorte, Start und Blütezeit antippen, dann trage ich alle Termine bis zur Ernte ein."]];
   function renderTour() {
@@ -5021,8 +5082,8 @@ if (typeof module !== "undefined") module.exports = Core;
     tab(v) { if (v === "care") { v = "today"; ui.todayView = "care"; } ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
-    intronext() { ui.intro = (ui.intro || 0) + 1; const tb = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)][0]; if (tb) actions.tab(tb); else render(); },
-    introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const tb = tourSteps()[ui.intro][0]; if (tb) actions.tab(tb); else render(); },
+    intronext() { ui.intro = (ui.intro || 0) + 1; const st = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb) actions.tab(tb); else render(); },
+    introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const st = tourSteps()[ui.intro], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb) actions.tab(tb); else render(); },
     introtent() { ui.intro = 0; if (lvl() === "pro") ui.sheet = "tent"; else { ui.plan = planInit(T()); ui.sheet = "plan"; } change((s) => { s.introSeen = true; }); },
     newsdone() { newsMark(); ui.sheet = null; render(); },
     news() { ui.sheet = "news"; render(); $("sheet").scrollTop = 0; },
@@ -5088,6 +5149,7 @@ if (typeof module !== "undefined") module.exports = Core;
     cmp(v) { ui.cmp = v; render(); },
     ranktent(v) { ui.rankTent = v; render(); },
     sbsort(v) { ui.sbSort = v; render(); },
+    stockview(v) { ui.stockView = v; ui.stockJust = true; render(); ui.stockJust = false; window.scrollTo(0, 0); },
     todayview(v) { ui.todayView = v; ui.todayJust = true; render(); ui.todayJust = false; const el = $("todayseg"); if (el && el.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
     logview(v) { ui.logView = v; ui.logJust = true; render(); ui.logJust = false; window.scrollTo(0, 0); },
     curve(v) { ui.curve = v; render(); const el = document.querySelector(".cvbig"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
@@ -5124,7 +5186,7 @@ if (typeof module !== "undefined") module.exports = Core;
     lpopen() { ui.lpOpen = !ui.lpOpen; render(); },
     lastplan() { const lp = C.lastPlan(state, T()); if (!lp) return; change((s) => { s.tasks.push(...lp.tasks); }, lp.tasks.length + " Aktionen übernommen"); },
     allbottles() { ui.allBottles = !ui.allBottles; render(); },
-    bottlesel(v) { ui.bottleSel = ui.bottleSel === v ? "" : v; ui.newBottle = null; if (ui.tab !== "more") ui.tab = "more"; render(); const d = document.querySelector(".shelfd"); if (d && ui.bottleSel) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
+    bottlesel(v) { ui.bottleSel = ui.bottleSel === v ? "" : v; ui.newBottle = null; ui.stockView = "bottles"; if (ui.tab !== "more") ui.tab = "more"; render(); const d = document.querySelector(".shelfd"); if (d && ui.bottleSel) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
     checkmode() { ui.checkList = !ui.checkList; render(); },
     year(v) { ui.year = +v; render(); },
     badge(v) { ui.badge = ui.badge === +v ? -1 : +v; render(); },
@@ -5202,7 +5264,7 @@ if (typeof module !== "undefined") module.exports = Core;
     cureburp(v) { ui.burpJust = v; buzz([10, 60, 10]); change((st) => { const r = st.runs.find((x) => x.id === v), d = C.iso(C.today()); if (r) { r.burps = r.burps || []; if (!r.burps.includes(d)) r.burps.push(d); } }, "Gelüftet"); setTimeout(() => { ui.burpJust = null; }, 1600); },
     curein(v) { const p = String(v).split("|"); change((st) => { const r = st.runs.find((x) => x.id === p[0]); if (r) r.cureIn = p[1]; }, "Ort fürs Curen"); },
     curedone(v) { change((st) => { const r = st.runs.find((x) => x.id === v); if (r) r.cureDone = true; }, "Curen beendet"); toast("Fertig. Kühl und dunkel lagern."); burst(); },
-    plannedgo(v) { ui.sheet = null; actions.tab(v); },
+    plannedgo(v) { ui.sheet = null; if (v === "more" || v === "stock") ui.stockView = "shop"; actions.tab(v); },
     phbrand(v) { change((s) => { s.phDown = v === "other" ? (ui.phOther || "").trim() : v; }); },
     drydone(v) {
       const r = state.runs.find((x) => x.id === v); if (!r) return;
