@@ -960,6 +960,13 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @media (prefers-reduced-motion:reduce){.lvring .fg{animation:none}}
 .mile.pop{animation:plop .42s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 35ms)}
 @media (prefers-reduced-motion:reduce){.mile.pop{animation:none}}
+/* Kollegen-Kachel in der Übersicht: runde Marken je Kollege, „du“ vorn */
+.bdots{position:relative;display:inline-flex;flex:none;height:44px}
+.bdots i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:16px;color:#14211a;border:2px solid var(--card);margin-left:-12px;position:relative;line-height:1;animation:rise .4s ease both;animation-delay:calc(var(--i,0)*60ms)}
+.bdots i:first-child{margin-left:0;z-index:5;background:color-mix(in srgb,var(--accent) 20%,var(--card));color:var(--ink)}
+.bdots i small{position:absolute;bottom:3px;font-size:9px;font-weight:700}
+.bdots i svg{width:20px;height:20px}
+.todayv>.seg{margin:0}
 </style>
 </head>
 <body>
@@ -3480,7 +3487,7 @@ if (typeof module !== "undefined") module.exports = Core;
 
   function todayHydro(t) {
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = hydroCalc(t);
-    let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + (t.cleanStart > 0 ? cleanRunCard(t) : "") + reminderBoxes(t) + timerCard() + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
+    let html = hero(t, C.weekLabel(t.week)) + harvestCard(t) + (t.cleanStart > 0 ? cleanRunCard(t) : "") + reminderBoxes(t) + timerCard() + "<!--ROUND-->" + stepBar(["Kontrolle", "Messen", "Mischen", "pH", "Speichern"], step);
     html += tip(t, step);
     if (step === 0) html += card("Kontrolle vor dem Mischen", todayTasks(t) + hint("Erst einmal durchs System schauen.") + checkCards(t)) + stepNav(0, "Weiter zum Messen");
     if (step === 1) html += card("Messen", field("Systemvolumen", "tent.vol", t.vol, { unit: "L" }) + '<div style="height:12px"></div>' +
@@ -3506,7 +3513,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function todaySoil(t) {
     const step = stepOf(t), d = draft(), p = C.phaseNow(t), k = soilCalc(t), ph = C.num(d.ph), f = ph != null && k.liters ? C.phFix(ph, k.liters) : null;
     const aid = f ? f.product : ph != null && ph < 6.2 ? "Bio-Up" : "Bio-Down";
-    let html = hero(t, (ath(t) || t.substrate === "coco" ? "Kokos · " : "Erde · ") + subName(t)) + harvestCard(t) + reminderBoxes(t) + stepBar(["Kontrolle", "Wasser", "Mischen", "pH", "Speichern"], step);
+    let html = hero(t, (ath(t) || t.substrate === "coco" ? "Kokos · " : "Erde · ") + subName(t)) + harvestCard(t) + reminderBoxes(t) + "<!--ROUND-->" + stepBar(["Kontrolle", "Wasser", "Mischen", "pH", "Speichern"], step);
     html += tip(t, step);
     if (step === 0) html += card("Kontrolle vor dem Gießen", todayTasks(t) + rhythmBox(t) + hint("Erst nachsehen, ob die Pflanzen überhaupt Wasser brauchen.") + checkCards(t)) + stepNav(0, "Weiter zum Gießwasser");
     if (step === 1) {
@@ -3715,6 +3722,41 @@ if (typeof module !== "undefined") module.exports = Core;
     return card("Erfolge", '<button class="lvteaser" data-act="erfolge">' + ringSvg(me.into, 74, 7, "var(--accent)", String(me.level)) + '<span class="lvt"><b>Level ' + me.level + " · " + esc(me.title) + "</b><small>" + me.reached.length + " von " + C.MILES.length + " Meilensteinen" + (me.score != null ? " · Score " + me.score : "") + "</small>" +
       (next ? "<em>Als Nächstes: " + esc(next.title) + "</em>" + bar((me.metrics[next.metric] || 0) / next.need) : "") + (rank ? "<small>Platz " + rank + " von " + (state.buddies.length + 1) + " unter deinen Kollegen</small>" : "") + "</span>" + glyph("next") + "</button>");
   }
+  // Kollegen (18.12.2026: eigene Kachel in der Übersicht, unter „Erfolge“ war es dem Nutzer zu versteckt). Steht in „Erfolge“ und als eigenes Blatt.
+  function buddiesBody() {
+    const me = C.levelMe(state), t = T();
+    let h = hint("Ohne Server und ohne Konto: Ihr schickt euch Dateien, zum Beispiel per WhatsApp. Deine Grower-Karte zeigt Level, Können, Meilensteine und deine besten Sorten; Notizen, Fotos und Kosten bleiben bei dir. Die Android-App kann Karten genauso teilen und lesen.") +
+      field("Dein Name für Kollegen", "s.shareName", state.shareName || "", { mode: "text", ph: "z. B. Spitzname" }) +
+      '<button class="btn" style="margin-top:10px;width:100%" data-act="sharecard">Meine Grower-Karte teilen</button><button class="ghost" style="margin-top:8px;width:100%" data-act="loadcard">Karte, Plan oder Durchgang laden</button>' +
+      (C.planJson(state, t) ? '<button class="ghost" style="margin-top:8px;width:100%" data-act="shareplan">Plan von „' + esc(t.name) + "“ teilen</button>" + hint("Der Plan enthält die Termine des laufenden Durchgangs, je Tag ab Start bzw. Blüte. Kollegen tragen ihn bei sich mit einem Tipp ein.") : "");
+    const rows = [null].concat(state.buddies || []).sort((a, b) => (b ? b.xp : me.xp) - (a ? a.xp : me.xp));
+    h += '<div class="buddies">' + rows.map((b, i) => {
+      const isMe = !b, open = b && ui.buddy === b.id, sc = isMe ? me.score : b.score;
+      let x = '<div class="buddy' + (isMe ? " me" : "") + '"><button class="brow" ' + (isMe ? "disabled" : 'data-act="buddy" data-v="' + esc(b.id) + '"') + "><em" + (i === 0 ? ' class="gold"' : "") + ">" + (i + 1) + "</em>" + ringSvg(isMe ? me.into : 0.5, 40, 4, isMe ? "var(--accent)" : "var(--muted)", String(isMe ? me.level : b.level)) +
+        "<span><b>" + esc(isMe ? "Du" + (state.shareName ? " (" + state.shareName + ")" : "") : b.name) + "</b><small>" + esc(C.levelName(isMe ? me.level : b.level) + " · " + C.fmt(isMe ? me.xp : b.xp, 0) + " XP · " + (isMe ? me.reached.length : b.miles.length) + " Meilensteine") + "</small></span>" + (sc != null ? '<strong style="color:' + scoreCol(sc) + '">' + sc + "</strong>" : "") + "</button>";
+      if (open) {
+        x += '<div class="bdet"><small>Können im Vergleich (du · ' + esc(b.name) + ")</small>" + C.SKILLS.map(([k, n]) => { const a = me.skills[k], o = b.skills[k]; return '<div class="skill"><div class="row"><b>' + esc(n) + "</b><em>" + (a == null ? "–" : a) + " · " + (o == null ? "–" : o) + "</em></div>" + bar((a || 0) / 100, a == null ? "var(--line)" : scoreCol(a)) + bar((o || 0) / 100, "var(--muted)") + "</div>"; }).join("") +
+          (b.strains.length ? "<small>Beste Sorten von " + esc(b.name) + "</small>" + b.strains.map((y, j) => { const inBank = (state.seedbank || []).some((z) => z.name.trim().toLowerCase() === y.name.trim().toLowerCase());
+            return '<div class="bstrain"><span><b>' + esc(y.name + (y.breeder ? " · " + y.breeder : "")) + "</b><small>" + esc([y.perPlant != null ? C.fmt(y.perPlant, 0) + " g je Pflanze" : "", y.flowerDays ? y.flowerDays + " Tage Blüte" : "", y.runs > 1 ? y.runs + " Durchgänge" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (inBank ? "<small>in der Samenbank</small>" : '<button class="link" data-act="buddywish" data-v="' + esc(b.id + "|" + j) + '">Auf die Wunschliste</button>') + "</div>"; }).join("") : "") +
+          "<small>Karte vom " + C.short(b.ts) + (b.app === "android" ? " · aus der Android-App" : "") + '</small><button class="link" data-act="buddydel" data-v="' + esc(b.id) + '">Karte entfernen</button></div>';
+      }
+      return x + "</div>";
+    }).join("") + "</div>" + ((state.buddies || []).length ? "" : hint("Noch keine Kollegen: Lass dir ihre Grower-Karte schicken (bei ihnen: Übersicht › Kollegen › „Meine Grower-Karte teilen“) und lade sie hier."));
+    // Geteilter Plan wartet auf ein Zelt
+    if (ui.pendingPlan) {
+      const tents = state.tents.filter((x) => C.parseDate(x.vegStart));
+      h += info("Plan „" + ui.pendingPlan.name + "“ eintragen", (ui.pendingPlan.items || []).length + " Termine, je Tag ab Start bzw. Blüte. Eingetragen werden nur künftige Tage, ohne Doppelte.", false,
+        (tents.length ? tents.map((x) => '<button class="ghost" style="margin-top:8px;width:100%" data-act="planapply" data-v="' + esc(x.id) + '">In „' + esc(x.name) + "“ eintragen</button>").join("") : '<p class="hint">Erst bei einem Zelt den Start eintragen, dann lässt sich der Plan übernehmen.</p>') + '<button class="link" data-act="plandrop">Abbrechen</button>');
+    }
+    return h;
+  }
+  function sheetBuddies() { return sheetWrap("Kollegen", buddiesBody() + '<button class="link" style="margin-top:14px" data-act="erfolge">Zu deinen Erfolgen</button>', true); }
+  function buddiesTile() {
+    if (!state.setupDone) return "";
+    const me = C.levelMe(state), bs = (state.buddies || []).slice().sort((a, b) => b.xp - a.xp), rank = bs.length ? bs.map((b) => b.xp).concat(me.xp).sort((a, b) => b - a).indexOf(me.xp) + 1 : 0;
+    const dots = '<span class="bdots">' + '<i class="you">' + (bs.length ? "du" : glyph("plus")) + "</i>" + bs.slice(0, 4).map((b, i) => '<i style="background:hsl(' + strainHue(b.name || "?") + ',70%,62%);--i:' + (i + 1) + '">' + esc((b.name || "?").trim().slice(0, 1).toUpperCase()) + "<small>" + b.level + "</small></i>").join("") + "</span>";
+    return card(null, '<button class="lvteaser" data-act="kollegen">' + dots + '<span class="lvt"><b>Kollegen</b><small>' + esc(bs.length ? "Platz " + rank + " von " + (bs.length + 1) + " · " + (bs[0].name || "Kollege") + " ist Level " + bs[0].level : "Grower-Karten tauschen, Pläne teilen, vergleichen") + "</small></span>" + glyph("next") + "</button>");
+  }
   function sheetLevel() {
     const me = C.levelMe(state), g = ui.mileGroup || "", t = T();
     let h = '<div class="lvhead">' + ringSvg(me.into, 120, 11, "var(--accent)", '<small>Level</small>' + me.level) + '<div><b class="lvname">' + esc(me.title) + "</b>" + hint(C.fmt(me.xp, 0) + " Erfahrung · noch " + C.fmt(me.toNext, 0) + " bis Level " + (me.level + 1)) + "<b>" + me.reached.length + " von " + C.MILES.length + " Meilensteinen</b></div></div>" +
@@ -3728,30 +3770,7 @@ if (typeof module !== "undefined") module.exports = Core;
         return '<div class="mile pop' + (done ? " on" : "") + '" style="--i:' + Math.min(i, 12) + '"><div class="row"><i>' + (done ? glyph("check") : m.xp) + "</i><b>" + esc(m.title) + "</b></div><small>" + esc(m.desc) + "</small>" +
           (done ? "<em>" + (at ? "erreicht am " + C.short(at) : "erreicht") + " · +" + m.xp + " XP</em>" : bar(v / m.need) + "<em>" + C.fmt(Math.min(v, m.need), d) + " von " + C.fmt(m.need, d) + " · +" + m.xp + " XP</em>") + "</div>";
       }).join("") + "</div>";
-    // Kollegen: Karte teilen und einlesen, Rangliste, Sorten auf die Wunschliste
-    h += "<h3>Mit Kollegen</h3>" + hint("Ohne Server und ohne Konto: Ihr schickt euch Dateien, zum Beispiel per WhatsApp. Deine Grower-Karte zeigt Level, Können, Meilensteine und deine besten Sorten; Notizen, Fotos und Kosten bleiben bei dir. Die Android-App kann Karten genauso teilen und lesen.") +
-      field("Dein Name für Kollegen", "s.shareName", state.shareName || "", { mode: "text", ph: "z. B. Spitzname" }) +
-      '<div class="row" style="margin-top:10px"><button class="btn" data-act="sharecard">Meine Grower-Karte teilen</button><button class="ghost" data-act="loadcard">Karte, Plan oder Durchgang laden</button></div>' +
-      (C.planJson(state, t) ? '<button class="ghost" style="margin-top:8px" data-act="shareplan">Plan von „' + esc(t.name) + "“ teilen</button>" + hint("Der Plan enthält die Termine des laufenden Durchgangs, je Tag ab Start bzw. Blüte. Kollegen tragen ihn bei sich mit einem Tipp ein.") : "");
-    const rows = [null].concat(state.buddies || []).sort((a, b) => (b ? b.xp : me.xp) - (a ? a.xp : me.xp));
-    h += '<div class="buddies">' + rows.map((b, i) => {
-      const isMe = !b, open = b && ui.buddy === b.id, sc = isMe ? me.score : b.score;
-      let x = '<div class="buddy' + (isMe ? " me" : "") + '"><button class="brow" ' + (isMe ? "disabled" : 'data-act="buddy" data-v="' + esc(b.id) + '"') + "><em" + (i === 0 ? ' class="gold"' : "") + ">" + (i + 1) + "</em>" + ringSvg(isMe ? me.into : 0.5, 40, 4, isMe ? "var(--accent)" : "var(--muted)", String(isMe ? me.level : b.level)) +
-        "<span><b>" + esc(isMe ? "Du" + (state.shareName ? " (" + state.shareName + ")" : "") : b.name) + "</b><small>" + esc(C.levelName(isMe ? me.level : b.level) + " · " + C.fmt(isMe ? me.xp : b.xp, 0) + " XP · " + (isMe ? me.reached.length : b.miles.length) + " Meilensteine") + "</small></span>" + (sc != null ? '<strong style="color:' + scoreCol(sc) + '">' + sc + "</strong>" : "") + "</button>";
-      if (open) {
-        x += '<div class="bdet"><small>Können im Vergleich (du · ' + esc(b.name) + ")</small>" + C.SKILLS.map(([k, n]) => { const a = me.skills[k], o = b.skills[k]; return '<div class="skill"><div class="row"><b>' + esc(n) + "</b><em>" + (a == null ? "–" : a) + " · " + (o == null ? "–" : o) + "</em></div>" + bar((a || 0) / 100, a == null ? "var(--line)" : scoreCol(a)) + bar((o || 0) / 100, "var(--muted)") + "</div>"; }).join("") +
-          (b.strains.length ? "<small>Beste Sorten von " + esc(b.name) + "</small>" + b.strains.map((y, j) => { const inBank = (state.seedbank || []).some((z) => z.name.trim().toLowerCase() === y.name.trim().toLowerCase());
-            return '<div class="bstrain"><span><b>' + esc(y.name + (y.breeder ? " · " + y.breeder : "")) + "</b><small>" + esc([y.perPlant != null ? C.fmt(y.perPlant, 0) + " g je Pflanze" : "", y.flowerDays ? y.flowerDays + " Tage Blüte" : "", y.runs > 1 ? y.runs + " Durchgänge" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (inBank ? "<small>in der Samenbank</small>" : '<button class="link" data-act="buddywish" data-v="' + esc(b.id + "|" + j) + '">Auf die Wunschliste</button>') + "</div>"; }).join("") : "") +
-          "<small>Karte vom " + C.short(b.ts) + (b.app === "android" ? " · aus der Android-App" : "") + '</small><button class="link" data-act="buddydel" data-v="' + esc(b.id) + '">Karte entfernen</button></div>';
-      }
-      return x + "</div>";
-    }).join("") + "</div>" + ((state.buddies || []).length ? "" : hint("Noch keine Kollegen: Lass dir ihre Grower-Karte schicken (bei ihnen: Erfolge › „Meine Grower-Karte teilen“) und lade sie hier."));
-    // Geteilter Plan wartet auf ein Zelt
-    if (ui.pendingPlan) {
-      const tents = state.tents.filter((x) => C.parseDate(x.vegStart));
-      h += info("Plan „" + ui.pendingPlan.name + "“ eintragen", (ui.pendingPlan.items || []).length + " Termine, je Tag ab Start bzw. Blüte. Eingetragen werden nur künftige Tage, ohne Doppelte.", false,
-        (tents.length ? tents.map((x) => '<button class="ghost" style="margin-top:8px;width:100%" data-act="planapply" data-v="' + esc(x.id) + '">In „' + esc(x.name) + "“ eintragen</button>").join("") : '<p class="hint">Erst bei einem Zelt den Start eintragen, dann lässt sich der Plan übernehmen.</p>') + '<button class="link" data-act="plandrop">Abbrechen</button>');
-    }
+    h += "<h3>Mit Kollegen</h3>" + buddiesBody();
     return sheetWrap("Erfolge", h, true);
   }
   function badgeCard() {
@@ -3939,7 +3958,7 @@ if (typeof module !== "undefined") module.exports = Core;
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
     html = todoCard(t0, many) + html;
-    html += planCard(T()) + coachCard() + wayCard(T()) + levelCard();
+    html += buddiesTile() + planCard(T()) + coachCard() + wayCard(T()) + levelCard();
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
@@ -4099,15 +4118,25 @@ if (typeof module !== "undefined") module.exports = Core;
     const d0 = C.iso(C.today()), k = state.tasks.filter((x) => !x.done && x.date >= d0 && (!x.tent || x.tent === t.id)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
     return k ? " · Als Nächstes: " + k.title + (k.date === d0 ? " (heute)" : " (" + C.short(C.parseDate(k.date)) + ")") : "";
   }
-  function renderCare(t) {
+  // „Heute“ wie der Verlauf (18.12.2026): oben Rundgang · Pflege · Zelt, die Seite gleitet beim Wechsel. Pflege = Kontrolle, Trichome, Problem-Helfer,
+  // Wasserwechsel, Reinigung; Zelt = Lichtplan, Klima und VPD (renderCare(t, part)). Der Rundgang beginnt in todayHydro/todaySoil an der Marke <!--ROUND-->.
+  const TODAY_VIEWS = [["round", "Rundgang"], ["care", "Pflege"], ["tent", "Zelt"]];
+  function todayView(t, html) {
+    const i = html.indexOf("<!--ROUND-->"), head = i < 0 ? "" : html.slice(0, i), round = i < 0 ? html : html.slice(i + 12);
+    const v = TODAY_VIEWS.some((x) => x[0] === ui.todayView) ? ui.todayView : "round", n = TODAY_VIEWS.findIndex((x) => x[0] === v);
+    return head + '<div class="seg logseg" id="todayseg" style="--n:' + n + '"><i class="logthumb"></i>' + TODAY_VIEWS.map((x) => '<button data-act="todayview" data-v="' + x[0] + '" class="' + (x[0] === v ? "on" : "") + '">' + x[1] + "</button>").join("") + "</div>" +
+      '<div class="logv todayv' + (ui.todayJust ? " in" : "") + '">' + (v === "round" ? round : renderCare(t, v)) + "</div>";
+  }
+  function renderCare(t, part) {
     const soil = C.isSoil(t), mine = state.checks[t.id] || {}, d0 = C.today(), cl = C.climate(t.stage, t.week), liters = C.num(t.vol);
-    let html = '<p class="cap" style="margin:18px 4px 8px">Pflege · ' + esc(t.name) + "</p>" + card("Tägliche Kontrolle · " + t.name, checkList(t) + streakBox(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0;--i:' + i + '"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>");
-    html += lightCard(t);
-    if (C.isActive(t) && t.stage === "Flower") html += trichomeCard(t);
-    html += card("Problem-Helfer", hint("Was siehst du an der Pflanze?") + PROBLEMS.filter((p) => !p[1] || p[1] === (soil ? "soil" : "hydro")).map((p, i) => '<button class="dose" data-act="problem" data-v="' + i + '" style="' + (ui.problem === i ? "border-color:var(--accent)" : "") + '"><div class="r"><b>' + esc(p[0]) + (probData(t, p[0]).some((d) => d[0] === 2) ? '<i class="pflag">deine Werte passen dazu</i>' : "") + '</b><b style="color:var(--accent)">' + (ui.problem === i ? "–" : "+") + "</b></div>" + (ui.problem === i ? probData(t, p[0]).map((d) => '<p class="pdata t' + d[0] + '">' + esc(d[1]) + "</p>").join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Übliche Ursachen</p>' + p[2].map((c) => hint("• " + c, true)).join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Als Nächstes prüfen</p>' + hint(p[3], true) : "") + "</button>").join("") + hint("Das sind die häufigsten Ursachen, keine sichere Diagnose. Immer nur eine Sache ändern und ein paar Tage beobachten."));
-    html += card("Klima und VPD", hint("Athena-Soll für " + C.stageName(t.stage) + ", " + C.weekLabel(t.week)) + '<div class="tiles">' + tile(cl.temp, "Raum") + tile(cl.rh, "Luftfeuchte") + '</div><div class="tiles">' + tile(C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1), "VPD kPa") + tile(cl.ppfd, "Licht PPFD") + tile(cl.co2, "CO₂ ppm") + "</div><h3>VPD ausrechnen</h3>" +
+    const care = part !== "tent", tentPart = part !== "care";
+    let html = (part ? "" : '<p class="cap" style="margin:18px 4px 8px">Pflege · ' + esc(t.name) + "</p>") + (!care ? "" : card("Tägliche Kontrolle · " + t.name, checkList(t) + streakBox(t) + "<h3>Letzte 14 Tage</h3>" + '<div class="days">' + Array.from({ length: 14 }, (_, i) => { const d = C.addDays(d0, i - 13), n = (mine[C.iso(d)] || []).filter(Boolean).length; return '<div><u style="height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden"><i style="height:' + n / 9 * 100 + '%;border-radius:0;min-height:0;--i:' + i + '"></i></u>' + d.getDate() + "</div>"; }).join("") + "</div>"));
+    if (tentPart) html += lightCard(t);
+    if (care && C.isActive(t) && t.stage === "Flower") html += trichomeCard(t);
+    if (care) html += card("Problem-Helfer", hint("Was siehst du an der Pflanze?") + PROBLEMS.filter((p) => !p[1] || p[1] === (soil ? "soil" : "hydro")).map((p, i) => '<button class="dose" data-act="problem" data-v="' + i + '" style="' + (ui.problem === i ? "border-color:var(--accent)" : "") + '"><div class="r"><b>' + esc(p[0]) + (probData(t, p[0]).some((d) => d[0] === 2) ? '<i class="pflag">deine Werte passen dazu</i>' : "") + '</b><b style="color:var(--accent)">' + (ui.problem === i ? "–" : "+") + "</b></div>" + (ui.problem === i ? probData(t, p[0]).map((d) => '<p class="pdata t' + d[0] + '">' + esc(d[1]) + "</p>").join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Übliche Ursachen</p>' + p[2].map((c) => hint("• " + c, true)).join("") + '<p class="hint" style="color:var(--accent);font-weight:700">Als Nächstes prüfen</p>' + hint(p[3], true) : "") + "</button>").join("") + hint("Das sind die häufigsten Ursachen, keine sichere Diagnose. Immer nur eine Sache ändern und ein paar Tage beobachten."));
+    if (tentPart) html += card("Klima und VPD", hint("Athena-Soll für " + C.stageName(t.stage) + ", " + C.weekLabel(t.week)) + '<div class="tiles">' + tile(cl.temp, "Raum") + tile(cl.rh, "Luftfeuchte") + '</div><div class="tiles">' + tile(C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1), "VPD kPa") + tile(cl.ppfd, "Licht PPFD") + tile(cl.co2, "CO₂ ppm") + "</div><h3>VPD ausrechnen</h3>" +
       '<input type="range" min="15" max="35" step="0.5" value="' + ui.air.t + '" data-air="t" aria-label="Raumtemperatur"><input type="range" min="20" max="95" step="1" value="' + ui.air.h + '" data-air="h" aria-label="Luftfeuchte">' + out("vpd") + hint("Gerechnet wird der VPD der Raumluft. Am Blatt ist der Wert meist etwas kleiner."));
-    if (!soil) {
+    if (care && !soil) {
       html += card("Wasserwechsel", hint("Nach Athena: voller Wechsel zwischen Blütetag 26 und 32 und 10–14 Tage vor der Ernte.") + (liters > 0 ? '<div class="tiles">' + tile(C.fmt(1.06 * liters, 1) + " mL", "Cleanse beim Wechsel") + tile(C.fmt(liters, 0) + " L", "Frischwasser") + "</div>" : "") + hint("Den Wechsel trägst du im Rundgang ein: im letzten Schritt „Kompletter Wasserwechsel“ anhaken."));
       html += card(null, '<button class="row tap" data-act="clean" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Reinigung zwischen Durchgängen</b><b style="color:var(--accent);font-size:24px">' + (ui.clean ? "–" : "+") + "</b></button>" + (ui.clean ? (liters > 0 ? '<div class="tiles">' + tile(C.fmt(7.8 * liters, 0) + " mL", "Renew normal") + tile(C.fmt(15.6 * liters, 0) + " mL", "Renew stark") + tile(C.fmt(7.8 * liters, 0) + " mL", "Reset") + "</div>" : "") + info("Schutz tragen", "Brille, Handschuhe und lange Kleidung. Athena schreibt für diese Mittel volle Schutzausrüstung vor.", true) + ["Einweichen: System ablassen, Netztöpfe heraus, Filter reinigen. Mit Osmosewasser füllen, Mittel zugeben, über Nacht umwälzen.", "Schrubben: ablassen, Eimer innen schrubben, vor allem Wasserlinie und Luftleitungen. Filter erneut reinigen.", "Spülen: mit Osmosewasser füllen, 20–30 Minuten umwälzen, ablassen. Das Ganze wiederholen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : ""));
     }
@@ -4761,7 +4790,7 @@ if (typeof module !== "undefined") module.exports = Core;
     ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
     ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
-    ["today", "Pflege gleich mit dabei", "Unter dem Rundgang findest du Lichtplan, Klima, Problem-Helfer und in der Blüte den Trichom-Check. Antippen klappt die Karte auf."],
+    ["today", "Rundgang, Pflege, Zelt", "Oben schaltest du um: „Rundgang“ führt durchs Mischen, „Pflege“ hat die Kontrolle, den Problem-Helfer und in der Blüte den Trichom-Check, „Zelt“ den Lichtplan und das Klima."],
     ["stock", "Dein Regal", "Flaschen, Samenbank und Zubehör: was angebrochen ist, was bis zur Ernte fehlt, und eine Einkaufsliste für alles. Die Samentütchen kannst du durchwischen und umdrehen."],
     ["stock", "Wie lange reicht das?", "Stell hier die Plätze je Zelt ein. Dann sage ich dir, wann du neu ansetzen musst, damit kein Zelt leer steht, und bis wann du Samen nachkaufen solltest."],
     [null, "Einstellungen", "Oben rechts hinter dem Zahnrad: Sicherung, Passwort, Strompreis und Wasserwerte."],
@@ -4813,14 +4842,14 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "plan" ? sheetPlan() : which === "planned" ? sheetPlanned() : which === "auswertung" ? sheetStats() : which === "erfolge" ? sheetLevel() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "plan" ? sheetPlan() : which === "planned" ? sheetPlanned() : which === "auswertung" ? sheetStats() : which === "erfolge" ? sheetLevel() : which === "kollegen" ? sheetBuddies() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
   function render() {
     renderTop();
     const t = T();
-    $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" || ui.tab === "care" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todaySoil(t) : todayHydro(t)) + folding("care", [], () => renderCare(t), false) : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : renderStock();
+    $("main").innerHTML = ui.tab === "home" ? renderHome() : ui.tab === "today" || ui.tab === "care" ? (C.isDrying(t) ? dryingTent(t) : !C.isActive(t) ? idleTent(t) : C.isSoil(t) ? todayView(t, todaySoil(t)) : todayView(t, todayHydro(t))) + (C.isDrying(t) || !C.isActive(t) ? folding("care", [], () => renderCare(t), false) : "") : ui.tab === "log" ? renderLog(t) : ui.tab === "cal" ? renderCal(t) : renderStock();
     renderSheet();
     renderTour();
     glyphify(document.body);
@@ -4989,7 +5018,7 @@ if (typeof module !== "undefined") module.exports = Core;
     jump(v) { const [k, id] = String(v).split("|"); folds[k] = true; try { localStorage.setItem("growpilot-folds", JSON.stringify(folds)); } catch (e) {} render(); const el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" }); },
     gocal(v) { ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); ui.calView = "month"; actions.tab("cal"); },
     calview(v) { ui.calView = v; render(); },
-    tab(v) { if (v === "care") v = "today"; ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
+    tab(v) { if (v === "care") { v = "today"; ui.todayView = "care"; } ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
     intronext() { ui.intro = (ui.intro || 0) + 1; const tb = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)][0]; if (tb) actions.tab(tb); else render(); },
@@ -5059,6 +5088,7 @@ if (typeof module !== "undefined") module.exports = Core;
     cmp(v) { ui.cmp = v; render(); },
     ranktent(v) { ui.rankTent = v; render(); },
     sbsort(v) { ui.sbSort = v; render(); },
+    todayview(v) { ui.todayView = v; ui.todayJust = true; render(); ui.todayJust = false; const el = $("todayseg"); if (el && el.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
     logview(v) { ui.logView = v; ui.logJust = true; render(); ui.logJust = false; window.scrollTo(0, 0); },
     curve(v) { ui.curve = v; render(); const el = document.querySelector(".cvbig"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
     runopen(v) { ui.runOpen = ui.runOpen === v ? null : v; if (ui.re && ui.re.id !== ui.runOpen) ui.re = null; render(); },
@@ -5225,6 +5255,7 @@ if (typeof module !== "undefined") module.exports = Core;
     import() { ui.fileMode = ""; $("file").click(); },
     importrun() { ui.fileMode = "run"; $("file").click(); },
     erfolge() { ui.sheet = "erfolge"; ui.buddy = ""; render(); },
+    kollegen() { ui.sheet = "kollegen"; ui.buddy = ""; render(); },
     milegroup(v) { ui.mileGroup = v || ""; renderSheet(); },
     buddy(v) { ui.buddy = ui.buddy === v ? "" : v; renderSheet(); },
     buddydel(v) { change((st) => { st.buddies = (st.buddies || []).filter((x) => x.id !== v); }, "Karte entfernt"); ui.buddy = ""; },
