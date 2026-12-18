@@ -880,6 +880,29 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .gtiles{gap:8px}
 .x .gl,.round .gl{width:16px;height:16px}.pkbtn .ghost .gl{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.gl,.gl *{animation:none!important;transition:none!important}}
+/* Einstellungen als Kacheln (18.12.2026, wie in der App): Suche, Stand je Kachel, Bereiche */
+.optsearch{position:relative}.optsearch>.gl{position:absolute;right:14px;bottom:15px;width:20px;height:20px;opacity:.55;pointer-events:none}
+.optgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(min-width:760px){.optgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.opttile{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:132px;padding:14px;border-radius:22px;background:var(--card);border:1px solid var(--line);color:var(--ink);animation:optpop .42s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--i)*40ms);transition:transform .15s}
+.opttile:active{transform:scale(.96)}
+.opttile .otop{display:flex;width:100%;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:auto}
+.opttile b{font-size:17px;line-height:20px;font-weight:900;margin-top:12px;max-width:100%;overflow-wrap:anywhere}.opttile small{color:var(--muted);font-size:12.5px;line-height:15px;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.opttile .ots{margin-top:8px;max-width:100%}
+.oti{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.oti .gl{width:24px;height:24px;stroke:var(--accent)}
+.ots{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:11.5px;font-weight:600;color:var(--ink);padding:4px 8px;border-radius:999px;background:rgba(160,170,160,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ots i{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.ots.g{background:color-mix(in srgb,var(--lime,#9be15d) 16%,transparent)}.ots.g i{background:var(--lime,#9be15d)}
+.ots.a{background:color-mix(in srgb,var(--amber,#f2a93b) 16%,transparent)}.ots.a i{background:var(--amber,#f2a93b)}
+.optback{display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:700;font-size:16px;padding:6px 0;margin-bottom:8px;background:none;border:0}
+.optback .gl{width:20px;height:20px;stroke:var(--accent)}
+.opthit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.opthit>span:nth-child(2){flex:1}.opthit b{display:block;font-size:16px}.opthit small{color:var(--muted);font-size:13px}
+.opthit .oti{width:36px;height:36px}.opthit .oti .gl{width:20px;height:20px}.opthit>.gl{width:18px;height:18px;opacity:.5}
+.readmix{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.readmix .gl{width:18px;height:18px;stroke:var(--accent)}
+@keyframes optpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.opttile{animation:none}}
 </style>
 </head>
 <body>
@@ -2897,8 +2920,42 @@ if (typeof module !== "undefined") module.exports = Core;
     bottle: '<rect class="fill" x="6.4" y="10.5" width="7.2" height="7"/><path d="M8 2H12V5.6L14.4 8.4V18H5.6V8.4L8 5.6Z"/>',
     tag: '<path d="M9.2 2.8H17.2V10.8L9.2 18L2.4 11.2Z"/><circle class="dotf" cx="14" cy="6" r="1.2"/>',
     cart: '<path d="M2 4H4.8L6.8 12.8H15.6L17.2 6.8H5.6"/><circle class="dotf" cx="8" cy="16.4" r="1.4"/><circle class="dotf" cx="14.4" cy="16.4" r="1.4"/>',
-    edit: '<path d="M4 16L5.2 11.6L12.8 4L16 7.2L8.4 14.8Z"/><path d="M10.8 6L14 9.2"/>'
+    edit: '<path d="M4 16L5.2 11.6L12.8 4L16 7.2L8.4 14.8Z"/><path d="M10.8 6L14 9.2"/>',
+    sprout: '<path d="M10 18V9"/><path d="M10 11.2C10 7.6 7.2 5.4 3.6 5.6C3.6 9.2 6.4 11.2 10 11.2Z"/><path d="M10 9C10 5.6 12.6 3.4 16.4 3.6C16.4 7.2 13.6 9 10 9Z"/>',
+    lock: '<rect x="4" y="9" width="12" height="8.8" rx="2"/><path d="M6.8 9V6.4a3.2 3.2 0 0 1 6.4 0V9"/>',
+    more: '<circle class="dotf" cx="5" cy="10" r="1.4"/><circle class="dotf" cx="10" cy="10" r="1.4"/><circle class="dotf" cx="15" cy="10" r="1.4"/>',
+    search: '<circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.6 12.6L17 17"/>',
+    speaker: '<path d="M3 8H6.4L10.4 4.4V15.6L6.4 12H3Z"/><g class="arr"><path d="M13.2 7.2a4 4 0 0 1 0 5.6M15.6 5a7 7 0 0 1 0 10"/></g>'
   };
+  // Vorlesen über die Sprachausgabe des Browsers (18.12.2026, wie „Mischliste vorlesen“ in der App). Nichts geht ins Netz, die Stimme kommt vom Gerät.
+  const Speak = {
+    ok: typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
+    on() { try { return localStorage.getItem("growpilot-mixread") !== "0"; } catch (e) { return true; } },
+    rate() { try { return +(localStorage.getItem("growpilot-rate") || 0.95); } catch (e) { return 0.95; } },
+    voices() { try { return speechSynthesis.getVoices().filter((v) => /^de/i.test(v.lang)); } catch (e) { return []; } },
+    voice() {
+      const vs = this.voices(); let want = ""; try { want = localStorage.getItem("growpilot-voice") || ""; } catch (e) {}
+      return vs.find((v) => v.name === want) || vs.find((v) => /enhanced|premium|verbessert|neural|natural/i.test(v.name)) || vs[0] || null;
+    },
+    text(t) {
+      return String(t).replace(/(\d),(\d)/g, "$1 Komma $2").replace(/°C/g, " Grad").replace(/ mL\b/g, " Milliliter").replace(/(\d) g\b/g, "$1 Gramm")
+        .replace(/%/g, " Prozent").replace(/\bEC\b/g, "E C").replace(/\bpH\b/g, "P H").replace(/ · /g, ". ");
+    },
+    say(t) {
+      if (!this.ok) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(this.text(t)); u.lang = "de-DE"; u.rate = this.rate();
+        const v = this.voice(); if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    },
+    speaking() { try { return this.ok && speechSynthesis.speaking; } catch (e) { return false; } }
+  };
+  if (Speak.ok) try { speechSynthesis.onvoiceschanged = () => { if (ui && ui.sheet === "options") renderSheet(); }; } catch (e) {}
+  const ORD = ["Erstens", "Zweitens", "Drittens", "Viertens", "Fünftens", "Sechstens", "Siebtens", "Achtens", "Neuntens", "Zehntens"];
+  const mixText = (items, tail) => (items.length ? "Mischreihenfolge. " + items.map(([n, a], i) => (ORD[i] || "Dann") + " " + n + ", " + a).join(". ") + "." : "Alle Flaschen sind drin.") + (tail ? " " + tail : "");
+  const readBtn = (kind) => (Speak.ok && Speak.on() ? '<button class="link readmix" data-act="readmix" data-v="' + kind + '">' + glyph("speaker") + "<span>Mischliste vorlesen</span></button>" : "");
   const glyph = (kind) => '<svg class="gl gl-' + kind + '" viewBox="0 0 20 20" aria-hidden="true">' + (GLYPH[kind] || "") + "</svg>";
   // Symbol mit kurzem Wort darunter; `attrs` sind die fertigen Attribute (data-act … oder href …), `tagName` = button oder a
   const gtile = (kind, label, attrs, danger, tagName) => "<" + (tagName || "button") + ' class="gtile' + (danger ? " danger" : "") + '" ' + attrs + ">" + glyph(kind) + "<span>" + esc(label) + "</span></" + (tagName || "button") + ">";
@@ -3101,6 +3158,13 @@ if (typeof module !== "undefined") module.exports = Core;
     return { liters, target, actual, result, so, phTarget: own != null ? own : so.ph };
   }
   const outs = {
+    optsearch() {
+      const words = String(ui.optQ || "").toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return "";
+      const hits = OPT_INDEX.filter(([t, , k]) => { const hay = (t + " " + k).toLowerCase(); return words.every((w) => hay.includes(w)); });
+      if (!hits.length) return hint("Nichts gefunden. Versuch ein anderes Wort.");
+      return hits.map(([t, id]) => { const a = OPT_AREAS.find((x) => x[0] === id); return '<button class="opthit" data-act="optsec" data-v="' + id + '"><span class="oti">' + glyph(a[2]) + "</span><span><b>" + esc(t) + "</b><small>unter „" + esc(a[1]) + "“</small></span>" + glyph("next") + "</button>"; }).join("");
+    },
     soll(t) { const k = hydroCalc(t); return '<div class="tiles">' + tile(C.fmt(k.phTarget, 1), "pH-Soll") + tile(k.so.tempText, "Wasser-Soll") + tile(k.liters > 0 ? C.fmt(k.so.cleanse * k.liters / 10, 1) + " mL" : "–", "Cleanse / Tag") + "</div>"; },
     plan(t) { const ec = C.planEc(t.stage, t.week); return '<div class="item"><div>' + hint("Plan-EC laut Athena") + "<b>" + C.fmt(ec, 2) + " · " + C.planPpm(t.stage, t.week) + ' ppm</b></div><button class="ghost" data-act="useplan">Als Ziel</button></div>'; },
     dosing(t) {
@@ -3111,7 +3175,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (r.message) return info(null, r.message) + cleanseRow(1);
       const need = C.PRODUCTS.map((p, i) => i).filter((i) => r.total[i] > 0.0005), done = d.added.filter((i) => need.includes(i)), top = Math.max(...r.total);
       return '<div class="row" style="align-items:flex-end"><div class="sum" style="flex:1">' + C.fmt(r.sum, 1) + " <small>mL</small></div>" + tile(r.buckets, "Eimer").replace('class="tile"', 'class="tile" style="flex:none"') + "</div>" + hint("Nährstoff gesamt · EC +" + C.fmt(k.target - k.actual, 2)) +
-        '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / need.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === need.length ? "Alles drin" : done.length + " von " + need.length + " drin") + "</b></div>" + hint("Antippen hakt eine Flasche ab, sobald sie im Eimer ist.") +
+        '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / need.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === need.length ? "Alles drin" : done.length + " von " + need.length + " drin") + "</b></div>" + hint("Antippen hakt eine Flasche ab, sobald sie im Eimer ist.") + readBtn("hydro") +
         need.map((i) => '<button class="dose ' + (done.includes(i) ? "in" : "") + '" style="--c:' + color(C.PRODUCTS[i]) + '" data-act="added" data-v="' + i + '"><div class="r">' + (done.includes(i) ? "✓" : '<i class="dot"></i>') + "<b>" + C.PRODUCTS[i] + "</b><strong>" + C.fmt(r.total[i], 1) + '</strong> mL</div>' + bar(r.total[i] / top, color(C.PRODUCTS[i])) + '<span class="hint">' + C.fmt(r.total[i] / k.liters, 2) + " mL pro Liter" + (r.buckets > 1 ? " · je Eimer " + C.fmt(r.total[i] / r.buckets, 1) + " mL" : "") + "</span></button>").join("") + cleanseRow(r.buckets);
     },
     phscale(t) { const k = hydroCalc(t); return phScale(C.num(draft().ph), k.phTarget, k.phTarget, C.num(draft().phAfter)); },
@@ -3150,7 +3214,7 @@ if (typeof module !== "undefined") module.exports = Core;
       else {
         const names = k.plan.map((l) => l.name), done = d.added.filter((n) => names.includes(n)), top = Math.max(...k.plan.map((l) => l.total));
         html = '<div class="sum">' + C.fmt(k.sum, 1) + " <small>mL</small></div>" + hint("Dünger gesamt auf " + C.fmt(k.liters, 1) + " L" + (k.strength !== 100 ? " · " + C.fmt(k.strength, 0) + " % vom Schema" : "")) +
-          '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / names.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === names.length ? "Alles drin" : done.length + " von " + names.length + " drin") + "</b></div>" + hint(ath(t) ? "Von oben nach unten einrühren: Cleanse zuerst, dann CaMg, dann A, B und PK. Antippen hakt eine Flasche ab." : names.includes("CalMag") ? "Von oben nach unten einrühren: CalMag zuerst ins Wasser, dann die Dünger, den pH ganz zum Schluss. Antippen hakt eine Flasche ab." : "Von oben nach unten einrühren, den pH ganz zum Schluss. Antippen hakt eine Flasche ab.") +
+          '<div class="row" style="align-items:center;margin-top:8px">' + bar(done.length / names.length) + '<b style="font-size:13px;color:var(--muted)">' + (done.length === names.length ? "Alles drin" : done.length + " von " + names.length + " drin") + "</b></div>" + hint(ath(t) ? "Von oben nach unten einrühren: Cleanse zuerst, dann CaMg, dann A, B und PK. Antippen hakt eine Flasche ab." : names.includes("CalMag") ? "Von oben nach unten einrühren: CalMag zuerst ins Wasser, dann die Dünger, den pH ganz zum Schluss. Antippen hakt eine Flasche ab." : "Von oben nach unten einrühren, den pH ganz zum Schluss. Antippen hakt eine Flasche ab.") + readBtn("soil") +
           k.plan.map((l) => '<button class="dose ' + (done.includes(l.name) ? "in" : "") + '" style="--c:' + color(l.name) + '" data-act="added" data-v="' + esc(l.name) + '"><div class="r">' + (done.includes(l.name) ? "✓" : '<i class="dot"></i>') + "<b>" + l.name + "</b><strong>" + C.fmt(l.total, 1) + "</strong> " + C.soilUnit(l.name) + "</div>" + bar(l.total / top, color(l.name)) + '<span class="hint">' + C.fmt(l.perLiter, 2) + " " + C.soilUnit(l.name) + " pro Liter</span></button>").join("");
       }
       const notes = [];
@@ -3996,17 +4060,57 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   function sheetOptions() {
     const hosted = location.protocol === "https:";
-    return sheetWrap("Einstellungen", card("Erfahrung", seg("level", LEVELS.map((x) => [x[0], x[1]]), lvl()) + hint(LEVELS.find((x) => x[0] === lvl())[2])) + card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
-      card("Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("ro", [["1", "Ja"], ["0", "Nein"]], state.water.ro ? "1" : "0") + '<div class="row">' + field("EC Leitungswasser", "water.tapEc", state.water.tapEc, { unit: "mS" }) + field("EC nach Osmose", "water.roEc", state.water.roEc, { unit: "mS" }) + "</div>" + hint("Werte über 10 gelten als µS/cm und werden umgerechnet.") + out("waterinfo")) +
-      card("Schutz", !Vault.ok ? hint("Verschlüsselung gibt es nur, wenn die Seite über ihren https-Link geöffnet ist.") : vault ?
+    // Einstellungen als Kacheln wie in der App (18.12.2026): oben die Suche, auf jeder Kachel der Stand; ein Tipp öffnet den Bereich
+    const sec = ui.optSec || "";
+    const area = OPT_AREAS.find((x) => x[0] === sec);
+    if (area) {
+      const body = sec === "grow" ? card("Erfahrung", seg("level", LEVELS.map((x) => [x[0], x[1]]), lvl()) + hint(LEVELS.find((x) => x[0] === lvl())[2])) +
+        card("Anbauart", seg("mode", [["hydro", "Hydro"], ["soil", "Erde"], ["both", "Beides"]], state.mode) + hint(state.mode === "soil" ? "Nur Erde mit BioBizz. Alles rund um RDWC und Athena ist ausgeblendet." : state.mode === "both" ? "Hydro und Erde nebeneinander. Unter „Zelt“ legst du je Zelt fest, was es ist." : "Nur Hydro (RDWC mit Athena). Alles rund um Erde ist ausgeblendet.")) +
+        card("Wasser", hint("Nutzt du eine Osmoseanlage?") + seg("ro", [["1", "Ja"], ["0", "Nein"]], state.water.ro ? "1" : "0") + '<div class="row">' + field("EC Leitungswasser", "water.tapEc", state.water.tapEc, { unit: "mS" }) + field("EC nach Osmose", "water.roEc", state.water.roEc, { unit: "mS" }) + "</div>" + hint("Werte über 10 gelten als µS/cm und werden umgerechnet.") + out("waterinfo")) +
+        card("Strom", field("Strompreis", "s.kwhPrice", state.kwhPrice || "", { unit: "€/kWh", ph: "0,35" }) + hint("Damit rechnet die App Stromkosten und Kosten je Gramm. Lampe und Zusatzlicht trägst du unter „Zelt“ ein.")) +
+        card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
+        card("Vorlesen", speakCard())
+        : sec === "safe" ? card("Schutz", !Vault.ok ? hint("Verschlüsselung gibt es nur, wenn die Seite über ihren https-Link geöffnet ist.") : vault ?
         info("Verschlüsselt", "Deine Daten liegen verschlüsselt in diesem Browser. Beim Öffnen fragt GrowPilot nach dem Passwort.") + '<div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="ghost" data-act="locknow">Jetzt sperren</button><button class="ghost red" data-act="droppass">Passwort entfernen</button></div>' + hint("Auch deine Backups sind jetzt mit diesem Passwort verschlüsselt. Die Android-App kann sie mit demselben Passwort laden.") :
-        hint("Mit einem Passwort speichert GrowPilot alles verschlüsselt und fragt beim Öffnen danach. Auch Backups sind dann geschützt.") + secret("Neues Passwort", "ui.pw1", ui.pw1 || "") + secret("Passwort wiederholen", "ui.pw2", ui.pw2 || "") + '<button class="btn" data-act="setpass" style="margin-top:10px">Passwort setzen</button>' + info("Wichtig", "Es gibt keine Wiederherstellung. Vergisst du das Passwort, sind die Daten in diesem Browser verloren. Am besten vorher ein Backup sichern.", true)) +
-      card("Strom", field("Strompreis", "s.kwhPrice", state.kwhPrice || "", { unit: "€/kWh", ph: "0,35" }) + hint("Damit rechnet die App Stromkosten und Kosten je Gramm. Lampe und Zusatzlicht trägst du unter „Zelt“ ein.")) +
-      card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt. Bei geschützten Backups fragt die App nach dem Passwort.")) +
-      card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
-      card("Messgeräte", '<div class="row">' + field("Kalibrieren alle", "s.calDays", state.calDays, { unit: "Tage" }) + (state.mode !== "soil" ? field("Max. je Vormisch-Eimer", "s.maxL", state.maxL, { unit: "L" }) : "") + "</div>") +
-      card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>') +
-      card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Tour mit Kloni noch einmal ansehen</button><button class="link" data-act="news">Das ist neu</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller.")), true);
+        hint("Mit einem Passwort speichert GrowPilot alles verschlüsselt und fragt beim Öffnen danach. Auch Backups sind dann geschützt.") + secret("Neues Passwort", "ui.pw1", ui.pw1 || "") + secret("Passwort wiederholen", "ui.pw2", ui.pw2 || "") + '<button class="btn" data-act="setpass" style="margin-top:10px">Passwort setzen</button>' + info("Wichtig", "Es gibt keine Wiederherstellung. Vergisst du das Passwort, sind die Daten in diesem Browser verloren. Am besten vorher ein Backup sichern.", true))
+        : sec === "data" ? card("Sicherung", hint("Deine Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie ab und zu als Datei, vor allem bevor du den Browser-Verlauf oder die Website-Daten löschst.") + '<div class="row" style="flex-wrap:wrap"><button class="ghost" data-act="export">Backup sichern</button><button class="ghost" data-act="import">Backup laden</button><button class="ghost" data-act="csv">Tagebuch als CSV</button></div>' + hint("Backups passen auch zur Android-App GrowPilot und umgekehrt. Bei geschützten Backups fragt die App nach dem Passwort.")) +
+        card("Teilen", field("Dein Name beim Teilen von Durchgängen", "s.shareName", state.shareName || "", { mode: "text", ph: "freiwillig" }) + hint("Durchgänge teilst du im Verlauf unter „Durchgänge“. Mit gehen Sorten, Ertrag, Dauer, Training, Wochenwerte, deine Tipps und die erledigten Kalender-Aufgaben. Tagebuch-Notizen und Kosten bleiben bei dir.")) +
+        card("App weitergeben", hint(hosted ? "Schick den Link per WhatsApp oder einem anderen Messenger. Dein Gegenüber bekommt die leere App, deine Daten gehen nicht mit." : "Diese Seite ist gerade als Datei geöffnet. Zum Weitergeben braucht es den Link zur Seite im Internet, als Datei verliert sie auf dem iPhone ihre Daten.") + '<button class="btn" data-act="share">App weitergeben</button>' + "<h3>Auf dem iPhone wie eine App nutzen</h3>" + hint("1. Den Link in Safari öffnen. 2. Unten auf Teilen tippen. 3. „Zum Home-Bildschirm“ wählen. Danach startet GrowPilot über das Symbol im Vollbild und behält seine Daten.") + '<button class="link" data-act="sheet" data-v="guide">Einrichten und Speichern genau erklärt</button>')
+        : card("Über die App", hint("GrowPilot Web", true) + hint(offlineReady ? "Offline-Modus bereit: GrowPilot startet auch ohne Internet. Updates kommen von selbst, sobald du wieder online öffnest." : location.protocol === "https:" ? "Offline-Modus wird eingerichtet. Einmal mit Internet schließen und neu öffnen, dann startet GrowPilot auch ohne Netz." : "Offline-Modus gibt es nur über den Link im Internet, nicht als geöffnete Datei.") + '<button class="link" data-act="introagain">Tour mit Kloni noch einmal ansehen</button><button class="link" data-act="news">Das ist neu</button>' + hint("Alle Daten bleiben auf diesem Gerät. Die Rechnung folgt für Hydro dem Athena-Schema für RDWC, für Erde dem BioBizz-Schema. Die App ist ein privates Hilfsmittel und gehört zu keinem der Hersteller."));
+      return sheetWrap(area[1], '<button class="optback" data-act="optsec" data-v="">' + glyph("prev") + "<span>Einstellungen</span></button>" + body, true);
+    }
+    const st = optStatus();
+    return sheetWrap("Einstellungen", '<div class="optsearch">' + glyph("search") + field("Suchen", "ui.optQ", ui.optQ || "", { mode: "text", ph: "z. B. Strom, Passwort, Backup" }) + "</div>" + out("optsearch") +
+      '<div class="optgrid">' + OPT_AREAS.map(([id, title, ic, sub], i) => '<button class="opttile" style="--i:' + i + '" data-act="optsec" data-v="' + id + '"><span class="otop"><span class="oti">' + glyph(ic) + "</span></span><b>" + esc(title) + "</b><small>" + esc(sub) + "</small>" +
+        (st[id] ? '<span class="ots ' + st[id][1] + '"><i></i>' + esc(st[id][0]) + "</span>" : "") + "</button>").join("") + "</div>", true);
+  }
+  const OPT_AREAS = [["grow", "Anbau", "sprout", "Erfahrung, Anbauart, Wasser, Strom, Vorlesen"], ["safe", "Schutz", "lock", "Passwort für Daten und Backups"],
+    ["data", "Sicherung und Teilen", "share", "Backup, Teilen, App weitergeben"], ["info", "Über die App", "more", "Offline, Tour, Das ist neu"]];
+  const OPT_INDEX = [["Erfahrung", "grow", "erfahrung einsteiger anfänger neuling profi level"], ["Anbauart", "grow", "anbauart hydro erde rdwc modus"],
+    ["Wasser", "grow", "wasser leitungswasser osmose ro ec weich hart"], ["Strom", "grow", "strom strompreis kwh kosten preis euro"],
+    ["Messgeräte", "grow", "messgerät kalibrieren eimer vormisch"], ["Vorlesen", "grow", "vorlesen stimme sprache mischliste ansage"],
+    ["Schutz", "safe", "schutz passwort verschlüsselung sperre"], ["Sicherung", "data", "sicherung backup sichern laden import export csv"],
+    ["Teilen", "data", "teilen name durchgang freunde"], ["App weitergeben", "data", "weitergeben link iphone home-bildschirm"],
+    ["Über die App", "info", "über offline tour kloni das ist neu version"]];
+  /** Stand je Kachel: [Text, Klasse g = läuft, a = schauen, m = neutral]. */
+  function optStatus() {
+    const lv = lvl(), last = +(localStorage.getItem("growpilot-lastexport") || 0), days = last ? Math.floor((Date.now() - last) / 86400000) : -1;
+    return {
+      grow: [lv === "new" ? "Einsteiger" : lv === "pro" ? "Profi" : "Fortgeschritten", "m"],
+      safe: vault ? ["verschlüsselt", "g"] : ["ohne Passwort", "a"],
+      data: days < 0 ? ["noch nie gesichert", "a"] : days === 0 ? ["heute gesichert", "g"] : [(days === 1 ? "gestern" : "vor " + days + " Tagen") + " gesichert", days > 14 ? "a" : "m"],
+      info: offlineReady ? ["offline bereit", "g"] : ["Web", "m"]
+    };
+  }
+  /** Vorlesen über die Sprachausgabe des Browsers (Web Speech). */
+  function speakCard() {
+    if (!Speak.ok) return hint("Dieser Browser kann nicht vorlesen.");
+    const vs = Speak.voices(), cur = Speak.voice();
+    return hint("Beim Mischen liest GrowPilot auf Antippen die offenen Flaschen mit Menge in der richtigen Reihenfolge vor. Die Stimme kommt vom Gerät; auf dem iPhone klingen die „verbesserten“ deutschen Stimmen am besten (Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen).") +
+      seg("mixread", [["1", "Knopf zeigen"], ["0", "Aus"]], Speak.on() ? "1" : "0") +
+      (vs.length ? "<h3>Stimme</h3>" + '<div class="pills">' + vs.slice(0, 12).map((v) => '<button class="pill' + (cur && cur.name === v.name ? " on" : "") + '" data-act="voice" data-v="' + esc(v.name) + '">' + esc(v.name.replace(/\s*\(.*\)$/, "")) + "</button>").join("") + "</div>" : hint("Noch keine deutsche Stimme gefunden. Manche Browser laden sie erst nach dem ersten Vorlesen.")) +
+      "<h3>Tempo</h3>" + seg("speakrate", [["0.85", "ruhig"], ["0.95", "normal"], ["1.1", "flott"]], String(Speak.rate())) +
+      '<button class="ghost" data-act="speakprobe" style="margin-top:10px">Probe hören</button>';
   }
   function sheetClose() {
     const t = T(), c = ui.close;
@@ -4017,8 +4121,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 29, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 30, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Einstellungen neu sortiert", "Die Einstellungen sind jetzt Kacheln mit Suche, und jede Kachel zeigt, wie es steht, zum Beispiel wann du zuletzt ein Backup gesichert hast."],
+    ["Mischliste vorlesen", "Beim Mischen liest GrowPilot auf Antippen die offenen Flaschen mit Menge in der richtigen Reihenfolge vor. Stimme und Tempo stellst du unter Einstellungen, „Anbau“, ein."],
     ["Wie beim letzten Mal", "Im Kalender: Ein Tipp übernimmt die Aktionen des letzten Durchgangs im selben Zelt auf den laufenden, am selben Wachstums- und Blütetag."],
     ["Durchgang ändern", "Im Archiv einen Durchgang aufklappen und „Ändern“ antippen: Name, Daten und Gramm nachtragen oder ihn als „nur Fotos“ markieren. Solche Durchgänge zählen in keiner Bestenliste, keinem Vergleich und keinem Strom."],
     ["Strom im Wachstum", "Im Wachstum läuft keine Lampe auf voller Kraft. Die Seite rechnet dort höchstens mit Stufe 5 (50 %), ändern unter Zelt, „Licht und Strom“."],
@@ -4568,6 +4674,25 @@ if (typeof module !== "undefined") module.exports = Core;
     viaLink();
   }
   const actions = {
+    optsec(v) { ui.optSec = v || ""; ui.optQ = ""; renderSheet(); const b = document.querySelector(".sheet .body"); if (b) b.scrollTop = 0; },
+    mixread(v) { try { localStorage.setItem("growpilot-mixread", v); } catch (e) {} renderSheet(); },
+    speakrate(v) { try { localStorage.setItem("growpilot-rate", v); } catch (e) {} renderSheet(); Speak.say("So klinge ich in diesem Tempo."); },
+    voice(v) { try { localStorage.setItem("growpilot-voice", v); } catch (e) {} renderSheet(); Speak.say("Hallo, so klingt diese Stimme."); },
+    speakprobe() { Speak.say("Mischreihenfolge. Erstens Grow B, 9,9 mL. Zweitens Grow A, 9,9 mL. Zum Schluss Cleanse."); },
+    readmix(v) {
+      if (Speak.speaking()) { try { speechSynthesis.cancel(); } catch (e) {} return; }
+      const t = T(), d = draft();
+      if (v === "soil") {
+        const k = soilCalc(t);
+        const open = (k.plan || []).filter((l) => !d.added.includes(l.name)).map((l) => [l.name, C.fmt(l.total, 1) + " " + C.soilUnit(l.name)]);
+        Speak.say(mixText(open, "Den pH zum Schluss einstellen."));
+      } else {
+        const k = hydroCalc(t), r = k.result;
+        if (!r || r.message) return;
+        const open = C.PRODUCTS.map((p, i) => i).filter((i) => r.total[i] > 0.0005 && !d.added.includes(i)).map((i) => [C.PRODUCTS[i], C.fmt(r.total[i] / (r.buckets > 1 ? r.buckets : 1), 1) + " mL" + (r.buckets > 1 ? " je Eimer" : "")]);
+        Speak.say(mixText(open, !d.added.includes(99) && k.liters > 0 ? "Zum Schluss Cleanse." : ""));
+      }
+    },
     hometent(v) { ui.tab = "today"; actions.tent(v); window.scrollTo(0, 0); },
     fold(v) { const [k, d] = String(v).split("|"); folds[k] = !foldOpen(k, d === "1"); try { localStorage.setItem("growpilot-folds", JSON.stringify(folds)); } catch (e) {} render(); },
     jump(v) { const [k, id] = String(v).split("|"); folds[k] = true; try { localStorage.setItem("growpilot-folds", JSON.stringify(folds)); } catch (e) {} render(); const el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" }); },
@@ -4584,7 +4709,7 @@ if (typeof module !== "undefined") module.exports = Core;
     introdone() { ui.intro = 0; ui.tab = "home"; ui.fresh = true; change((s) => { s.introSeen = true; }); },
     introagain() { ui.sheet = null; ui.intro = 0; ui.tab = "home"; change((s) => { s.introSeen = false; }); window.scrollTo(0, 0); },
     tent(v) { ui.fresh = true; change((s) => { s.cur = v; s.tents.forEach((t) => { const p = C.phaseNow(t); if (p && !C.isSoil(t)) { t.stage = p.stage; t.week = p.week; } else if (p) t.stage = p.stage; }); }); },
-    sheet(v) { if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; if (v === "harvest") ui.harvest = { checks: [0, 0, 0, 0], wet: [], away: 0 }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
+    sheet(v) { if (v === "options") { ui.optSec = ""; ui.optQ = ""; } if (v === "close") ui.close = { name: "", grams: [], total: "", note: "" }; if (v === "harvest") ui.harvest = { checks: [0, 0, 0, 0], wet: [], away: 0 }; ui.sheet = v; render(); $("sheet").scrollTop = 0; },
     closesheet() { ui.sheet = null; persist(); render(); },
     step(v) { const was = ui.step[T().id] || 0, to = Math.min(4, Math.max(0, +v)); ui.step[T().id] = to; render(); const el = $("steps");
       for (let n = el && el.nextElementSibling; n && !n.classList.contains("cap"); n = n.nextElementSibling) { n.classList.add(to >= was ? "stepin" : "stepback"); } if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
@@ -4606,6 +4731,7 @@ if (typeof module !== "undefined") module.exports = Core;
     csv() { download("growpilot-tagebuch-" + C.iso(C.today()) + ".csv", "text/csv", C.csv(state)); },
     export() {
       const name = "growpilot-backup-" + C.iso(C.today()), json = JSON.stringify(state);
+      try { localStorage.setItem("growpilot-lastexport", String(Date.now())); } catch (e) {}
       if (vault) Vault.seal(json, vault.key, vault.salt).then((u8) => download(name + ".addback", "application/octet-stream", u8)).catch(() => toast("Das Backup ließ sich nicht verschlüsseln."));
       else download(name + ".json", "application/json", json);
     },
