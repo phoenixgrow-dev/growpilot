@@ -2335,7 +2335,7 @@ const Core = (function () {
    */
   function rankRows(s, tentId) {
     const map = {}, order = [];
-    (s.runs || []).filter((r) => r.tent === tentId).forEach((r) => {
+    (s.runs || []).filter((r) => r.tent === tentId && !r.photoOnly).forEach((r) => {
       const f = parseDate(r.flowerStart), bl = f ? daysBetween(f, dateOf(r.end)) : null, bloom = bl != null && bl >= 20 && bl <= 200 ? bl : null;
       (r.strains || []).forEach((y) => {
         const name = String(y.name || "").trim();
@@ -2563,7 +2563,7 @@ const Core = (function () {
   }
   // Lehren aus dem letzten abgeschlossenen Durchgang (dieses Zelts, sonst des jüngsten überhaupt)
   function lessons(s, t) {
-    const done = s.runs.filter((r) => !r.drying && r.end), mine = done.filter((r) => r.tent === t.id), r = (mine.length ? mine : done).sort((a, b) => b.end - a.end)[0];
+    const done = s.runs.filter((r) => !r.drying && !r.photoOnly && r.end), mine = done.filter((r) => r.tent === t.id), r = (mine.length ? mine : done).sort((a, b) => b.end - a.end)[0];
     if (!r) return null;
     const es = s.entries.filter((e) => e.run === r.id), out = [], f = parseDate(r.flowerStart), soil = es.some((e) => e.soil), lo = soil ? 6.0 : 5.5, hi = soil ? 6.8 : 6.3;
     const bloom = f ? daysBetween(f, new Date(r.end)) : null;
@@ -2635,6 +2635,43 @@ const Core = (function () {
   const isDue = (r, now = Date.now()) => now >= r.from && (!r.until || now < r.until + DAY);
 
   const TRAININGS = [["none", "Ohne"], ["top", "Toppen"], ["lst", "LST"], ["mix", "Toppen + LST"], ["scrog", "ScrOG"]];
+  /**
+   * „Wie beim letzten Mal“ (wie LastPlan in RunEdit.kt): die Aktionen des letzten Durchgangs im selben Zelt, umgerechnet auf den laufenden, am selben
+   * Wachstums- bzw. Blütetag. Nur künftige, ohne Doppelte, ohne Termine von Anzucht und Trockenkammer. Fehlt der Blüte-Start, gilt dieselbe
+   * Wachstumsdauer wie beim letzten Mal (guessed). Null, wenn es nichts zu übernehmen gibt.
+   */
+  function lastPlan(s, t, now) {
+    const t0 = now || today(), newV = parseDate(t.vegStart);
+    let newF = parseDate(t.flowerStart);
+    if (!newV && !newF) return null;
+    const last = (s.runs || []).filter((r) => r.tent === t.id && !r.photoOnly && (parseDate(r.vegStart) || parseDate(r.flowerStart))).sort((a, b) => b.end - a.end)[0];
+    if (!last) return null;
+    const oldV = parseDate(last.vegStart), oldF = parseDate(last.flowerStart), oldEnd = dateOf(last.end), from = oldV || oldF;
+    let guessed = false;
+    if (!newF && newV && oldV && oldF) { newF = addDays(newV, daysBetween(oldV, oldF)); guessed = true; }
+    const have = new Set(s.tasks.filter((k) => k.tent === t.id).map((k) => k.date + "|" + String(k.title).trim().toLowerCase()));
+    const out = [];
+    let used = false;
+    s.tasks.filter((k) => k.tent === t.id && !/^[sc]-/.test(k.kind || "")).forEach((k) => {
+      const d = parseDate(k.date);
+      if (!d || d < from || d > oldEnd) return;
+      const inF = !!oldF && d >= oldF;
+      const target = inF ? (newF ? addDays(newF, daysBetween(oldF, d)) : null) : oldV && newV ? addDays(newV, daysBetween(oldV, d)) : null;
+      if (!target || target < t0) return;
+      // Wachstums-Aktionen, die nach dem neuen Blüte-Start lägen, passen nicht mehr
+      if (!inF && newF && !guessed && target >= newF) return;
+      const key = iso(target) + "|" + String(k.title).trim().toLowerCase();
+      if (have.has(key)) return;
+      have.add(key);
+      if (inF && guessed) used = true;
+      const n = { id: newId("k") + out.length, date: iso(target), title: k.title, tent: t.id, done: false, remind: true };
+      if (k.kind) n.kind = k.kind;
+      if (k.note) n.note = k.note;
+      out.push(n);
+    });
+    return out.length ? { run: last, tasks: out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), guessed: used } : null;
+  }
+
   function taskTemplate(s, t) {
     const v = parseDate(t.vegStart), f = parseDate(t.flowerStart);
     if (!v && !f) return [];
@@ -2720,7 +2757,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3369,7 +3406,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   const METRICS = [["grams", "Ertrag", "g", 0], ["perPlant", "je Pflanze", "g", 0], ["perWatt", "je Watt", "g/W", 2], ["perKwh", "je kWh", "g/kWh", 2], ["totalPerGram", "Kosten je g", "€", 2]];
   function compareCard() {
-    const rows = state.runs.map((r) => ({ name: r.name, own: true, end: r.end, k: C.runKpi(state, r, state.entries.filter((e) => e.run === r.id)) }))
+    const rows = state.runs.filter((r) => !r.photoOnly).map((r) => ({ name: r.name, own: true, end: r.end, k: C.runKpi(state, r, state.entries.filter((e) => e.run === r.id)) }))
       .concat(state.shared.map((r) => ({ name: r.name + (r.from ? " · " + r.from : ""), own: false, end: r.end, k: { grams: r.grams, perPlant: r.grams != null && r.plants > 0 ? r.grams / r.plants : null, perWatt: r.grams != null && r.lightW > 0 ? r.grams / r.lightW : null, perKwh: r.grams != null && r.kwh > 0 ? r.grams / r.kwh : null, totalPerGram: null } })));
     if (rows.length < 2) return "";
     const m = METRICS.find((x) => x[0] === ui.cmp) || METRICS[0], vals = rows.filter((r) => r.k[m[0]] != null).sort((a, b) => a.end - b.end), top = Math.max(...vals.map((r) => r.k[m[0]]), 0);
@@ -3452,11 +3489,11 @@ if (typeof module !== "undefined") module.exports = Core;
     arch += runs.length ? runs.map((r, n) => {
       const es = state.entries.filter((e) => e.run === r.id), k = C.runKpi(state, r, es), pd = C.phaseDays(r.vegStart, r.flowerStart, C.dateOf(r.end)), tn = (state.tents.find((x) => x.id === r.tent) || {}).name || "", open = ui.runOpen === r.id;
       const facts = [k.grams != null ? [C.fmt(k.grams, 0) + " g", "Ertrag"] : null, k.perPlant != null ? [C.fmt(k.perPlant, 0) + " g", "je Pflanze"] : null, k.perWatt != null ? [C.fmt(k.perWatt, 2), "g je Watt"] : null, pd[1] != null ? [pd[1], "Tage Blüte"] : pd[0] != null ? [pd[0], "Tage Wachstum"] : null].filter(Boolean).slice(0, 3);
-      return '<section class="runc' + (open ? " open" : "") + '" style="--tc:' + tcol(r.tent) + ";--i:" + Math.min(n, 8) + '"><button class="runh" data-act="runopen" data-v="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="runt"><b>' + esc(r.name) + "</b><small>" + esc([tn, "bis " + C.short(r.end)].filter(Boolean).join(" · ")) + "</small></span>" + (r.drying ? '<em class="runm">trocknet</em>' : r.cure && !r.cureDone ? '<em class="runm glass">' + ({ jar: "im Glas", chamber: "in der Kammer", vault: "in der Dose" }[r.cureIn] || "reift") + "</em>" : "") + '<i class="runx">' + (open ? "–" : "+") + "</i></button>" +
+      return '<section class="runc' + (open ? " open" : "") + '" style="--tc:' + tcol(r.tent) + ";--i:" + Math.min(n, 8) + '"><button class="runh" data-act="runopen" data-v="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="runt"><b>' + esc(r.name) + "</b><small>" + esc([tn, "bis " + C.short(r.end)].filter(Boolean).join(" · ")) + "</small></span>" + (r.drying ? '<em class="runm">trocknet</em>' : r.cure && !r.cureDone ? '<em class="runm glass">' + ({ jar: "im Glas", chamber: "in der Kammer", vault: "in der Dose" }[r.cureIn] || "reift") + "</em>" : r.photoOnly ? '<em class="runm">nur Fotos</em>' : "") + '<i class="runx">' + (open ? "–" : "+") + "</i></button>" +
         ((r.strains || []).length ? '<p class="runs">' + esc(r.strains.map((y) => (y.count > 1 ? y.count + "× " : "") + y.name).join(" · ")) + "</p>" : "") +
         (facts.length ? '<div class="runf">' + facts.map((f) => "<div><b>" + esc(f[0]) + "</b><span>" + esc(f[1]) + "</span></div>").join("") + "</div>" : "") + (r.drying ? hint("Trockengewicht fehlt noch: auf der Trocknungs-Karte in der Übersicht eintragen. Erst dann zählt der Durchgang in Vergleich und Bestenliste.") : "") +
-        (open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
-          '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '</div><div class="row gtiles" style="margin-top:10px">' + gtile("share", "Teilen", 'data-act="sharerun" data-v="' + esc(r.id) + '"') + gtile("image", "Als Bild", 'data-act="runimage" data-v="' + esc(r.id) + '"') + gtile("trash", "Löschen", 'data-act="delrun" data-v="' + esc(r.id) + '"', true) + "</div></div>" : "") + "</section>";
+        (open && ui.re && ui.re.id === r.id ? '<div class="runb">' + runEditForm(r) + "</div>" : open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
+          '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '</div><div class="row gtiles" style="margin-top:10px">' + gtile("share", "Teilen", 'data-act="sharerun" data-v="' + esc(r.id) + '"') + gtile("image", "Als Bild", 'data-act="runimage" data-v="' + esc(r.id) + '"') + (r.drying ? "" : gtile("edit", "Ändern", 'data-act="runedit" data-v="' + esc(r.id) + '"')) + gtile("trash", "Löschen", 'data-act="delrun" data-v="' + esc(r.id) + '"', true) + "</div></div>" : "") + "</section>";
       }).join("") : card(null, '<div class="empty"><b>Noch kein abgeschlossener Durchgang</b>' + hint("Nach der ersten Ernte steht hier jeder Durchgang als Karte: mit Ertrag, Tagen und Kennzahlen.") + "</div>");
     arch += compareCard() + rankCard(t) + yearCard() + badgeCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
@@ -3475,6 +3512,17 @@ if (typeof module !== "undefined") module.exports = Core;
     const curves = (cv.length ? '<div class="cvg">' + cv.map((c, i) => '<button class="cvt' + (sel && c.id === sel.id ? " on" : "") + '" style="--c:' + c.col + ";--i:" + i + '" data-act="curve" data-v="' + c.id + '"><span>' + esc(c.title) + "</span><b>" + esc(c.val) + "</b>" + spark(c.ys, c.col, c.id) + "</button>").join("") + "</div>" + (sel ? '<section class="card cvbig" style="--c:' + sel.col + '"><h2>' + esc(sel.title) + "</h2>" + sel.body + "</section>" : "")
       : card(null, '<div class="empty"><b>Noch keine Kurven</b>' + hint("Sobald du im Rundgang Werte speicherst, wachsen hier EC, pH, Klima und Mengen als Kurven.") + "</div>")) + (C.isActive(t) && !soil ? ecHitCard(t) : "") + (C.isActive(t) ? heightCard(t) : "");
     return { now: html, curves, arch };
+  }
+  /** Durchgang nachbessern (wie RunEditBody in der App): Name, Daten, Gramm je Sorte, „Nur Fotos“. Werte liegen bis zum Speichern in ui.re. */
+  function runEditForm(r) {
+    const f = ui.re, strains = r.strains || [];
+    return field("Name", "re.name", f.name, { mode: "text" }) + '<div class="row">' + field("Start", "re.veg", f.veg, { type: "date", mode: "none" }) + field("Blüte seit", "re.flower", f.flower, { type: "date", mode: "none" }) + "</div>" +
+      field("Ende (Erntetag)", "re.end", f.end, { type: "date", mode: "none" }) + '<div style="height:10px"></div>' + seg("rephoto", [["0", "Zählt mit"], ["1", "Nur Fotos"]], f.photoOnly ? "1" : "0") +
+      (f.photoOnly ? hint("Nur Fotos: zählt in keiner Bestenliste, keinem Vergleich und keinem Strom.") :
+        '<div style="height:10px"></div>' + (strains.length ? strains.map((y, i) => '<div class="row">' + field((y.name || "Sorte") + ", trocken", "re.grams." + i, f.grams[i] || "", { unit: "g" }) + field("Pflanzen", "re.counts." + i, f.counts[i] || "1", { mode: "numeric" }) + "</div>").join("") : field("Ertrag trocken", "re.total", f.total, { unit: "g" })) +
+        hint("Mit Gramm und Blüte-Start zählt der Durchgang in Bestenliste und Vergleich.")) +
+      hint("Speichern rechnet den Strom des Durchgangs mit den heutigen Lampenwerten des Zelts neu.") +
+      '<div class="row" style="margin-top:10px"><button class="ghost" data-act="runcancel">Abbrechen</button><button class="btn" data-act="runsave">Speichern</button></div>';
   }
   /** Sorten-Bestenliste mit Siegertreppchen, je Zelt (wie RankCard in der App). */
   function rankCard(t) {
@@ -3664,6 +3712,13 @@ if (typeof module !== "undefined") module.exports = Core;
         es.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + entryLine(e) + (e.note ? hint(e.note, true) : "") + "</div></div>").join("") + ts.map(taskItem).join(""); }).join("");
     const forAll = dayT.filter((k) => !k.tent);
     html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + actForm(t, sel, ui.calSel < C.iso(t0)));
+    // „Wie beim letzten Mal“ (wie LastPlanCard in der App): Aktionen des letzten Durchgangs im Zelt am selben Wachstums- und Blütetag übernehmen
+    const lp = C.lastPlan(state, t);
+    if (lp) html += card("Wie beim letzten Mal", hint("Beim letzten Durchgang in " + t.name + " (" + (lp.run.name || C.short(lp.run.end)) + ") hattest du " + lp.tasks.length + " Aktionen, die jetzt noch vor dir liegen. Ein Tipp legt sie am selben Wachstums- und Blütetag wieder an.", true) +
+      (lp.guessed ? hint("Der Blüte-Start fehlt noch: Die Seite rechnet mit derselben Wachstumsdauer wie beim letzten Mal. Verschiebt sich die Umstellung, passen die Blüte-Termine nicht mehr.") : "") +
+      (ui.lpOpen ? lp.tasks : lp.tasks.slice(0, 4)).map((k) => '<div class="row" style="padding:4px 0"><span class="hint" style="width:54px;flex:none;margin:0">' + C.short(C.parseDate(k.date)) + '</span><span style="flex:1">' + esc(k.title) + "</span></div>").join("") +
+      (lp.tasks.length > 4 ? '<button class="link" data-act="lpopen">' + (ui.lpOpen ? "Weniger zeigen" : "Alle " + lp.tasks.length + " zeigen") + "</button>" : "") +
+      '<button class="btn" data-act="lastplan" style="margin-top:10px">Alle ' + lp.tasks.length + " übernehmen</button>", true);
     const tpl = C.taskTemplate(state, t);
     html += folding("cal", t.training && tpl.length ? ["Vorlage für den Durchgang", "Als Nächstes"] : ["Als Nächstes"], () => calRest(t, tpl, tasks, t0), false);
     return html;
@@ -3962,8 +4017,11 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 28, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 29, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Wie beim letzten Mal", "Im Kalender: Ein Tipp übernimmt die Aktionen des letzten Durchgangs im selben Zelt auf den laufenden, am selben Wachstums- und Blütetag."],
+    ["Durchgang ändern", "Im Archiv einen Durchgang aufklappen und „Ändern“ antippen: Name, Daten und Gramm nachtragen oder ihn als „nur Fotos“ markieren. Solche Durchgänge zählen in keiner Bestenliste, keinem Vergleich und keinem Strom."],
+    ["Strom im Wachstum", "Im Wachstum läuft keine Lampe auf voller Kraft. Die Seite rechnet dort höchstens mit Stufe 5 (50 %), ändern unter Zelt, „Licht und Strom“."],
     ["Bestenliste und Addback-Treffer", "Im Archiv steht jetzt die Sorten-Bestenliste mit Siegertreppchen, je Zelt. Unter den Kurven zeigt „Addback-Treffer“, wie nah du nach dem Umwälzen am Ziel-EC landest."],
     ["Samenbank genauer", "Mit der Packungsgröße rechnet die Samenbank den Preis je Samen und den Wert im Lager. Dazu Sortierung und, bei regulären Sorten, eine Keeper-Notiz."],
     ["Verlauf in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt den laufenden Durchgang, „Kurven“ jede Messreihe als Kachel mit Mini-Kurve (antippen öffnet das Diagramm), „Archiv“ alle abgeschlossenen Durchgänge aus allen Zelten als Karten."],
@@ -4425,6 +4483,7 @@ if (typeof module !== "undefined") module.exports = Core;
     else if (p[0] === "s") state[p[1]] = value;
     else if (p[0] === "ui") ui[p[1]] = value;
     else if (p[0] === "plan") { if (ui.plan) ui.plan[p[1]] = value; }
+    else if (p[0] === "re") { if (ui.re) { if (p[1] === "grams" || p[1] === "counts") ui.re[p[1]][+p[2]] = value; else ui.re[p[1]] = value; } }
     else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
     else if (p[0] === "strain") t.strains[+p[1]][p[2]] = p[2] === "count" ? Math.max(1, parseInt(value, 10) || 1) : value;
     else if (p[0] === "dev") t.devices[+p[1]][p[2]] = value;
@@ -4585,7 +4644,38 @@ if (typeof module !== "undefined") module.exports = Core;
     sbsort(v) { ui.sbSort = v; render(); },
     logview(v) { ui.logView = v; ui.logJust = true; render(); ui.logJust = false; window.scrollTo(0, 0); },
     curve(v) { ui.curve = v; render(); const el = document.querySelector(".cvbig"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
-    runopen(v) { ui.runOpen = ui.runOpen === v ? null : v; render(); },
+    runopen(v) { ui.runOpen = ui.runOpen === v ? null : v; if (ui.re && ui.re.id !== ui.runOpen) ui.re = null; render(); },
+    runedit(v) {
+      const r = state.runs.find((x) => x.id === v); if (!r) return;
+      const st = r.strains || [];
+      ui.re = { id: r.id, name: r.name || "", veg: r.vegStart || "", flower: r.flowerStart || "", end: C.iso(C.dateOf(r.end)), photoOnly: !!r.photoOnly,
+        grams: st.map((y) => (y.grams != null ? C.fmt(y.grams, 0) : "")), counts: st.map((y) => String(y.count || 1)), total: !st.length && r.yield != null ? C.fmt(r.yield, 0) : "" };
+      render();
+    },
+    rephoto(v) { if (ui.re) { ui.re.photoOnly = v === "1"; render(); } },
+    runcancel() { ui.re = null; render(); },
+    runsave() {
+      const f = ui.re; if (!f) return;
+      ui.re = null;
+      change((s) => {
+        const r = s.runs.find((x) => x.id === f.id); if (!r) return;
+        const endDay = C.parseDate(f.end);
+        if (endDay && C.iso(endDay) !== C.iso(C.dateOf(r.end))) r.end = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate(), 12).getTime();
+        r.name = String(f.name || "").trim() || r.name;
+        r.vegStart = f.veg; r.flowerStart = f.flower; r.photoOnly = !!f.photoOnly;
+        const st = r.strains || [], hadNone = st.every((y) => y.grams == null);
+        if (st.length) {
+          st.forEach((y, i) => { const g = C.num(f.grams[i]); y.grams = g > 0 ? g : null; const c = parseInt(f.counts[i], 10); if (c > 0) y.count = Math.min(99, c); });
+          const gs = st.map((y) => y.grams).filter((x) => x != null);
+          r.yield = gs.length ? gs.reduce((a, x) => a + x, 0) : hadNone ? r.yield : null;
+        } else { const tot = C.num(f.total); r.yield = tot > 0 ? tot : null; }
+        // Strom mit den heutigen Lampenwerten des Zelts neu rechnen; Foto-Durchgänge ohne Strom
+        const tent = s.tents.find((x) => x.id === r.tent), k = tent ? C.energyKwh(tent, r.vegStart, r.flowerStart, C.dateOf(r.end)) : null;
+        r.kwh = r.photoOnly ? null : k != null ? k : r.kwh;
+      }, "Durchgang gespeichert");
+    },
+    lpopen() { ui.lpOpen = !ui.lpOpen; render(); },
+    lastplan() { const lp = C.lastPlan(state, T()); if (!lp) return; change((s) => { s.tasks.push(...lp.tasks); }, lp.tasks.length + " Aktionen übernommen"); },
     allbottles() { ui.allBottles = !ui.allBottles; render(); },
     bottlesel(v) { ui.bottleSel = ui.bottleSel === v ? "" : v; ui.newBottle = null; if (ui.tab !== "more") ui.tab = "more"; render(); const d = document.querySelector(".shelfd"); if (d && ui.bottleSel) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
     checkmode() { ui.checkList = !ui.checkList; render(); },
