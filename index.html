@@ -903,6 +903,63 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .readmix{display:inline-flex;align-items:center;gap:6px;margin-top:4px}.readmix .gl{width:18px;height:18px;stroke:var(--accent)}
 @keyframes optpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.opttile{animation:none}}
+/* Erfolge: Level-Ring, Können, Meilensteine, Kollegen (wie Level.kt) */
+.lvring{position:relative;display:inline-grid;place-items:center;flex:none}
+.lvring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lvring circle{fill:none}
+.lvring .bg{stroke:rgba(255,255,255,.08)}
+.lvring .fg{stroke-linecap:round;stroke-dashoffset:var(--off);animation:lvfill 1.1s cubic-bezier(.2,.8,.2,1)}
+@keyframes lvfill{from{stroke-dashoffset:var(--c)}}
+.lvring b{position:relative;font-weight:900;font-size:22px;text-align:center;line-height:1}
+.lvring b small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.lvteaser{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+.lvt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lvt b{font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvt small{color:var(--muted);font-size:13px}
+.lvt em{font-style:normal;font-size:13px;font-weight:600;margin-top:4px}
+.lvhead{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.lvhead .lvring b{font-size:40px}
+.lvname{display:block;font-size:24px;font-weight:900}
+.lvscore{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+.lvscore .lvring b{font-size:20px}
+.skill{margin:8px 0}
+.skill .row{justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.skill em{font-style:normal;font-weight:900}
+.skill .bar+.bar{height:5px;margin-top:3px}
+.miles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mile{border:1px solid var(--line);background:var(--input);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mile .row{align-items:center;gap:8px}
+.mile .row>i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:var(--muted)}
+.mile b{font-size:14px;line-height:1.2;color:var(--muted)}
+.mile small{color:var(--muted);font-size:12px;line-height:1.25}
+.mile em{font-style:normal;font-size:11.5px;color:var(--muted);margin-top:auto}
+.mile .bar,.skill .bar{flex:none;margin-top:auto}
+.mile.on{border-color:color-mix(in srgb,#9be15d 60%,transparent);background:color-mix(in srgb,#9be15d 12%,var(--input))}
+.mile.on .row>i{background:#9be15d;color:var(--bg)}
+.mile.on .row>i svg{width:16px;height:16px}
+.mile.on b{color:var(--ink)}
+.mile.on em{color:#9be15d;font-weight:600}
+.buddies{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.buddy{border:1px solid var(--line);background:var(--input);border-radius:16px;overflow:hidden}
+.buddy.me{border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 12%,var(--input))}
+.brow{display:flex;align-items:center;gap:10px;width:100%;padding:12px;text-align:left}
+.brow:disabled{cursor:default}
+.brow em{font-style:normal;font-weight:900;font-size:18px;color:var(--muted);width:22px}
+.brow em.gold{color:#f2a93b}
+.brow .lvring b{font-size:15px}
+.brow>span:not(.lvring){flex:1;min-width:0;display:flex;flex-direction:column}
+.brow>span:not(.lvring) b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow>span:not(.lvring) small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow strong{font-size:20px;font-weight:900}
+.bdet{padding:0 12px 12px;display:flex;flex-direction:column;gap:4px}
+.bdet>small{color:var(--muted);font-weight:600;margin-top:6px}
+.bstrain{display:flex;align-items:center;gap:8px;padding:4px 0}
+.bstrain span{flex:1;min-width:0;display:flex;flex-direction:column}
+.bstrain span small{color:var(--muted);font-size:12.5px}
+.bstrain>small{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.lvring .fg{animation:none}}
+.mile.pop{animation:plop .42s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 35ms)}
+@media (prefers-reduced-motion:reduce){.mile.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -1941,7 +1998,7 @@ const Core = (function () {
   }
   function defaults() {
     return { v: 3, cur: "t1", maxL: "1,5", tents: [newTent("t1", "Zelt 1", "20")], entries: [], runs: [], cal: 0, calDays: "30", stock: {}, water: { ro: true, tapEc: "", alk: "", ca: "", mg: "", roEc: "" },
-      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "", seedbank: [], seedLightH: "", seedDimPct: "", supplies: [] };
+      checks: {}, shopUrl: "", notif: true, remTime: "09:00", remCheck: false, tasks: [], setupDone: false, prices: {}, lock: false, backupPass: "", mode: "hydro", shared: [], shareName: "", kwhPrice: "", friends: [], trichomes: [], heights: [], nursery: [], introSeen: true, strainNotes: {}, level: "", seedbank: [], seedLightH: "", seedDimPct: "", supplies: [], miles: {}, buddies: [], cardId: "" };
   }
   /** Füllt fehlende Felder auf (alte Backups, Backups aus der Android-App). null = kein gültiger Stand. */
   function normalize(o) {
@@ -1989,6 +2046,10 @@ const Core = (function () {
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
     s.friends = Array.isArray(o.friends) ? o.friends : [];
     s.strainNotes = o.strainNotes && typeof o.strainNotes === "object" ? o.strainNotes : {};
+    // Meilensteine (Kennung → Zeitpunkt), Grower-Karten von Kollegen und die eigene Kartenkennung (wie in der App; reine Erweiterung)
+    s.miles = {}; if (o.miles && typeof o.miles === "object") Object.keys(o.miles).forEach((k) => { if (typeof o.miles[k] === "number" && o.miles[k] > 0) s.miles[k] = o.miles[k]; });
+    s.buddies = (Array.isArray(o.buddies) ? o.buddies : []).map(buddyFrom).filter(Boolean);
+    s.cardId = String(o.cardId || "").slice(0, 40);
     s.water = Object.assign(defaults().water, o.water || {});
     if (!s.tents.some((t) => t.id === s.cur)) s.cur = s.tents[0].id;
     if (!["hydro", "soil", "both"].includes(o.mode)) s.mode = s.tents.every(isSoil) ? "soil" : s.tents.some(isSoil) ? "both" : "hydro";
@@ -2767,6 +2828,152 @@ const Core = (function () {
       weeks: (Array.isArray(o.weeks) ? o.weeks : []).slice(0, 40).map((w) => ({ stage: w.stage === "Flower" ? "Flower" : "Veg", week: Math.min(30, Math.max(0, parseInt(w.week, 10) || 0)), ec: n(w.ec), mlPerL: n(w.mlPerL), ph: n(w.ph) })) };
   }
 
+  // ------------------------------------------------------------ Meilensteine, Level, Kollegen (wie Level.kt; Listen gleich halten)
+  // [Kennung, Gruppe, Titel, Beschreibung, Kennzahl, Schwelle, Erfahrung]
+  const MILES = [
+    ["e1", "Pflege", "Erster Eintrag", "Den ersten Rundgang gespeichert", "entries", 1, 20], ["e50", "Pflege", "50 Einträge", "50 Rundgänge gespeichert", "entries", 50, 60],
+    ["e250", "Pflege", "250 Einträge", "250 Rundgänge gespeichert", "entries", 250, 150], ["e1000", "Pflege", "Tausend Einträge", "1000 Rundgänge gespeichert", "entries", 1000, 400],
+    ["s7", "Pflege", "7 Tage am Stück", "Eine Woche lang jeden Tag alle neun Punkte geprüft", "streak", 7, 80], ["s30", "Pflege", "30 Tage am Stück", "Einen Monat lang jeden Tag alles geprüft", "streak", 30, 200],
+    ["s100", "Pflege", "100 Tage am Stück", "Hundert Tage ohne Lücke geprüft", "streak", 100, 500], ["c50", "Pflege", "50 Kontroll-Tage", "An 50 Tagen alle neun Punkte geprüft", "checkDays", 50, 100],
+    ["t10", "Pflege", "10 Termine erledigt", "Zehn Termine im Kalender abgehakt", "tasks", 10, 40], ["t100", "Pflege", "100 Termine erledigt", "Hundert Termine im Kalender abgehakt", "tasks", 100, 150],
+    ["h1", "Mischen", "Volltreffer", "Ein Addback auf 0,1 mS genau getroffen", "hits", 1, 30], ["h10", "Mischen", "Scharfschütze", "Zehn Addbacks auf 0,1 mS genau", "hits", 10, 100],
+    ["h50", "Mischen", "Addback-Profi", "50 Addbacks auf 0,1 mS genau", "hits", 50, 250],
+    ["k1", "Klima", "Grüner Tag", "Ein Tag mit Klima-Score ab 90", "clim90", 1, 30], ["k7", "Klima", "Grüne Woche", "Sieben Tage mit Klima-Score ab 90", "clim90", 7, 80],
+    ["k30", "Klima", "Klima-Meister", "30 Tage mit Klima-Score ab 90", "clim90", 30, 200], ["kp", "Klima", "Perfekter Tag", "Ein Tag mit Klima-Score 100", "clim100", 1, 60],
+    ["kr", "Klima", "Klima-Durchgang", "Ein ganzer Durchgang mit Klima-Score ab 85", "climRun", 85, 150],
+    ["r1", "Ernte", "Erste Ernte", "Den ersten Durchgang mit Ertrag abgeschlossen", "runs", 1, 100], ["r5", "Ernte", "Fünf Ernten", "Fünf Durchgänge mit Ertrag", "runs", 5, 250],
+    ["r10", "Ernte", "Zehn Ernten", "Zehn Durchgänge mit Ertrag", "runs", 10, 500], ["g250", "Ernte", "250 Gramm", "Ein Durchgang mit mindestens 250 g", "bestRun", 250, 120],
+    ["g500", "Ernte", "500 Gramm", "Ein Durchgang mit mindestens 500 g", "bestRun", 500, 250], ["g1k", "Ernte", "Ein Kilo gesamt", "Zusammen mindestens 1000 g geerntet", "totalG", 1000, 300],
+    ["p100", "Ernte", "100 g je Pflanze", "Eine Sorte mit mindestens 100 g je Pflanze", "perPlant", 100, 150], ["p200", "Ernte", "200 g je Pflanze", "Eine Sorte mit mindestens 200 g je Pflanze", "perPlant", 200, 300],
+    ["w1", "Ernte", "1 g je Watt", "Ein Durchgang mit mindestens 1,0 g je Watt", "gpw", 1, 150], ["w15", "Ernte", "1,5 g je Watt", "Ein Durchgang mit mindestens 1,5 g je Watt", "gpw", 1.5, 300],
+    ["st5", "Ernte", "Sortensammler", "Fünf verschiedene Sorten geerntet", "strains", 5, 100],
+    ["d85", "Trocknen", "Sauber getrocknet", "Eine Trocknung mit Score ab 85", "dry", 85, 100], ["cu1", "Trocknen", "Gut gereift", "Ein Curen zu Ende gebracht", "cured", 1, 80],
+    ["n1", "Anzucht", "Erste Anzucht", "Die erste Anzucht angelegt", "nursery", 1, 30], ["gm", "Anzucht", "Volle Keimquote", "Alle Samen einer Anzucht gekeimt (ab fünf)", "germ", 1, 100],
+    ["b10", "Anzucht", "Samenbank", "Zehn Sorten in der Samenbank", "bank", 10, 60],
+    ["f10", "Fotos", "10 Fotos", "Zehn Fotos vom Grow", "photos", 10, 20], ["f100", "Fotos", "100 Fotos", "Hundert Fotos vom Grow", "photos", 100, 60],
+    ["f1000", "Fotos", "Fotograf", "Tausend Fotos vom Grow", "photos", 1000, 150], ["hl10", "Fotos", "10 Highlights", "Zehn Fotos als Highlight markiert", "stars", 10, 40],
+    ["tr5", "Fotos", "Trichom-Kenner", "Fünf Trichom-Checks eingetragen", "trichomes", 5, 60],
+    ["sh1", "Zusammen", "Geteilt", "Einen Durchgang von Kollegen geladen", "shared", 1, 40], ["fr1", "Zusammen", "Weitergegeben", "Die App an jemanden weitergegeben", "friends", 1, 40],
+    ["bu1", "Zusammen", "Kollegen im Blick", "Eine Grower-Karte von Kollegen eingelesen", "buddies", 1, 40], ["bu5", "Zusammen", "Grow-Runde", "Fünf Grower-Karten von Kollegen", "buddies", 5, 120],
+    ["y30", "Dranbleiben", "Ein Monat dabei", "Seit 30 Tagen dabei", "days", 30, 60], ["y182", "Dranbleiben", "Ein halbes Jahr", "Seit einem halben Jahr dabei", "days", 182, 150],
+    ["y365", "Dranbleiben", "Ein Jahr dabei", "Seit einem Jahr dabei", "days", 365, 300]
+  ].map(([id, group, title, desc, metric, need, xp]) => ({ id, group, title, desc, metric, need, xp }));
+  const MILE_GROUPS = ["Pflege", "Mischen", "Klima", "Ernte", "Trocknen", "Anzucht", "Fotos", "Zusammen", "Dranbleiben"];
+  const LEVEL_NAMES = ["Samenkorn", "Keimling", "Sämling", "Steckling", "Jungpflanze", "Kräftige Pflanze", "Vorblüte", "Volle Blüte", "Erntereif", "Curing-Kenner", "Meister-Grower"];
+  const SKILLS = [["care", "Pflege"], ["climate", "Klima"], ["mix", "Mischen"], ["yield", "Ertrag"], ["plan", "Planung"]];
+  const SKILL_HOW = { care: "An wie vielen der letzten 28 Tage du geprüft oder eingetragen hast", climate: "Schnitt des Klima-Scores der letzten 14 Tage",
+    mix: "Wie genau die letzten Addbacks die Ziel-EC treffen (0,3 mS daneben = 0) bzw. wie oft der pH beim Gießen passt", yield: "Beste Gramm je Pflanze der letzten drei Ernten, 150 g = 100",
+    plan: "Anteil der Termine der letzten 60 Tage, die du abgehakt hast" };
+  const levelNeed = (n) => 50 * (n - 1) * n;
+  const levelName = (n) => n <= LEVEL_NAMES.length ? LEVEL_NAMES[n - 1] : LEVEL_NAMES[LEVEL_NAMES.length - 1] + " " + "★".repeat(Math.min(5, n - LEVEL_NAMES.length));
+  function fullCheckDays(s) {
+    const set = new Set();
+    Object.values(s.checks || {}).forEach((m) => Object.keys(m || {}).forEach((k) => { if ((m[k] || []).filter((v) => v !== 0).length >= 9 && parseDate(k)) set.add(k); }));
+    return Array.from(set).sort();
+  }
+  function levelMetrics(s) {
+    const m = {}, runs = (s.runs || []).filter((r) => !r.photoOnly), withYield = runs.filter((r) => (r.yieldG || 0) > 0), days = fullCheckDays(s);
+    let best = 0, cur = 0;
+    days.forEach((d, i) => { cur = i > 0 && iso(addDays(parseDate(days[i - 1]), 1)) === d ? cur + 1 : 1; best = Math.max(best, cur); });
+    const clim = [].concat(...(s.tents || []).map((t) => Object.values(t.clim || {})));
+    const pp = [].concat(...withYield.map((r) => (r.strains || []).filter((y) => (y.grams || 0) > 0 && y.count > 0).map((y) => y.grams / y.count)));
+    m.entries = s.entries.length; m.streak = best; m.checkDays = days.length; m.tasks = (s.tasks || []).filter((k) => k.done).length;
+    m.hits = s.entries.filter((e) => e.sum > 0 && e.ecAfter != null && e.target > 0 && Math.abs(e.ecAfter - e.target) < 0.1).length;
+    m.clim90 = clim.filter((v) => v >= 90).length; m.clim100 = clim.filter((v) => v >= 100).length;
+    m.climRun = Math.max(0, ...runs.map((r) => r.climScore || 0));
+    m.runs = withYield.length; m.bestRun = Math.max(0, ...withYield.map((r) => r.yieldG || 0)); m.totalG = withYield.reduce((a, r) => a + (r.yieldG || 0), 0);
+    m.perPlant = pp.length ? Math.max(...pp) : 0;
+    m.gpw = Math.max(0, ...withYield.filter((r) => r.lightW > 0).map((r) => r.yieldG / r.lightW));
+    m.strains = new Set([].concat(...withYield.map((r) => (r.strains || []).map((y) => String(y.name || "").trim().toLowerCase()))).filter(Boolean)).size;
+    m.dry = Math.max(0, ...runs.map((r) => r.dryScore || 0)); m.cured = runs.filter((r) => r.cureDone).length;
+    m.nursery = (s.nursery || []).length; m.germ = (s.nursery || []).some((n) => n.kind !== "clone" && n.count >= 5 && (n.sprouted == null ? -1 : n.sprouted) >= n.count) ? 1 : 0;
+    m.bank = (s.seedbank || []).length; m.photos = s.entries.filter((e) => e.photo).length + (s.snaps || []).length; m.stars = (s.highlights || []).length;
+    m.trichomes = (s.trichomes || []).length; m.shared = (s.shared || []).length; m.friends = (s.friends || []).length; m.buddies = (s.buddies || []).length;
+    const first = s.entries.map((e) => e.ts).concat((s.runs || []).map((r) => r.end)).filter((v) => v > 0);
+    m.days = first.length ? Math.floor((Date.now() - Math.min(...first)) / DAY) : 0;
+    return m;
+  }
+  const levelFresh = (s) => { const m = levelMetrics(s); return MILES.filter((x) => !(s.miles || {})[x.id] && (m[x.metric] || 0) >= x.need).map((x) => x.id); };
+  function levelSkills(s) {
+    const out = {}, now = Date.now(), d0 = today(), W = 28 * DAY;
+    const active = (s.tents || []).some(isActive);
+    if (!active && !s.entries.some((e) => now - e.ts < W)) out.care = null; else {
+      const set = new Set();
+      s.entries.filter((e) => now - e.ts < W).forEach((e) => set.add(iso(dateOf(e.ts))));
+      Object.values(s.checks || {}).forEach((m) => Object.keys(m || {}).forEach((k) => { const d = parseDate(k); if (d && (m[k] || []).some((v) => v !== 0) && daysBetween(d, d0) <= 27 && daysBetween(d, d0) >= 0) set.add(k); }));
+      out.care = Math.min(100, Math.floor(set.size * 100 / 28));
+    }
+    const clim = [].concat(...(s.tents || []).map((t) => Object.keys(t.clim || {}).filter((k) => { const d = parseDate(k); return d && daysBetween(d, d0) <= 14; }).map((k) => t.clim[k])));
+    out.climate = clim.length ? Math.floor(clim.reduce((a, v) => a + v, 0) / clim.length) : null;
+    const ec = s.entries.filter((e) => e.sum > 0 && e.ecAfter != null && e.target > 0 && now - e.ts < 60 * DAY).sort((a, b) => a.ts - b.ts).slice(-8);
+    const soil = s.entries.filter((e) => e.soil && (e.phAfter != null ? e.phAfter : e.ph) != null && now - e.ts < 60 * DAY).sort((a, b) => a.ts - b.ts).slice(-10);
+    const parts = [];
+    if (ec.length >= 3) parts.push(Math.max(0, Math.min(100, Math.floor(100 - ec.reduce((a, e) => a + Math.abs(e.ecAfter - e.target), 0) / ec.length / 0.3 * 100))));
+    if (soil.length >= 3) parts.push(Math.floor(soil.filter((e) => { const v = e.phAfter != null ? e.phAfter : e.ph; return v >= 6.0 && v <= 6.7; }).length * 100 / soil.length));
+    out.mix = parts.length ? Math.floor(parts.reduce((a, v) => a + v, 0) / parts.length) : null;
+    const last3 = (s.runs || []).filter((r) => !r.photoOnly && (r.yieldG || 0) > 0).sort((a, b) => a.end - b.end).slice(-3);
+    const pp = [].concat(...last3.map((r) => (r.strains || []).filter((y) => (y.grams || 0) > 0 && y.count > 0).map((y) => y.grams / y.count)));
+    out.yield = pp.length ? Math.max(0, Math.min(100, Math.floor(Math.max(...pp) / 1.5))) : null;
+    const due = (s.tasks || []).filter((k) => { const d = parseDate(k.date); return d && daysBetween(d, d0) >= 1 && daysBetween(d, d0) <= 60; });
+    out.plan = due.length < 3 ? null : Math.floor(due.filter((k) => k.done).length * 100 / due.length);
+    return out;
+  }
+  function levelMe(s) {
+    const m = levelMetrics(s), got = s.miles || {};
+    const reached = MILES.filter((x) => got[x.id] || (m[x.metric] || 0) >= x.need).map((x) => x.id);
+    const xp = MILES.filter((x) => reached.includes(x.id)).reduce((a, x) => a + x.xp, 0) + Math.floor(m.entries * 2 + m.checkDays * 3 + m.runs * 40);
+    let lv = 1;
+    while (levelNeed(lv + 1) <= xp) lv++;
+    const sk = levelSkills(s), vals = Object.values(sk).filter((v) => v != null);
+    return { xp, level: lv, title: levelName(lv), into: Math.max(0, Math.min(1, (xp - levelNeed(lv)) / (levelNeed(lv + 1) - levelNeed(lv)))), toNext: levelNeed(lv + 1) - xp,
+      skills: sk, score: vals.length ? Math.floor(vals.reduce((a, v) => a + v, 0) / vals.length) : null, reached, metrics: m };
+  }
+  /** Grower-Karte eines Kollegen prüfen (wie Level.buddyFrom); null, wenn es keine ist. */
+  function buddyFrom(o) {
+    if (!o || typeof o !== "object" || !o.id) return null;
+    const n = (v) => (typeof v === "number" && isFinite(v) ? v : null), t = (v, len) => String(v == null ? "" : v).slice(0, len), cl = (v) => Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+    const sk = {}; if (o.skills && typeof o.skills === "object") Object.keys(o.skills).forEach((k) => { sk[k] = cl(o.skills[k]); });
+    return { id: t(o.id, 40), name: t(o.name, 40).trim() || "Kollege", level: Math.max(1, Math.min(99, parseInt(o.level, 10) || 1)), xp: Math.max(0, parseInt(o.xp, 10) || 0), score: o.score == null ? null : cl(o.score), skills: sk,
+      miles: (Array.isArray(o.miles) ? o.miles : []).map(String).filter(Boolean).slice(0, 200),
+      strains: (Array.isArray(o.strains) ? o.strains : []).filter((x) => x && x.name).slice(0, 8).map((x) => ({ name: t(x.name, 40), breeder: t(x.breeder, 40), perPlant: n(x.perPlant), flowerDays: t(x.flowerDays, 6), runs: parseInt(x.runs, 10) || 0 })),
+      harvests: parseInt(o.harvests, 10) || 0, totalG: n(o.totalG) || 0, ts: n(o.ts) || 0, app: t(o.app, 12) };
+  }
+  function myCard(s, id) {
+    const me = levelMe(s), runs = (s.runs || []).filter((r) => !r.photoOnly && (r.yieldG || 0) > 0), by = {};
+    runs.forEach((r) => (r.strains || []).forEach((y) => { const k = String(y.name || "").trim().toLowerCase(); if (!k) return; (by[k] = by[k] || { y, pp: [], runs: new Set() }); if (y.grams > 0 && y.count > 0) by[k].pp.push(y.grams / y.count); by[k].runs.add(r.id); }));
+    const strains = Object.values(by).map((a) => ({ name: a.y.name, breeder: a.y.breeder || "", perPlant: a.pp.length ? Math.max(...a.pp) : null, flowerDays: a.y.flowerDays || "", runs: a.runs.size }))
+      .sort((a, b) => (b.perPlant || 0) - (a.perPlant || 0)).slice(0, 5);
+    const skills = {}; Object.keys(me.skills).forEach((k) => { if (me.skills[k] != null) skills[k] = me.skills[k]; });
+    return { growpilot_card: 1, id, name: s.shareName || "Grower", level: me.level, xp: me.xp, score: me.score, skills, miles: me.reached, strains, harvests: runs.length, totalG: runs.reduce((a, r) => a + r.yieldG, 0), ts: Date.now(), app: "web" };
+  }
+  /** Plan eines Zelts zum Teilen (wie Level.planJson): Termine je Tag ab Start bzw. Blüte. null = nichts da. */
+  function planJson(s, t) {
+    const veg = parseDate(t.vegStart); if (!veg) return null;
+    const bloom = parseDate(t.flowerStart);
+    const items = (s.tasks || []).filter((k) => k.tent === t.id && !String(k.kind || "").startsWith("s-") && !String(k.kind || "").startsWith("c-")).map((k) => {
+      const d = parseDate(k.date); if (!d || d < veg) return null;
+      const inBloom = bloom && d >= bloom;
+      return { kind: k.kind || "", title: k.title, note: k.note || "", base: inBloom ? "bloom" : "veg", day: daysBetween(inBloom ? bloom : veg, d) };
+    }).filter(Boolean);
+    if (!items.length) return null;
+    const strain = ((t.strains || [])[0] || {}).name || "";
+    return { growpilot_plan: 1, name: (strain || t.name) + (s.shareName ? " von " + s.shareName : ""), from: s.shareName || "", auto: !!t.auto, vegWeeks: t.vegWeeks || "", bloomWeeks: t.bloomWeeks || "", medium: t.medium, items };
+  }
+  /** Trägt einen geteilten Plan in ein Zelt ein: nur künftige Tage, ohne Doppelte. Gibt die neuen Termine zurück (-1 = Zelt ohne Start). */
+  function applyPlan(s, t, plan) {
+    const veg = parseDate(t.vegStart); if (!veg) return -1;
+    const weeksV = num(t.vegWeeks) || num(plan.vegWeeks) || 5, bloom = parseDate(t.flowerStart) || addDays(veg, Math.round(weeksV * 7)), d0 = today();
+    const have = new Set((s.tasks || []).filter((k) => k.tent === t.id).map((k) => k.date + "|" + k.title));
+    let n = 0;
+    (Array.isArray(plan.items) ? plan.items : []).forEach((x) => {
+      const title = String(x.title || "").trim().slice(0, 60); if (!title) return;
+      const d = addDays(x.base === "bloom" ? bloom : veg, parseInt(x.day, 10) || 0); if (d < d0) return;
+      const key = iso(d) + "|" + title; if (have.has(key)) return; have.add(key);
+      s.tasks.push({ id: newId("k"), date: iso(d), title, tent: t.id, done: false, remind: true, kind: String(x.kind || "").slice(0, 20), note: String(x.note || "").slice(0, 200) }); n++;
+    });
+    return n;
+  }
+
   function csv(s) {
     const q = (v) => '"' + String(v).replace(/"/g, '""') + '"', n = (v, d) => (v == null ? "" : fmt(v, d).replace(/\./g, ""));
     const all = SOIL_PRODUCTS.concat(PH_PRODUCTS);
@@ -2780,7 +2987,7 @@ const Core = (function () {
 
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -2852,6 +3059,15 @@ if (typeof module !== "undefined") module.exports = Core;
   const draft = () => (ui.draft[T().id] = ui.draft[T().id] || { ph: "", temp: "", bal: "", phDown: "", phAfter: "", phAid: "", note: "", date: "", change: false, added: [] });
   const persist = () => {
     if (lockedRaw) return;   // gesperrt: nichts überschreiben
+    // Meilensteine (wie Store.checkMiles in der App): neu erreichte mit Zeitpunkt merken und kurz melden
+    if (state.setupDone) try {
+      const fresh = C.levelFresh(state);
+      if (fresh.length) {
+        state.miles = state.miles || {}; const now = Date.now(); fresh.forEach((id) => { state.miles[id] = now; });
+        const m = C.MILES.find((x) => x.id === fresh[0]);
+        setTimeout(() => { toast(fresh.length === 1 ? "Neuer Meilenstein: " + m.title : fresh.length + " Meilensteine erreicht! Unter Erfolge"); burst(); }, 900);
+      }
+    } catch (e) { /* Meilensteine sind Beiwerk */ }
     const json = JSON.stringify(state), fail = () => toast("Speichern fehlgeschlagen: Der Speicher des Browsers ist voll oder gesperrt.");
     if (!vault) { try { localStorage.setItem(KEY, json); } catch (e) { fail(); } return; }
     const v = vault;
@@ -2925,6 +3141,7 @@ if (typeof module !== "undefined") module.exports = Core;
     lock: '<rect x="4" y="9" width="12" height="8.8" rx="2"/><path d="M6.8 9V6.4a3.2 3.2 0 0 1 6.4 0V9"/>',
     more: '<circle class="dotf" cx="5" cy="10" r="1.4"/><circle class="dotf" cx="10" cy="10" r="1.4"/><circle class="dotf" cx="15" cy="10" r="1.4"/>',
     search: '<circle cx="8.6" cy="8.6" r="5.2"/><path d="M12.6 12.6L17 17"/>',
+    check: '<path d="M4.4 10.4L8.4 14.4L15.6 5.6"/>',
     speaker: '<path d="M3 8H6.4L10.4 4.4V15.6L6.4 12H3Z"/><g class="arr"><path d="M13.2 7.2a4 4 0 0 1 0 5.6M15.6 5a7 7 0 0 1 0 10"/></g>'
   };
   // Vorlesen über die Sprachausgabe des Browsers (18.12.2026, wie „Mischliste vorlesen“ in der App). Nichts geht ins Netz, die Stimme kommt vom Gerät.
@@ -3485,6 +3702,58 @@ if (typeof module !== "undefined") module.exports = Core;
     return card("Jahresrückblick", (ys.length > 1 ? pills("year", ys.map((x, i) => [i, x.year]), ui.year || 0) : hint("Dein Jahr " + y.year + " auf einen Blick.")) + '<div class="row" style="margin-top:10px">' + stat(C.fmt(y.grams, 0) + " g", "Ertrag in " + y.year) + stat(String(y.runs), y.runs === 1 ? "Durchgang" : "Durchgänge") + '</div><div class="row">' + (y.kwh > 0 ? stat(C.fmt(y.kwh, 0) + " kWh", "Lichtstrom") : "") + (y.cost != null ? stat(C.fmt(y.cost, 0) + " €", "Kosten gesamt") : "") + "</div>" +
       (y.best ? hint("Bester Durchgang: " + y.best + " mit " + C.fmt(y.bestG, 0) + " g", true) : "") + (y.strain ? hint("Beste Sorte: " + y.strain + " mit " + C.fmt(y.strainG, 0) + " g je Pflanze", true) : ""));
   }
+  // ------------------------------------------------------------ Erfolge: Level, Können, Meilensteine, Kollegen (wie Level.kt)
+  const scoreCol = (v) => (v >= 80 ? "var(--lime, #9be15d)" : v >= 55 ? "#f2a93b" : "#eb6263");
+  const ringSvg = (f, size, stroke, col, inner) => {
+    const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+    return '<span class="lvring" style="width:' + size + "px;height:" + size + 'px"><svg viewBox="0 0 ' + size + " " + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" class="bg"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '" stroke="' + col + '" stroke-dasharray="' + c.toFixed(1) + '" style="--off:' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(1) + ";--c:" + c.toFixed(1) + '" class="fg"/></svg><b>' + inner + "</b></span>";
+  };
+  function levelCard() {
+    if (!state.setupDone) return "";
+    const me = C.levelMe(state), next = C.MILES.filter((x) => !me.reached.includes(x.id)).sort((a, b) => Math.min(0.999, (me.metrics[b.metric] || 0) / b.need) - Math.min(0.999, (me.metrics[a.metric] || 0) / a.need))[0];
+    const rank = (state.buddies || []).length ? (state.buddies.map((b) => b.xp).concat(me.xp).sort((a, b) => b - a).indexOf(me.xp) + 1) : 0;
+    return card("Erfolge", '<button class="lvteaser" data-act="erfolge">' + ringSvg(me.into, 74, 7, "var(--accent)", String(me.level)) + '<span class="lvt"><b>Level ' + me.level + " · " + esc(me.title) + "</b><small>" + me.reached.length + " von " + C.MILES.length + " Meilensteinen" + (me.score != null ? " · Score " + me.score : "") + "</small>" +
+      (next ? "<em>Als Nächstes: " + esc(next.title) + "</em>" + bar((me.metrics[next.metric] || 0) / next.need) : "") + (rank ? "<small>Platz " + rank + " von " + (state.buddies.length + 1) + " unter deinen Kollegen</small>" : "") + "</span>" + glyph("next") + "</button>");
+  }
+  function sheetLevel() {
+    const me = C.levelMe(state), g = ui.mileGroup || "", t = T();
+    let h = '<div class="lvhead">' + ringSvg(me.into, 120, 11, "var(--accent)", '<small>Level</small>' + me.level) + '<div><b class="lvname">' + esc(me.title) + "</b>" + hint(C.fmt(me.xp, 0) + " Erfahrung · noch " + C.fmt(me.toNext, 0) + " bis Level " + (me.level + 1)) + "<b>" + me.reached.length + " von " + C.MILES.length + " Meilensteinen</b></div></div>" +
+      hint("Erfahrung gibt es für jeden Meilenstein, für jeden Eintrag (2), jeden Tag mit allen Kontrollpunkten (3) und jede Ernte (40).");
+    h += "<h3>So stellst du dich an</h3>" + (me.score != null ? '<div class="lvscore">' + ringSvg(me.score / 100, 64, 7, scoreCol(me.score), String(me.score)) + "<div><b>Grower-Score</b>" + hint("Schnitt der Bereiche, zu denen es Daten gibt.") + "</div></div>" : "") +
+      C.SKILLS.map(([k, n]) => { const v = me.skills[k]; return '<div class="skill"><div class="row"><b>' + esc(n) + '</b><em style="color:' + (v == null ? "var(--muted)" : scoreCol(v)) + '">' + (v == null ? "–" : v) + "</em></div>" + bar((v || 0) / 100, v == null ? "var(--line)" : scoreCol(v)) + hint((v == null ? "Noch keine Daten. " : "") + C.SKILL_HOW[k] + ".") + "</div>"; }).join("") +
+      hint("Wie gerechnet wird, ist eine Festlegung der App, keine Herstellerangabe.");
+    h += "<h3>Meilensteine</h3>" + pills("milegroup", [["", "Alle"]].concat(C.MILE_GROUPS.map((x) => { const all = C.MILES.filter((m) => m.group === x); return [x, x + " " + all.filter((m) => me.reached.includes(m.id)).length + "/" + all.length]; })), g) +
+      '<div class="miles">' + C.MILES.filter((m) => !g || m.group === g).sort((a, b) => (me.reached.includes(a.id) ? 0 : 1) - (me.reached.includes(b.id) ? 0 : 1)).map((m, i) => {
+        const done = me.reached.includes(m.id), v = me.metrics[m.metric] || 0, at = (state.miles || {})[m.id], d = m.need % 1 ? 1 : 0;
+        return '<div class="mile pop' + (done ? " on" : "") + '" style="--i:' + Math.min(i, 12) + '"><div class="row"><i>' + (done ? glyph("check") : m.xp) + "</i><b>" + esc(m.title) + "</b></div><small>" + esc(m.desc) + "</small>" +
+          (done ? "<em>" + (at ? "erreicht am " + C.short(at) : "erreicht") + " · +" + m.xp + " XP</em>" : bar(v / m.need) + "<em>" + C.fmt(Math.min(v, m.need), d) + " von " + C.fmt(m.need, d) + " · +" + m.xp + " XP</em>") + "</div>";
+      }).join("") + "</div>";
+    // Kollegen: Karte teilen und einlesen, Rangliste, Sorten auf die Wunschliste
+    h += "<h3>Mit Kollegen</h3>" + hint("Ohne Server und ohne Konto: Ihr schickt euch Dateien, zum Beispiel per WhatsApp. Deine Grower-Karte zeigt Level, Können, Meilensteine und deine besten Sorten; Notizen, Fotos und Kosten bleiben bei dir. Die Android-App kann Karten genauso teilen und lesen.") +
+      field("Dein Name für Kollegen", "s.shareName", state.shareName || "", { mode: "text", ph: "z. B. Spitzname" }) +
+      '<div class="row" style="margin-top:10px"><button class="btn" data-act="sharecard">Meine Grower-Karte teilen</button><button class="ghost" data-act="loadcard">Karte, Plan oder Durchgang laden</button></div>' +
+      (C.planJson(state, t) ? '<button class="ghost" style="margin-top:8px" data-act="shareplan">Plan von „' + esc(t.name) + "“ teilen</button>" + hint("Der Plan enthält die Termine des laufenden Durchgangs, je Tag ab Start bzw. Blüte. Kollegen tragen ihn bei sich mit einem Tipp ein.") : "");
+    const rows = [null].concat(state.buddies || []).sort((a, b) => (b ? b.xp : me.xp) - (a ? a.xp : me.xp));
+    h += '<div class="buddies">' + rows.map((b, i) => {
+      const isMe = !b, open = b && ui.buddy === b.id, sc = isMe ? me.score : b.score;
+      let x = '<div class="buddy' + (isMe ? " me" : "") + '"><button class="brow" ' + (isMe ? "disabled" : 'data-act="buddy" data-v="' + esc(b.id) + '"') + "><em" + (i === 0 ? ' class="gold"' : "") + ">" + (i + 1) + "</em>" + ringSvg(isMe ? me.into : 0.5, 40, 4, isMe ? "var(--accent)" : "var(--muted)", String(isMe ? me.level : b.level)) +
+        "<span><b>" + esc(isMe ? "Du" + (state.shareName ? " (" + state.shareName + ")" : "") : b.name) + "</b><small>" + esc(C.levelName(isMe ? me.level : b.level) + " · " + C.fmt(isMe ? me.xp : b.xp, 0) + " XP · " + (isMe ? me.reached.length : b.miles.length) + " Meilensteine") + "</small></span>" + (sc != null ? '<strong style="color:' + scoreCol(sc) + '">' + sc + "</strong>" : "") + "</button>";
+      if (open) {
+        x += '<div class="bdet"><small>Können im Vergleich (du · ' + esc(b.name) + ")</small>" + C.SKILLS.map(([k, n]) => { const a = me.skills[k], o = b.skills[k]; return '<div class="skill"><div class="row"><b>' + esc(n) + "</b><em>" + (a == null ? "–" : a) + " · " + (o == null ? "–" : o) + "</em></div>" + bar((a || 0) / 100, a == null ? "var(--line)" : scoreCol(a)) + bar((o || 0) / 100, "var(--muted)") + "</div>"; }).join("") +
+          (b.strains.length ? "<small>Beste Sorten von " + esc(b.name) + "</small>" + b.strains.map((y, j) => { const inBank = (state.seedbank || []).some((z) => z.name.trim().toLowerCase() === y.name.trim().toLowerCase());
+            return '<div class="bstrain"><span><b>' + esc(y.name + (y.breeder ? " · " + y.breeder : "")) + "</b><small>" + esc([y.perPlant != null ? C.fmt(y.perPlant, 0) + " g je Pflanze" : "", y.flowerDays ? y.flowerDays + " Tage Blüte" : "", y.runs > 1 ? y.runs + " Durchgänge" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (inBank ? "<small>in der Samenbank</small>" : '<button class="link" data-act="buddywish" data-v="' + esc(b.id + "|" + j) + '">Auf die Wunschliste</button>') + "</div>"; }).join("") : "") +
+          "<small>Karte vom " + C.short(b.ts) + (b.app === "android" ? " · aus der Android-App" : "") + '</small><button class="link" data-act="buddydel" data-v="' + esc(b.id) + '">Karte entfernen</button></div>';
+      }
+      return x + "</div>";
+    }).join("") + "</div>" + ((state.buddies || []).length ? "" : hint("Noch keine Kollegen: Lass dir ihre Grower-Karte schicken (bei ihnen: Erfolge › „Meine Grower-Karte teilen“) und lade sie hier."));
+    // Geteilter Plan wartet auf ein Zelt
+    if (ui.pendingPlan) {
+      const tents = state.tents.filter((x) => C.parseDate(x.vegStart));
+      h += info("Plan „" + ui.pendingPlan.name + "“ eintragen", (ui.pendingPlan.items || []).length + " Termine, je Tag ab Start bzw. Blüte. Eingetragen werden nur künftige Tage, ohne Doppelte.", false,
+        (tents.length ? tents.map((x) => '<button class="ghost" style="margin-top:8px;width:100%" data-act="planapply" data-v="' + esc(x.id) + '">In „' + esc(x.name) + "“ eintragen</button>").join("") : '<p class="hint">Erst bei einem Zelt den Start eintragen, dann lässt sich der Plan übernehmen.</p>') + '<button class="link" data-act="plandrop">Abbrechen</button>');
+    }
+    return sheetWrap("Erfolge", h, true);
+  }
   function badgeCard() {
     const list = C.badges(state), got = list.filter((b) => b.done).length, open = list[ui.badge];
     return card("Meilensteine", hint(got + " von " + list.length + " erreicht. Antippen zeigt, wofür es das Abzeichen gibt.") + '<div class="badges">' + list.map((b, i) => '<button data-act="badge" data-v="' + i + '" class="' + (b.done ? "on " : "") + (ui.badge === i ? "sel" : "") + '"><i>' + (b.done ? "★" : "·") + "</i><span>" + esc(b.title) + "</span></button>").join("") + "</div>" + (open ? info(open.title + (open.done ? " · erreicht" : " · offen"), open.text) : ""));
@@ -3559,7 +3828,7 @@ if (typeof module !== "undefined") module.exports = Core;
         (open && ui.re && ui.re.id === r.id ? '<div class="runb">' + runEditForm(r) + "</div>" : open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
           '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '</div><div class="row gtiles" style="margin-top:10px">' + gtile("share", "Teilen", 'data-act="sharerun" data-v="' + esc(r.id) + '"') + gtile("image", "Als Bild", 'data-act="runimage" data-v="' + esc(r.id) + '"') + (r.drying ? "" : gtile("edit", "Ändern", 'data-act="runedit" data-v="' + esc(r.id) + '"')) + gtile("trash", "Löschen", 'data-act="delrun" data-v="' + esc(r.id) + '"', true) + "</div></div>" : "") + "</section>";
       }).join("") : card(null, '<div class="empty"><b>Noch kein abgeschlossener Durchgang</b>' + hint("Nach der ersten Ernte steht hier jeder Durchgang als Karte: mit Ertrag, Tagen und Kennzahlen.") + "</div>");
-    arch += compareCard() + rankCard(t) + yearCard() + badgeCard();
+    arch += compareCard() + rankCard(t) + yearCard() + levelCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
     arch += card("Geteilte Durchgänge", hint("Lass dir von anderen einen Durchgang schicken (bei ihnen: Verlauf → Durchgänge → „Teilen“) und lade die Datei hier. Dann siehst du ihre Kennzahlen und Wochenwerte.") + '<button class="ghost" data-act="importrun">Durchgang laden</button>' +
       state.shared.slice().sort((a, b) => b.end - a.end).map((r) => {
@@ -3638,7 +3907,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  const renderHome = () => folding("home", ["Jetzt zu tun", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  const renderHome = () => folding("home", ["Jetzt zu tun", "Erfolge", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
   // „Jetzt zu tun“: Endwerte nach einem Addback, Reinigung, Termine und Fälliges von heute über alle Zelte in einer Karte (wie TodoCard in der App)
   function todoCard(t0, many) {
     const rows = [], seen = {}, now = Date.now();
@@ -3670,7 +3939,7 @@ if (typeof module !== "undefined") module.exports = Core;
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
     html = todoCard(t0, many) + html;
-    html += planCard(T()) + coachCard() + wayCard(T());
+    html += planCard(T()) + coachCard() + wayCard(T()) + levelCard();
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
@@ -4121,8 +4390,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 30, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 31, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Level und Meilensteine", "46 Meilensteine in neun Bereichen, dazu Level mit Erfahrung und ein Grower-Score aus Pflege, Klima, Mischen, Ertrag und Planung. Steht in der Übersicht unter „Erfolge“."],
+    ["Mit Kollegen", "Unter Erfolge teilst du deine Grower-Karte und liest die Karten deiner Kollegen ein: Rangliste, Vergleich und ihre besten Sorten mit einem Tipp auf deine Wunschliste. Auch Pläne lassen sich teilen und übernehmen. Ohne Server, App und Web-App passen zusammen."],
     ["Einstellungen neu sortiert", "Die Einstellungen sind jetzt Kacheln mit Suche, und jede Kachel zeigt, wie es steht, zum Beispiel wann du zuletzt ein Backup gesichert hast."],
     ["Mischliste vorlesen", "Beim Mischen liest GrowPilot auf Antippen die offenen Flaschen mit Menge in der richtigen Reihenfolge vor. Stimme und Tempo stellst du unter Einstellungen, „Anbau“, ein."],
     ["Wie beim letzten Mal", "Im Kalender: Ein Tipp übernimmt die Aktionen des letzten Durchgangs im selben Zelt auf den laufenden, am selben Wachstums- und Blütetag."],
@@ -4542,7 +4813,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const el = $("sheet"), which = lockedRaw ? "lock" : !state.setupDone && ui.guide ? "guide" : !state.setupDone ? "setup" : ui.sheet;
     if (which === "lock" || which === "filepass" || which === "intro") { el.classList.add("on"); el.innerHTML = which === "lock" ? sheetLock() : which === "intro" ? sheetIntro() : sheetFilePass(); return; }
     el.classList.toggle("on", !!which);
-    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "plan" ? sheetPlan() : which === "planned" ? sheetPlanned() : which === "auswertung" ? sheetStats() : "";
+    el.innerHTML = which === "setup" ? sheetSetup() : which === "tent" ? sheetTent() : which === "options" ? sheetOptions() : which === "close" ? sheetClose() : which === "harvest" ? sheetHarvest() : which === "done" ? sheetDone() : which === "guide" ? sheetGuide() : which === "news" ? sheetNews() : which === "wissen" ? sheetWissen() : which === "reset" ? sheetReset() : which === "plan" ? sheetPlan() : which === "planned" ? sheetPlanned() : which === "auswertung" ? sheetStats() : which === "erfolge" ? sheetLevel() : "";
   }
 
   // ------------------------------------------------------------ Zeichnen
@@ -4637,6 +4908,26 @@ if (typeof module !== "undefined") module.exports = Core;
     const f = input.files && input.files[0];
     if (!f) return;
     const r = new FileReader();
+    if (ui.fileMode === "card") {
+      ui.fileMode = "";
+      r.onload = () => {
+        let o = null;
+        try { o = JSON.parse(String(r.result)); } catch (e) { o = null; }
+        input.value = "";
+        if (!o || typeof o !== "object") return toast("Das ist keine Datei aus GrowPilot.");
+        if (o.growpilot_card === 1) {
+          const b = C.buddyFrom(o);
+          if (!b) return toast("Die Grower-Karte ist beschädigt.");
+          if (b.id === state.cardId) return toast("Das ist deine eigene Karte.");
+          return change((st) => { st.buddies = (st.buddies || []).filter((x) => x.id !== b.id).concat(b); }, "Grower-Karte von " + b.name + " geladen: Level " + b.level);
+        }
+        if (o.growpilot_plan === 1) { ui.pendingPlan = o; renderSheet(); return toast("Plan „" + String(o.name || "") + "“ geladen: wähle das Zelt"); }
+        const run = C.parseShared(o);
+        if (run) return change((st) => { st.shared = st.shared.filter((x) => x.id !== run.id).concat(run); }, "Durchgang „" + run.name + "“ geladen");
+        toast("Das ist keine Grower-Karte, kein Plan und kein Durchgang.");
+      };
+      return r.readAsText(f);
+    }
     if (ui.fileMode === "run") {
       ui.fileMode = "";
       r.onload = () => {
@@ -4933,6 +5224,32 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     import() { ui.fileMode = ""; $("file").click(); },
     importrun() { ui.fileMode = "run"; $("file").click(); },
+    erfolge() { ui.sheet = "erfolge"; ui.buddy = ""; render(); },
+    milegroup(v) { ui.mileGroup = v || ""; renderSheet(); },
+    buddy(v) { ui.buddy = ui.buddy === v ? "" : v; renderSheet(); },
+    buddydel(v) { change((st) => { st.buddies = (st.buddies || []).filter((x) => x.id !== v); }, "Karte entfernt"); ui.buddy = ""; },
+    buddywish(v) {
+      const [id, j] = String(v).split("|"), b = (state.buddies || []).find((x) => x.id === id), y = b && b.strains[+j];
+      if (!y) return;
+      change((st) => { st.seedbank.push({ id: C.newId("sb"), name: y.name, breeder: y.breeder || "", count: 0, kind: "fem", flowerDays: y.flowerDays || "", price: "", note: ("Tipp von " + b.name + (y.perPlant != null ? ": " + C.fmt(y.perPlant, 0) + " g je Pflanze" : "")).slice(0, 120), added: Date.now(), label: 0, keeper: "", pack: 0 }); }, y.name + " steht jetzt in der Samenbank (0 Samen, als Wunsch)");
+    },
+    sharecard() {
+      if (!state.cardId) { state.cardId = "gc" + Date.now().toString(36) + Math.floor(1000 + Math.random() * 9000); persist(); }
+      const name = (state.shareName || "grower").toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "grower";
+      download("growpilot-karte-" + name + ".json", "application/json", JSON.stringify(C.myCard(state, state.cardId)));
+    },
+    loadcard() { ui.fileMode = "card"; $("file").click(); },
+    shareplan() { const t = T(), p = C.planJson(state, t); if (p) download("growpilot-plan-" + (t.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "zelt") + ".json", "application/json", JSON.stringify(p)); },
+    planapply(v) {
+      const t = state.tents.find((x) => x.id === v), p = ui.pendingPlan;
+      if (!t || !p) return;
+      let n = 0;
+      change((st) => { n = C.applyPlan(st, st.tents.find((x) => x.id === v), p); });
+      ui.pendingPlan = null;
+      toast(n > 0 ? n + " Termine in " + t.name + " eingetragen" : "Keine neuen Termine (schon da oder schon vorbei)");
+      renderSheet();
+    },
+    plandrop() { ui.pendingPlan = null; renderSheet(); },
     sharerun(v) { const r = state.runs.find((x) => x.id === v); if (r) download("growpilot-durchgang-" + (r.name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "x") + ".json", "application/json", JSON.stringify(C.shareRun(state, r, ui.tips || "", true))); ui.tips = ""; render(); },
     sharedopen(v) { ui.sharedOpen = ui.sharedOpen === v ? null : v; render(); },
     delshared(v) { change((s) => { s.shared = s.shared.filter((x) => x.id !== v); }, "Geteilter Durchgang gelöscht"); },
