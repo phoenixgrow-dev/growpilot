@@ -2291,7 +2291,7 @@ const Core = (function () {
       if (hi && m.airT > hi + 2) out.push({ title: "Zu warm im Zelt (" + fmt(m.airT, 1) + " °C)", text: "Das Soll dieser Woche endet bei " + fmt(hi, 1) + " °C. Abluft höher stellen, Lampe dimmen oder das Licht in die Nacht legen.", go: "v-klima" }); }
     { const rn = (climate(t.stage, t.week).rh.match(/\d+/g) || []).map(Number), top = rn[rn.length - 1], l3 = es.filter((e) => e.rh != null && tNow - e.ts < 7 * DAY).sort((a, b) => b.ts - a.ts).slice(0, 3);
       if (top && l3.length === 3 && l3.every((e) => e.rh > top + 5)) out.push({ title: "Dreimal in Folge zu feucht", text: "Deine letzten drei Messungen lagen über " + (top + 5) + " %. Das ist kein Ausreißer mehr: Abluft, Entfeuchter oder weniger Blattmasse.", go: "v-klima" }); }
-    if (m && !mDark) { const cl = climate(t.stage, t.week), v = vpd(m.airT, m.rh); if (v > cl.vpdMax + 0.15) out.push({ title: "Luft zu trocken (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet mehr, als ihr guttut. Luftfeuchte anheben oder Temperatur senken.", go: "vpd" }); else if (v < cl.vpdMin - 0.15) out.push({ title: "Luft zu feucht (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet zu wenig, und in der Blüte droht Schimmel. Luftfeuchte senken, mehr Abluft.", go: "vpd" }); }
+    if (m && !mDark) { const cl = climate(t.stage, t.week), v = vpd(m.airT, m.rh); if (v > cl.vpdMax + 0.15) out.push({ title: "Luft zu trocken (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet mehr, als ihr guttut. Luftfeuchte anheben oder Temperatur senken.", go: "vpd" }); else if (v < cl.vpdMin - 0.15 && !warmUp(mLi)) out.push({ title: "Luft zu feucht (VPD " + fmt(v, 2) + ")", text: "Die Pflanze verdunstet zu wenig, und in der Blüte droht Schimmel. Luftfeuchte senken, mehr Abluft.", go: "vpd" }); }
     if (p && p.stage === "Veg" && p.day >= 21 && !t.training && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && (k.kind === "train" || k.kind === "prune"))) out.push({ title: "Zeit fürs Training", text: "Die Pflanze ist jetzt kräftig genug. Mit Toppen oder Herunterbinden bekommst du mehr gleich hohe Triebe.", go: "topping" });
     if (p && p.stage === "Flower" && p.day >= 18 && p.day <= 24 && !s.tasks.some((k) => (!k.tent || k.tent === t.id) && k.kind === "prune" && k.date >= iso(addDays(today(), -8)))) out.push({ title: "Entlauben um Tag 21", text: "Der Stretch ist fast vorbei. Wenn es im Zelt dicht ist, ist jetzt der übliche Zeitpunkt zum Auslichten.", go: "defol" });
     { const m = supplyNeeds(s, t.id)[0]; if (m) out.push({ title: "Für „" + m.task + "“ fehlt: " + m.items.join(", "), text: "Der Termin steht am " + short(parseDate(m.date).getTime()) + " an. Im Zubehör unter Vorrat ist davon nichts mehr eingetragen. Was eine Aktion braucht, ist eine Faustregel.", go: "" }); }
@@ -2420,13 +2420,17 @@ const Core = (function () {
   }
   const clock = (min) => { const m = ((min % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  // Aufheizen nach „Licht an“ (Nutzer, 19.12.2026): so lange ist kühle Luft und niedriges VPD erwartbar und kein Hinweis wert. Die App lernt die
+  // Dauer aus dem Klima-Tagebuch (WarmUp in Learn.kt); das Web hat kein Tagebuch und nimmt 60 Minuten (Festlegung der App).
+  const WARMUP_MIN = 60;
+  function warmUp(li) { return !!li && li.on && li.since != null && li.since < WARMUP_MIN; }
   function light(t, now) {
     const start = parseClock(t.lightOn);
     if (start == null) return null;
     const p = phaseNow(t), stage = p ? p.stage : t.stage, hrs = Math.min(24, Math.max(0, num(stage === "Veg" ? t.hVeg : t.hFlower) || 0));
     if (!(hrs > 0)) return null;
     const len = Math.round(hrs * 60), since = (((now == null ? nowMinutes() : now) - start) % 1440 + 1440) % 1440, on = since < len;
-    return { on, start, end: start + len, left: on ? len - since : 1440 - since, hours: hrs };
+    return { on, start, end: start + len, left: on ? len - since : 1440 - since, hours: hrs, since };
   }
   const duration = (m) => (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min");
   const extraCost = (t) => { const v = (num(t.seedCost) || 0) + (num(t.soilCost) || 0); return v > 0 ? v : null; };
@@ -3114,7 +3118,7 @@ const Core = (function () {
     return out.sort((a, b) => Math.abs(b.hiDev - b.loDev) - Math.abs(a.hiDev - a.loDev));
   }
 
-  return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
+  return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
     TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
