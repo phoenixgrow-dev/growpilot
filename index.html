@@ -5400,6 +5400,8 @@ if (typeof module !== "undefined") module.exports = Core;
         const t = parts[1] && st.tents.find((x) => x.id === parts[1]);
         // Umzug ins Zelt: Sorte und Anzahl dort eintragen; ohne Startdatum beginnt das Wachstum heute
         if (t) { t.strains.push({ id: C.newId("s"), name: n.name || (n.kind === "clone" ? "Stecklinge" : "Samen"), count: n.count, breeder: "", flowerDays: "", color: "" }); if (!t.vegStart) t.vegStart = C.iso(C.today()); }
+        // Fotos der Anzucht (in der App gemacht, Feld „nursery“) ziehen mit ins Zelt, wie in der App
+        if (t) (st.snaps || []).forEach((x) => { if (x.nursery === n.id && !x.run) x.tent = t.id; });
       }, parts[1] ? "Ins Zelt eingetragen" : "Anzucht abgeschlossen");
     },
     ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
