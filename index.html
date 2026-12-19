@@ -988,6 +988,18 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 @keyframes lvrise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.lvup,.lvupin *{animation:none!important}}
 @keyframes lvfade{from{opacity:0}}
+/* Lernen aus den eigenen Daten (pH-Drift, Volumen, Sorten-Gedächtnis, Was hat gewirkt) */
+.learn{display:flex;flex-direction:column;gap:3px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--input)}
+.learn b{font-size:14px}.learn span{color:var(--muted);font-size:13px}.learn .small{font-size:12px}
+.learn.warn{background:rgba(242,169,59,.12);border:1px solid rgba(242,169,59,.5)}
+.learn button{align-self:flex-start;margin-top:6px}
+.learn .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.learn .chips span{color:var(--ink);font-weight:600;font-size:12.5px;background:var(--card);border-radius:8px;padding:4px 8px}
+.worked{padding:6px 0}.worked .hint{margin-top:2px}
+.wbar{position:relative;height:22px;margin:4px 0;background:var(--input);border-radius:6px}
+.wbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1.5px;background:rgba(255,255,255,.3)}
+.wbar i{position:absolute;height:9px;width:max(3px,var(--w));background:var(--c);border-radius:4px}
+.wbar i:first-child{top:1px}.wbar i:last-child{top:12px}
 </style>
 </head>
 <body>
@@ -2257,6 +2269,8 @@ const Core = (function () {
     const out = [];
     if (!isActive(t)) return out;
     const soil = isSoil(t), es = current(s, t.id), last = es[es.length - 1], p = phaseNow(t), h = harvest(t), tNow = now || Date.now();
+    // Gelernt: der pH steigt schnell und liegt morgen vermutlich klar über dem Ziel (wie Learn.notes in der App)
+    { const dr = phDrift(s, t, tNow), goal = phGoal(t); if (dr && dr.tomorrow != null && dr.perDay >= 0.08 && dr.tomorrow > goal + 0.3) out.push({ title: "pH steigt bei dir um etwa " + fmt(dr.perDay, 2) + " am Tag", text: "Gelernt aus " + dr.n + " Messungen zwischen zwei Addbacks. Morgen liegt er vermutlich bei " + fmt(dr.tomorrow, 1) + " (Ziel " + fmt(goal, 1) + "). Miss vorher nach, die Schätzung ersetzt keine Messung.", go: "" }); }
     if (last) {
       const d = Math.floor((tNow - last.ts) / DAY);
       if (!soil && d >= 3) out.push({ title: "Seit " + d + " Tagen nicht gemessen", text: "Im Hydro-System ändern sich EC und pH schnell. Miss am besten täglich, mindestens alle zwei Tage.", go: "" });
@@ -3013,9 +3027,96 @@ const Core = (function () {
     return "﻿" + rows.join("\r\n");
   }
 
+  // ------------------------------------------------------------ Lernen aus den eigenen Daten (wie Learn.kt in der App, 19.12.2026)
+  /** pH am Ende eines Eintrags: gemessen danach, sonst der Wert davor, wenn nichts zugegeben wurde. */
+  const endPh = (e) => (e.phAfter != null ? e.phAfter : !(e.bal > 0) && !(e.phDown > 0) ? e.ph : null);
+  /** pH-Drift: Anstieg je Tag zwischen zwei Addbacks (Median der letzten acht, ab drei), dazu der erwartete pH jetzt und morgen. */
+  function phDrift(s, t, nowTs) {
+    if (isSoil(t)) return null;
+    const es = current(s, t.id), rates = [];
+    for (let i = 1; i < es.length; i++) {
+      const from = endPh(es[i - 1]), to = es[i].ph, days = (es[i].ts - es[i - 1].ts) / DAY;
+      if (from == null || to == null || days < 0.3 || days > 4) continue;
+      const r = (to - from) / days;
+      if (Math.abs(r) <= 1) rates.push(r);
+    }
+    const use = rates.slice(-8);
+    if (use.length < 3) return null;
+    const rate = median(use), last = es[es.length - 1], base = last ? endPh(last) : null, since = last ? last.ts : 0, days = ((nowTs || Date.now()) - since) / DAY;
+    const now = base != null && days <= 5 ? base + rate * days : null;
+    return { perDay: rate, n: use.length, now, tomorrow: now != null ? now + rate : null, since };
+  }
+  const phGoal = (t) => num(t.stage === "Veg" ? t.phVeg : t.phFlower) || soll(t.stage, t.week).ph;
+  /** Systemvolumen, das zu den gemessenen Endwerten passt (nur Vorschlag ab 8 % Abweichung, aus mindestens drei Addbacks). */
+  function volGuess(s, t) {
+    if (isSoil(t)) return null;
+    const cur = num(t.vol);
+    if (!(cur > 0)) return null;
+    const g = current(s, t.id).filter((e) => e.sum > 0 && e.ecAfter != null && e.target > 0 && e.vol > 0).map((e) => {
+      const plan = e.target - e.actual, got = e.ecAfter - e.actual;
+      if (plan < 0.1 || got < 0.05) return null;
+      const r = plan / got;
+      return r < 0.6 || r > 1.7 ? null : e.vol * r;
+    }).filter((x) => x != null).slice(-8);
+    if (g.length < 3) return null;
+    const l = median(g), ratio = l / cur;
+    if (Math.abs(ratio - 1) < 0.08) return null;
+    return { liters: Math.round(l * 2) / 2, now: cur, n: g.length, ratio };
+  }
+  /** Sorten-Gedächtnis: echte Blütetage, Stretch, Keimdauer, Gramm je Pflanze, Klima aus den eigenen Durchgängen. */
+  function strainMem(s, name) {
+    const key = String(name || "").trim().toLowerCase();
+    if (!key) return null;
+    const low = (y) => String(y.name || "").trim().toLowerCase();
+    const runs = s.runs.filter((r) => !r.photoOnly && (r.strains || []).some((y) => low(y) === key));
+    const avg = (a) => (a.length ? a.reduce((x, v) => x + v, 0) / a.length : null);
+    const bloom = runs.filter((r) => !r.drying).map((r) => { const f = parseDate(r.flowerStart); const d = f ? daysBetween(f, dateOf(r.end)) : null; return d != null && d >= 20 && d <= 200 ? d : null; }).filter((x) => x != null);
+    const stretchF = runs.filter((r) => { const names = [...new Set((r.strains || []).map(low))]; return names.length === 1 && names[0] === key; })
+      .map((r) => { const st = stretch((s.heights || []).filter((x) => x.run === r.id), r.flowerStart); return st && st.factor >= 1 && st.factor <= 5 ? st.factor : null; }).filter((x) => x != null);
+    const grams = runs.filter((r) => !r.drying).map((r) => { const y = r.strains.find((z) => low(z) === key); return y && y.grams > 0 ? y.grams / Math.max(1, y.count || 1) : null; }).filter((x) => x != null);
+    const germ = (s.nursery || []).filter((n) => n.kind !== "clone" && n.sproutAt && low(n) === key).map((n) => Math.max(0, daysBetween(dateOf(n.start), dateOf(n.sproutAt))));
+    const bank = (s.seedbank || []).find((x) => low(x) === key);
+    const fromRun = runs.flatMap((r) => r.strains || []).find((y) => low(y) === key && y.flowerDays);
+    const breeder = parseInt((bank && bank.flowerDays) || (fromRun && fromRun.flowerDays) || "", 10);
+    const clim = runs.map((r) => r.climScore).filter((x) => typeof x === "number");
+    if (!runs.length && !germ.length) return null;
+    const b = avg(bloom), c = avg(clim);
+    return { runs: runs.length, bloomDays: b != null ? Math.round(b) : null, breederDays: isNaN(breeder) ? null : breeder, stretch: avg(stretchF), germDays: avg(germ), perPlant: avg(grams), clim: c != null ? Math.round(c) : null };
+  }
+  /** Was hat gewirkt: je Kennzahl die Durchgänge am Median geteilt, Gramm je Pflanze gegen den Schnitt des eigenen Zelts (Zelte mit mindestens zwei Durchgängen). */
+  function whatWorked(s) {
+    const withYield = s.runs.filter((r) => !r.photoOnly && !r.drying).map((r) => {
+      const plants = (r.strains || []).reduce((a, y) => a + (y.count || 0), 0);
+      const g = (r.strains || []).reduce((a, y) => a + (y.grams > 0 ? y.grams : 0), 0) || r.yieldG || 0;
+      return plants > 0 && g > 0 ? { r, pp: g / plants } : null;
+    }).filter(Boolean);
+    const byTent = {};
+    withYield.forEach((x) => { (byTent[x.r.tent] = byTent[x.r.tent] || []).push(x); });
+    const rows = [];
+    Object.values(byTent).filter((l) => l.length >= 2).forEach((l) => { const mean = l.reduce((a, x) => a + x.pp, 0) / l.length; l.forEach((x) => rows.push({ run: x.r, dev: x.pp / mean - 1 })); });
+    if (rows.length < 3) return [];
+    const weeksOf = (r) => { const st = parseDate(r.vegStart) || parseDate(r.flowerStart); return st ? daysBetween(st, dateOf(r.end)) / 7 : 0; };
+    const metrics = [
+      ["Klima-Score", true, (r) => (typeof r.climScore === "number" ? r.climScore : null), 0],
+      ["Einträge je Woche", true, (r) => { const w = weeksOf(r); return w >= 2 ? s.entries.filter((e) => e.run === r.id).length / w : null; }, 1],
+      ["Addback daneben (mS)", false, (r) => { const d = s.entries.filter((e) => e.run === r.id && e.sum > 0 && e.ecAfter != null && e.target > 0).map((e) => Math.abs(e.ecAfter - e.target)); return d.length >= 3 ? d.reduce((a, v) => a + v, 0) / d.length : null; }, 2],
+      ["Trocknungs-Score", true, (r) => (typeof r.dryScore === "number" ? r.dryScore : null), 0]
+    ];
+    const out = [];
+    metrics.forEach(([name, higher, f, digits]) => {
+      const vals = rows.map((x) => { const v = f(x.run); return v == null ? null : [v, x.dev]; }).filter(Boolean);
+      if (vals.length < 3) return;
+      const cut = median(vals.map((v) => v[0])), hi = vals.filter((v) => v[0] > cut).map((v) => v[1]), lo = vals.filter((v) => v[0] <= cut).map((v) => v[1]);
+      if (!hi.length || !lo.length) return;
+      const avgOf = (a) => a.reduce((x, v) => x + v, 0) / a.length, good = higher ? hi : lo, bad = higher ? lo : hi;
+      out.push({ name, good: (higher ? "über " : "bis ") + fmt(cut, digits), hiDev: avgOf(good), loDev: avgOf(bad), n: vals.length });
+    });
+    return out.sort((a, b) => Math.abs(b.hiDev - b.loDev) - Math.abs(a.hiDev - a.loDev));
+  }
+
   return { GAL, DAY, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3438,7 +3539,7 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     balance(t) {
       const k = hydroCalc(t), b = C.balance(state, t, k.liters, C.num(draft().ph), k.phTarget);
-      return (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color(b.down ? "pH Minus" : "Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + ' mL</b><span class="muted" style="font-size:13px">' + (b.down ? "pH-Minus" : "Balance") + "</span></div>" : "") + hint(b.text, b.est == null);
+      return phDriftBox(t) + (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color(b.down ? "pH Minus" : "Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + ' mL</b><span class="muted" style="font-size:13px">' + (b.down ? "pH-Minus" : "Balance") + "</span></div>" : "") + hint(b.text, b.est == null);
     },
     airVpd() { const d = draft(), a = C.num(d.airT), r = C.num(d.rh); return a != null && r >= 1 && r <= 100 ? hint("VPD der Raumluft: " + C.fmt(C.vpd(a, r), 2) + " kPa") : ""; },
     power(t) {
@@ -3898,7 +3999,7 @@ if (typeof module !== "undefined") module.exports = Core;
         (open && ui.re && ui.re.id === r.id ? '<div class="runb">' + runEditForm(r) + "</div>" : open ? '<div class="runb">' + hint(runLine(C.runStats(es), r, C.dateOf(r.end))) + ((r.strains || []).some((y) => y.grams != null) ? hint(r.strains.map((y) => y.count + "× " + y.name + (y.grams != null ? " " + C.fmt(y.grams, 0) + " g" : "")).join(" · "), true) : "") + (r.note ? hint(r.note) : "") +
           '<div class="row" style="margin-top:6px">' + field("Tipps für andere (freiwillig)", "ui.tips", ui.tips || "", { mode: "text", ph: "z. B. früh toppen" }) + '</div><div class="row gtiles" style="margin-top:10px">' + gtile("share", "Teilen", 'data-act="sharerun" data-v="' + esc(r.id) + '"') + gtile("image", "Als Bild", 'data-act="runimage" data-v="' + esc(r.id) + '"') + (r.drying ? "" : gtile("edit", "Ändern", 'data-act="runedit" data-v="' + esc(r.id) + '"')) + gtile("trash", "Löschen", 'data-act="delrun" data-v="' + esc(r.id) + '"', true) + "</div></div>" : "") + "</section>";
       }).join("") : card(null, '<div class="empty"><b>Noch kein abgeschlossener Durchgang</b>' + hint("Nach der ersten Ernte steht hier jeder Durchgang als Karte: mit Ertrag, Tagen und Kennzahlen.") + "</div>");
-    arch += compareCard() + rankCard(t) + yearCard() + levelCard();
+    arch += compareCard() + rankCard(t) + whatWorkedCard() + yearCard() + levelCard();
     const mine = t.strains.map((x) => x.name.trim().toLowerCase()).filter(Boolean);
     arch += card("Geteilte Durchgänge", hint("Lass dir von anderen einen Durchgang schicken (bei ihnen: Verlauf → Durchgänge → „Teilen“) und lade die Datei hier. Dann siehst du ihre Kennzahlen und Wochenwerte.") + '<button class="ghost" data-act="importrun">Durchgang laden</button>' +
       state.shared.slice().sort((a, b) => b.end - a.end).map((r) => {
@@ -3947,7 +4048,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const bars = all.map((d, i) => { const hh = Math.max(3, Math.abs(d) / span * (mid - 6)); return '<rect class="hb" style="--i:' + i + '" x="' + (i * slot + slot * 0.22).toFixed(1) + '" y="' + (d >= 0 ? mid - hh : mid).toFixed(1) + '" width="' + (slot * 0.56).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="6" fill="' + (Math.abs(d) < 0.1 ? "#9be15d" : "#f2a93b") + '"/>'; }).join("");
     const txt = m == null ? "Noch " + (3 - all.length) + (3 - all.length === 1 ? " Messung" : " Messungen") + " nach dem Umwälzen, dann gibt es einen Schnitt." : Math.abs(m) < 0.05 ? "Du triffst das Ziel: im Schnitt " + C.fmt(Math.abs(m), 2) + " mS daneben." : m < 0 ? "Du landest im Schnitt " + C.fmt(-m, 2) + " mS unter dem Ziel." : "Du landest im Schnitt " + C.fmt(m, 2) + " mS über dem Ziel.";
     return card("Addback-Treffer", '<svg class="chart echit" viewBox="0 0 ' + W + " " + H + '"><line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' + bars + '</svg><div class="row" style="margin-top:2px"><span class="hint" style="flex:1;margin:0">über dem Ziel ↑ · unter dem Ziel ↓</span><span class="hint" style="margin:0">letzte ' + all.length + "</span></div>" + hint(txt, true) +
-      (m != null && Math.abs(m) >= 0.08 ? hint(m < 0 ? "Häufige Ursache: Das Systemvolumen am Zelt ist zu klein eingetragen, dann rechnet die Seite zu wenig Dünger aus. Das ist ein Hinweis, keine Athena-Angabe." : "Häufige Ursache: Das Systemvolumen am Zelt ist zu groß eingetragen, dann rechnet die Seite zu viel Dünger aus. Das ist ein Hinweis, keine Athena-Angabe.") : ""));
+      (m != null && Math.abs(m) >= 0.08 ? hint(m < 0 ? "Häufige Ursache: Das Systemvolumen am Zelt ist zu klein eingetragen, dann rechnet die Seite zu wenig Dünger aus. Das ist ein Hinweis, keine Athena-Angabe." : "Häufige Ursache: Das Systemvolumen am Zelt ist zu groß eingetragen, dann rechnet die Seite zu viel Dünger aus. Das ist ein Hinweis, keine Athena-Angabe.") : "") + volBox(t));
   }
   /**
    * Die Anzuchtbox als Zeichnung (Sockel, Schale, Haube, Deckel mit Lampe), gefüllt nach den eingetragenen Anzuchten: je Pflanze ein Würfel,
@@ -4305,6 +4406,44 @@ if (typeof module !== "undefined") module.exports = Core;
       hint("Die Haken bleiben gemerkt. Von der Liste verschwindet ein Punkt, wenn du den Bestand im Regal nachträgst."));
   }
   // Sorten-Steckbrief: was die Seite zu einer Sorte weiß
+  // ---------- Lernen aus den eigenen Daten (wie Learn.kt in der App)
+  function phDriftBox(t) {
+    const d = C.phDrift(state, t);
+    if (!d) return "";
+    const up = d.perDay >= 0;
+    return '<div class="learn"><b>Dein pH ' + (up ? "steigt" : "fällt") + " im Schnitt um " + C.fmt(Math.abs(d.perDay), 2) + " am Tag</b>" +
+      (d.now != null ? "<span>Seit dem letzten Eintrag erwartet: etwa " + C.fmt(d.now, 1) + (d.tomorrow != null ? ", morgen " + C.fmt(d.tomorrow, 1) : "") + "</span>" : "") +
+      '<span class="small">Gelernt aus ' + d.n + " Messungen zwischen zwei Addbacks.</span></div>";
+  }
+  function volBox(t) {
+    const g = C.volGuess(state, t);
+    if (!g) return "";
+    return '<div class="learn warn"><b>Gemessen passt eher ' + C.fmt(g.liters, 1) + " L</b><span>Eingetragen sind " + C.fmt(g.now, 1) + " L. Aus " + g.n + " Addbacks: Die EC stieg " +
+      (g.ratio > 1 ? "weniger" : "stärker") + " als geplant, also ist dein System wohl " + (g.ratio > 1 ? "größer" : "kleiner") + '. Das ist eine Schätzung, keine Athena-Angabe.</span><button class="ghost" data-act="volset" data-v="' +
+      esc(t.id + "|" + g.liters) + '">Auf ' + C.fmt(g.liters, 1) + " L stellen</button></div>";
+  }
+  function strainMemBox(name, bloomAct) {
+    const m = C.strainMem(state, name);
+    if (!m) return "";
+    const chips = [];
+    if (m.bloomDays != null) chips.push("blüht bei dir " + m.bloomDays + " Tage" + (m.breederDays != null ? " (Breeder " + m.breederDays + ")" : ""));
+    if (m.stretch != null) chips.push("streckt sich ×" + C.fmt(m.stretch, 1));
+    if (m.germDays != null) chips.push("keimt nach " + C.fmt(m.germDays, m.germDays < 10 ? 1 : 0) + " Tagen");
+    if (m.perPlant != null) chips.push(C.fmt(m.perPlant, 0) + " g je Pflanze");
+    if (m.clim != null) chips.push("Klima " + m.clim);
+    if (!chips.length) return "";
+    return '<div class="learn"><span class="small">Aus deinen Durchgängen' + (m.runs ? " (" + m.runs + ")" : "") + '</span><div class="chips">' + chips.map((c) => "<span>" + esc(c) + "</span>").join("") + "</div>" +
+      (bloomAct && m.bloomDays != null && m.bloomDays >= 30 && m.bloomDays <= 120 ? '<button class="link" data-act="' + bloomAct + '" data-v="' + m.bloomDays + '">Deine Blütezeit übernehmen (' + m.bloomDays + " Tage)</button>" : "") + "</div>";
+  }
+  function whatWorkedCard() {
+    const fs = C.whatWorked(state);
+    if (!fs.length) return card("Was hat gewirkt?", hint("Gebraucht werden mindestens drei abgeschlossene Durchgänge mit Ertrag, davon je Zelt mindestens zwei (Zelte werden nur mit sich selbst verglichen)."));
+    const pct = (v) => (v >= 0 ? "+" : "−") + C.fmt(Math.abs(v) * 100, 0) + " %";
+    return card("Was hat gewirkt?", fs.map((f) => { const diff = (f.hiDev - f.loDev) * 100, span = Math.max(0.25, Math.abs(f.hiDev), Math.abs(f.loDev)), bar = (v, c) => '<i style="--w:' + (Math.abs(v) / span * 50).toFixed(1) + "%;--c:" + c + ";" + (v >= 0 ? "left:50%" : "right:50%") + '"></i>';
+      return '<div class="worked"><div class="row"><b style="flex:1">' + esc(f.name) + '</b><b style="color:' + (diff >= 5 ? "var(--accent)" : diff <= -5 ? "#f2a93b" : "var(--muted)") + '">' + (diff >= 0 ? "+" : "−") + C.fmt(Math.abs(diff), 0) + ' %</b></div><div class="wbar">' + bar(f.hiDev, "var(--accent)") + bar(f.loDev, "var(--muted)") + "</div>" +
+        hint("Mit " + f.name.split(" (")[0] + " " + f.good + ": " + pct(f.hiDev) + " gegenüber dem Zelt-Schnitt, sonst " + pct(f.loDev) + ". Aus " + f.n + " Durchgängen.") + "</div>"; }).join("") +
+      hint("Eine Tendenz aus deinen eigenen Durchgängen, kein Beweis: Sorte, Licht und vieles mehr spielen mit."));
+  }
   function strainProfile(x) {
     const key = x.name.trim().toLowerCase(), runs = state.runs.filter((r) => (r.strains || []).some((y) => (y.name || "").trim().toLowerCase() === key)).sort((a, b) => b.end - a.end);
     const mine = (r) => r.strains.find((y) => (y.name || "").trim().toLowerCase() === key), per = runs.map((r) => { const y = mine(r); return y && y.grams > 0 ? y.grams / Math.max(1, y.count) : null; }).filter((v) => v != null);
@@ -4312,6 +4451,7 @@ if (typeof module !== "undefined") module.exports = Core;
     return '<div class="profile pop"><b>Steckbrief ' + esc(x.name) + '</b><div class="tiles">' + tile(String(runs.length), runs.length === 1 ? "Durchgang" : "Durchgänge") + tile(per.length ? C.fmt(avg(per), 0) + " g" : "–", "je Pflanze") + tile(g && g[1] > 0 ? Math.floor(g[0] * 100 / g[1]) + " %" : "–", "gekeimt") + tile(sc.length ? String(Math.floor(avg(sc))) : "–", "Klima") + "</div>" +
       runs.slice(0, 3).map((r) => { const y = mine(r); return '<div class="row" style="align-items:center"><span style="flex:1;color:var(--muted);font-size:13px">' + esc((r.name || "Durchgang") + " · " + C.short(r.end)) + "</span>" + (y && y.grams != null ? "<b>" + C.fmt(y.grams, 0) + " g</b>" : "") + "</div>"; }).join("") +
       (runs.length ? "" : hint("Noch kein abgeschlossener Durchgang mit dieser Sorte. Nach der ersten Ernte stehen hier Ertrag und Klima.")) +
+      (() => { const m = C.strainMem(state, x.name); if (!m) return ""; return (m.bloomDays != null ? hint("Blüht bei dir im Schnitt " + m.bloomDays + " Tage" + (parseInt(x.flowerDays, 10) > 0 ? " (Breeder: " + parseInt(x.flowerDays, 10) + ")" : "")) : "") + (m.stretch != null ? hint("Streckt sich in der Blüte um ×" + C.fmt(m.stretch, 1)) : ""); })() +
       ((state.strainNotes || {})[key] ? hint("Deine Notiz: " + state.strainNotes[key]) : "") + "</div>";
   }
   function renderStock() {
@@ -4476,8 +4616,10 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 32, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 33, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["GrowPilot lernt mit", "Im pH-Schritt steht, wie schnell dein pH zwischen zwei Addbacks steigt. Landet der Addback immer wieder daneben, schlägt die Seite ein passenderes Systemvolumen vor."],
+    ["Sorten-Gedächtnis", "Im Plan und im Steckbrief steht, wie lange eine Sorte bei dir wirklich blüht, wie stark sie sich streckt und wann sie keimt. Im Archiv neu: „Was hat gewirkt?“."],
     ["Heute wie der Verlauf", "Oben schaltest du um: „Rundgang“ führt durchs Mischen, „Pflege“ zeigt Kontrolle, Problem-Helfer, Trichome, Wasserwechsel und Reinigung, „Zelt“ Lichtplan und Klima."],
     ["Vorrat wie der Verlauf", "Auch im Vorrat: „Flaschen“, „Samen“ und „Einkauf“. Die Zahl bei „Einkauf“ zeigt, was noch auf der Liste steht."],
     ["Kollegen in der Übersicht", "Kollegen haben eine eigene Kachel in der Übersicht: Grower-Karte teilen und laden, Pläne teilen, Rangliste."],
@@ -4625,7 +4767,7 @@ if (typeof module !== "undefined") module.exports = Core;
     const trains = auto ? C.TRAININGS.filter((x) => x[0] === "none" || x[0] === "lst") : C.TRAININGS;
     return sheetWrap("Durchgang planen", kloniSays(t.name, "Sechs kurze Fragen, dann trage ich dir alle Termine bis zur Ernte in den Kalender ein.") +
       (() => { const l = C.lessons(state, t), sn = (state.strainNotes || {})[(p.name || "").trim().toLowerCase()]; return (l ? card("Vom letzten Mal" + (l.name ? " · " + l.name : ""), '<div class="chips">' + l.list.map((x, i) => '<i class="pop" style="--i:' + i + '"><u>' + esc(x[0]) + "</u>" + esc(x[1]) + "</i>").join("") + "</div>" + (l.note ? hint("Deine Notiz: " + l.note) : "") + (l.bloom && !auto && String(p.days) !== String(l.bloom) ? '<button class="ghost" style="margin-top:10px" data-act="lessonsdays" data-v="' + l.bloom + '">Blütezeit übernehmen: ' + l.bloom + " Tage</button>" : "")) : "") + (sn ? card("Deine Notiz zu " + p.name.trim(), hint(sn)) : ""); })() +
-      card("1 · Was wächst?", strainList("sl-plan") + '<div class="row">' + withList(field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }), "sl-plan") + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div>' + (() => { const have = state.seedbank.filter((x) => x.count > 0); return have.length ? '<p class="hint ink" style="margin-top:10px">Aus der Samenbank</p>' + pills("planbank", have.map((x) => [x.id, x.name + " (" + x.count + ")"]), ui.planBank || "") : ""; })() + '<div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
+      card("1 · Was wächst?", strainList("sl-plan") + '<div class="row">' + withList(field("Sorte", "plan.name", p.name, { mode: "text", ph: "z. B. Gelato 41" }), "sl-plan") + field("Pflanzen", "plan.count", p.count, { mode: "numeric" }) + '</div>' + strainMemBox(p.name, auto ? null : "planbloom") + (() => { const have = state.seedbank.filter((x) => x.count > 0); return have.length ? '<p class="hint ink" style="margin-top:10px">Aus der Samenbank</p>' + pills("planbank", have.map((x) => [x.id, x.name + " (" + x.count + ")"]), ui.planBank || "") : ""; })() + '<div style="height:10px"></div>' + seg("plankind", [["photo", "Normal (12/12)"], ["auto", "Automatik"]], p.kind) + hint(auto ? "Automatik-Sorten blühen von selbst, das Licht bleibt durchgehend bei etwa 18 Stunden." : "Blüht erst, wenn du das Licht auf 12 Stunden stellst.")) +
       card("2 · Start", '<div class="froms">' + [["seed", "Samen", '<ellipse cx="12" cy="14" rx="5" ry="3.6"/><path d="M12 10.4c0-3 1.6-5 4-5.4"/>'], ["clone", "Steckling", '<path d="M12 21v-9"/><path d="M12 12c-4 0-6-2-6-5 4 0 6 2 6 5z"/><path d="M12 12c4 0 6-2 6-5-4 0-6 2-6 5z"/><path d="M8 21h8"/>']].map(([v, l, ic]) => '<button class="' + (p.from === v ? "on" : "") + '" data-act="planfrom" data-v="' + v + '"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg><b>" + l + "</b></button>").join("") + '</div><div style="height:10px"></div>' + field(p.from === "clone" ? "Steckling eingesetzt am" : "Samen eingesetzt am", "plan.start", p.start, { type: "date", mode: "none" })) +
       card("Topf und Lampe · freiwillig", (C.isSoil(t) ? '<div class="pots">' + ["7", "11", "15", "20", "25"].map((v, n) => '<button class="' + (String(p.pot) === v ? "on" : "") + '" data-act="planpot" data-v="' + v + '"><i style="--s:' + (0.55 + n * 0.11).toFixed(2) + '"></i><b>' + v + " L</b></button>").join("") + "</div>" + (C.num(p.pot) > 0 ? hint("Gießmenge je Pflanze etwa " + C.fmt(C.num(p.pot) * 0.2, 1) + " bis " + C.fmt(C.num(p.pot) * 0.3, 1) + " L. Faustregel: 20–30 % vom Topf.") : hint("Mit der Topfgröße schlage ich dir später die Gießmenge vor.")) + '<div style="height:10px"></div>' : "") +
         field("Lampe", "plan.watts", p.watts, { unit: "Watt", mode: "numeric", ph: "z. B. 240" }) + (() => { const w = C.num(p.watts), n = Math.max(1, Math.round(C.num(p.count) || 1)); return w > 0 ? hint("Das sind etwa " + C.fmt(w / n, 0) + " Watt je Pflanze. Damit rechne ich Stromkosten und Gramm je Watt.") : ""; })()) +
@@ -5262,6 +5404,12 @@ if (typeof module !== "undefined") module.exports = Core;
     },
     ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
     cureburp(v) { ui.burpJust = v; buzz([10, 60, 10]); change((st) => { const r = st.runs.find((x) => x.id === v), d = C.iso(C.today()); if (r) { r.burps = r.burps || []; if (!r.burps.includes(d)) r.burps.push(d); } }, "Gelüftet"); setTimeout(() => { ui.burpJust = null; }, 1600); },
+    volset(v) {
+      const p = String(v).split("|"), tt = state.tents.find((x) => x.id === p[0]);
+      if (!tt || !window.confirm("Systemvolumen von " + tt.name + " von " + tt.vol + " L auf " + C.fmt(Number(p[1]), 1) + " L stellen? Ab dem nächsten Addback rechnet die Seite damit.")) return;
+      change((st) => { const x = st.tents.find((y) => y.id === p[0]); if (x) x.vol = C.fmt(Number(p[1]), 1); }, "Systemvolumen geändert");
+    },
+    planbloom(v) { if (ui.plan) { ui.plan.days = String(v); planRe(); } },
     curein(v) { const p = String(v).split("|"); change((st) => { const r = st.runs.find((x) => x.id === p[0]); if (r) r.cureIn = p[1]; }, "Ort fürs Curen"); },
     curedone(v) { change((st) => { const r = st.runs.find((x) => x.id === v); if (r) r.cureDone = true; }, "Curen beendet"); toast("Fertig. Kühl und dunkel lagern."); burst(); },
     plannedgo(v) { ui.sheet = null; if (v === "more" || v === "stock") ui.stockView = "shop"; actions.tab(v); },
