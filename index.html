@@ -4082,7 +4082,12 @@ if (typeof module !== "undefined") module.exports = Core;
   }
 
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
-  const renderHome = () => folding("home", ["Jetzt zu tun", "Erfolge", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage"], homeBody, false);
+  // Übersicht in drei Ansichten wie in der App (21.12.2026): Jetzt (Zelte, Fälliges, Kloni) · Woche (Termine, Ausblick, Anzucht) · Zahlen (Level, Strom, Wissen)
+  const HOME_VIEWS = [["now", "Jetzt"], ["week", "Woche"], ["nums", "Zahlen"]];
+  const renderHome = () => folding("home", ["Jetzt zu tun", "Erfolge", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage", "Ausblick", "Wissen", "Zelte in Zahlen"], () => {
+    const v = HOME_VIEWS.some((x) => x[0] === ui.homeView) ? ui.homeView : "now", n = HOME_VIEWS.findIndex((x) => x[0] === v), b = homeBody(), open = state.tasks.filter((k) => !k.done && k.date >= C.iso(C.today()) && k.date <= C.iso(C.addDays(C.today(), 6))).length;
+    return '<div class="seg logseg" id="homeseg" style="--n:' + n + '"><i class="logthumb"></i>' + HOME_VIEWS.map((x) => '<button data-act="homeview" data-v="' + x[0] + '" class="' + (x[0] === v ? "on" : "") + '">' + x[1] + (x[0] === "week" && open ? " · " + open : "") + "</button>").join("") + '</div><div class="logv homev' + (ui.homeJust ? " in" : "") + '">' + b[v] + "</div>";
+  }, false);
   // „Jetzt zu tun“: Endwerte nach einem Addback, Reinigung, Termine und Fälliges von heute über alle Zelte in einer Karte (wie TodoCard in der App)
   function todoCard(t0, many) {
     const rows = [], seen = {}, now = Date.now();
@@ -4097,6 +4102,16 @@ if (typeof module !== "undefined") module.exports = Core;
       C.reminders(state).filter((r) => C.isDue(r) && r.tent === t.id).forEach((r) => { const ti = r.title.replace(" · " + t.name, ""); if (seen[r.id + ti]) return; seen[r.id + ti] = 1; rows.push(["#00a888", ti + (many ? " · " + t.name : ""), "hometent", t.id]); });
     });
     return card("Jetzt zu tun", rows.length ? rows.map((r) => '<button class="todo" data-act="' + r[2] + '" data-v="' + esc(r[3]) + '"><i class="dot" style="--c:' + r[0] + '"></i><span>' + esc(r[1]) + "</span><b>›</b></button>").join("") : '<p class="hint ink" style="font-weight:600">✓ Heute steht nichts an.</p>');
+  }
+  // Zahlen der Übersicht: je laufendem Zelt Tag, Einträge und Tage bis zur Ernte als Kacheln
+  function homeNumbers() {
+    const act = state.tents.filter((t) => C.isActive(t));
+    if (!act.length) return "";
+    return card("Zelte in Zahlen", act.map((t) => {
+      const p = C.phaseNow(t), h = C.harvest(t), es = C.current(state, t.id), last = es[es.length - 1];
+      return "<h3>" + esc(t.name) + '</h3><div class="tiles">' + tile(p ? "Tag " + p.day : "–", p ? C.stageName(p.stage) : "Phase") + tile(String(es.length), es.length === 1 ? "Eintrag" : "Einträge") + tile(h && h.daysLeft >= 0 ? h.daysLeft + (h.daysLeft === 1 ? " Tag" : " Tage") : "–", "bis Ernte") + "</div>" +
+        (last ? hint("Letzter Eintrag " + C.ago(last.ts) + ".") : hint("Noch kein Eintrag in diesem Durchgang."));
+    }).join(""));
   }
   function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
@@ -4114,7 +4129,7 @@ if (typeof module !== "undefined") module.exports = Core;
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
     html = todoCard(t0, many) + html;
-    html += buddiesTile() + planCard(T()) + coachCard() + wayCard(T()) + levelCard();
+    html += buddiesTile() + planCard(T()) + coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
       const tn = (state.tents.find((y) => y.id === r.tent) || {}).name || "", days = Math.floor((Date.now() - r.end) / DAY) + 1, d = ui.dry[r.id] = ui.dry[r.id] || [];
@@ -4122,6 +4137,8 @@ if (typeof module !== "undefined") module.exports = Core;
       return card("Trocknung · " + tn, '<p class="hint ink"><b style="font-size:22px">Trockentag ' + days + "</b></p>" + hint("Geerntet am " + C.short(r.end) + (r.wetG ? " · nass " + C.fmt(r.wetG, 0) + " g" : "") + ". Fertig ist es, wenn dünne Zweige beim Biegen knacken statt sich zu biegen.") + "<h3>Trockengewicht</h3>" + names.map((n, i) => field(n, "dry." + r.id + "." + i, d[i] || "", { unit: "g" })).join("") + '<button class="btn" style="margin-top:10px" data-act="drydone" data-v="' + esc(r.id) + '">Fertig getrocknet</button>');
     }).join("");
     html += state.runs.map(cureCard).join("");
+    const nowHtml = html;
+    html = "";
     let week = "";
     for (let k = 0; k < 7; k++) {
       const day = C.addDays(t0, k), key = C.iso(day), ts = state.tasks.filter((x) => x.date === key && !x.done);
@@ -4176,6 +4193,8 @@ if (typeof module !== "undefined") module.exports = Core;
           hint("Gerechnet ist nur die LED (" + C.SEED_LED_W + " W laut Vivosun-Handbuch). Heizung, Lüfter und Pumpe laufen nach Bedarf und fehlen. Die echten Laufzeiten der Box liest nur die Android-App. Mehr als " + C.SEED_MAX_W + " W zieht die Box laut Handbuch nie."));
       }
     }
+    const weekHtml = html;
+    html = levelCard() + homeNumbers();
     html += card("Wissen", kloniSays("", "Der Weg zur Ernte, Training, Mängel erkennen, Schädlinge, sauber neu starten: Ich erkläre dir alles Schritt für Schritt.") + '<button class="ghost" data-act="sheet" data-v="wissen" style="margin-top:8px">Wissen öffnen</button>');
     const pw = C.powerAll(state);
     if (pw) {
@@ -4185,8 +4204,7 @@ if (typeof module !== "undefined") module.exports = Core;
         : '<p class="hint ink">Gerade läuft kein Zelt mit eingetragener Lampe. Die bisherigen Durchgänge findest du in der Auswertung.</p>') +
         '<button class="ghost" data-act="tab" data-v="log" style="margin-top:10px">Zur Auswertung im Verlauf</button>');
     }
-    html += card("Die nächsten 7 Tage", (week || hint("In den nächsten sieben Tagen steht nichts an.")) + '<button class="link" data-act="tab" data-v="cal">Zum Kalender</button>');
-    return html;
+    return { now: nowHtml, week: card("Die nächsten 7 Tage", (week || hint("In den nächsten sieben Tagen steht nichts an.")) + '<button class="link" data-act="tab" data-v="cal">Zum Kalender</button>') + weekHtml, nums: html };
   }
 
   // ------------------------------------------------------------ Kalender
@@ -4620,8 +4638,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 33, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 34, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Übersicht in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt die Zelte und was ansteht, „Woche“ Termine, Ausblick und Anzucht, „Zahlen“ dein Level, die Zelte in Zahlen und den Strom."],
     ["GrowPilot lernt mit", "Im pH-Schritt steht, wie schnell dein pH zwischen zwei Addbacks steigt. Landet der Addback immer wieder daneben, schlägt die Seite ein passenderes Systemvolumen vor."],
     ["Sorten-Gedächtnis", "Im Plan und im Steckbrief steht, wie lange eine Sorte bei dir wirklich blüht, wie stark sie sich streckt und wann sie keimt. Im Archiv neu: „Was hat gewirkt?“."],
     ["Heute wie der Verlauf", "Oben schaltest du um: „Rundgang“ führt durchs Mischen, „Pflege“ zeigt Kontrolle, Problem-Helfer, Trichome, Wasserwechsel und Reinigung, „Zelt“ Lichtplan und Klima."],
@@ -4993,7 +5012,7 @@ if (typeof module !== "undefined") module.exports = Core;
   };
   const kloniSays = (title, text, prop) => '<div class="kloni-row"><span class="kwrap">' + KLONI + (prop && KPROP[prop] ? '<svg class="kprop" viewBox="0 0 24 24" aria-hidden="true">' + KPROP[prop] + "</svg>" : "") + '</span><div class="bubble">' + (title ? "<b>" + esc(title) + "</b>" : "") + esc(text) + "</div></div>";
   const tourSteps = () => [
-    ["home", "Hi, ich bin Kloni!", "Ich zeige dir kurz alles. Das hier ist deine Übersicht: jedes Zelt mit Phase, Klima und dem, was heute ansteht. Dazu der Ausblick auf die nächste Ernte und die nächste Anzucht."],
+    ["home", "Hi, ich bin Kloni!", "Ich zeige dir kurz alles. Das hier ist deine Übersicht. Oben schaltest du um: „Jetzt“ zeigt jedes Zelt und was heute ansteht, „Woche“ die Termine, den Ausblick und die Anzucht, „Zahlen“ dein Level und den Strom."],
     ["today", "Dein Rundgang", state.mode === "soil" ? "Hier führe ich dich in fünf Schritten durch: Kontrolle, Wasser, Mischen, pH, Speichern. Die BioBizz-Mengen rechne ich für deine Gießmenge aus." : "Hier führe ich dich in fünf Schritten durch: Kontrolle, Messen, Mischen, pH, Speichern. Ich rechne aus, was in den Tank muss."],
     ["cal", "Der Kalender", "Aufgaben und Termine für alle Zelte. Tipp einen Tag an, dann siehst du darunter, was ansteht."],
     ["log", "Dein Verlauf", "Oben drei Ansichten: „Jetzt“ für den laufenden Durchgang, „Kurven“ mit einer Kachel je Messreihe, „Archiv“ mit allen fertigen Durchgängen, Bestenliste und Kosten."],
@@ -5228,8 +5247,8 @@ if (typeof module !== "undefined") module.exports = Core;
     tab(v) { if (v === "care") { v = "today"; ui.todayView = "care"; } ui.tab = v; ui.fresh = true; ui.weekScroll = 0; render(); window.scrollTo(0, 0); },
     tlweek(v) { const id = T().id; ui.tl[id] = ui.tl[id] === +v ? null : +v; render(); },
     weeksel(v) { const wk = $("weeks"); ui.weekScroll = wk ? wk.scrollLeft : 0; ui.calSel = v; const d = C.parseDate(v); if (d) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); },
-    intronext() { ui.intro = (ui.intro || 0) + 1; const st = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb) actions.tab(tb); else render(); },
-    introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const st = tourSteps()[ui.intro], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb) actions.tab(tb); else render(); },
+    intronext() { ui.intro = (ui.intro || 0) + 1; const st = tourSteps()[Math.min(tourSteps().length - 1, ui.intro)], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb === "home") ui.homeView = "now"; if (tb) actions.tab(tb); else render(); },
+    introback() { ui.intro = Math.max(0, (ui.intro || 0) - 1); const st = tourSteps()[ui.intro], tb = st[0]; if (st[3]) ui.stockView = st[3]; if (tb === "home") ui.homeView = "now"; if (tb) actions.tab(tb); else render(); },
     introtent() { ui.intro = 0; if (lvl() === "pro") ui.sheet = "tent"; else { ui.plan = planInit(T()); ui.sheet = "plan"; } change((s) => { s.introSeen = true; }); },
     newsdone() { newsMark(); ui.sheet = null; render(); },
     news() { ui.sheet = "news"; render(); $("sheet").scrollTop = 0; },
@@ -5297,6 +5316,7 @@ if (typeof module !== "undefined") module.exports = Core;
     sbsort(v) { ui.sbSort = v; render(); },
     stockview(v) { ui.stockView = v; ui.stockJust = true; render(); ui.stockJust = false; window.scrollTo(0, 0); },
     todayview(v) { ui.todayView = v; ui.todayJust = true; render(); ui.todayJust = false; const el = $("todayseg"); if (el && el.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76)); },
+    homeview(v) { ui.homeView = v; ui.homeJust = true; render(); ui.homeJust = false; window.scrollTo(0, 0); },
     logview(v) { ui.logView = v; ui.logJust = true; render(); ui.logJust = false; window.scrollTo(0, 0); },
     curve(v) { ui.curve = v; render(); const el = document.querySelector(".cvbig"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); },
     runopen(v) { ui.runOpen = ui.runOpen === v ? null : v; if (ui.re && ui.re.id !== ui.runOpen) ui.re = null; render(); },
