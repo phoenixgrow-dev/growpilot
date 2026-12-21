@@ -2080,7 +2080,7 @@ const Core = (function () {
     { const okT = (x) => x && typeof x === "object" && x.tent && typeof x.start === "number" ? { tent: String(x.tent), start: x.start } : null, by = {};
       (Array.isArray(o.timers) ? o.timers.map(okT) : [okT(o.timer)]).filter(Boolean).forEach((x) => { if (!by[x.tent] || by[x.tent].start < x.start) by[x.tent] = x; });
       s.timers = Object.values(by); s.timer = s.timers[0] || null; }
-    s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => ({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) , min: Math.min(999, Math.max(0, parseInt(x.min, 10) || 0)) }));
+    s.supplies = (Array.isArray(o.supplies) ? o.supplies : []).filter((x) => x && x.id && x.name).map((x) => Object.assign({ id: String(x.id), name: String(x.name).slice(0, 40), cat: ["soil", "train", "harvest", "other"].includes(x.cat) ? x.cat : "other", count: Math.min(999, Math.max(0, parseInt(x.count, 10) || 0)) , min: Math.min(999, Math.max(0, parseInt(x.min, 10) || 0)) }, typeof x.keep === "boolean" ? { keep: x.keep } : {}));
     s.seedLightH = String(o.seedLightH || ""); s.seedDimPct = String(o.seedDimPct || "");
     s.seedSlots = Math.min(99, Math.max(1, parseInt(o.seedSlots, 10) || 3));
     s.heights = (Array.isArray(o.heights) ? o.heights : []).filter((x) => x && x.tent && typeof x.cm === "number");
