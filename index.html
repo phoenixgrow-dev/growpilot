@@ -1000,6 +1000,21 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .wbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1.5px;background:rgba(255,255,255,.3)}
 .wbar i{position:absolute;height:9px;width:max(3px,var(--w));background:var(--c);border-radius:4px}
 .wbar i:first-child{top:1px}.wbar i:last-child{top:12px}
+
+/* Etappen im Kalender: Wechsel in die Blüte (bernstein) und Ernte (hellgold), wie MarkDot in der App */
+.ms{display:inline-block;flex:none;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:#f2a93b}
+.ms.harvest{background:#ffe08a}
+.cal em i.ms,.weeks i.ms{width:7px;height:7px;border-radius:1.5px;background:#f2a93b}
+.cal em i.ms.harvest,.weeks i.ms.harvest{background:#ffe08a}
+.cal .sel i.ms,.weeks .sel i.ms{background:var(--bg)}
+.mstep{display:flex;align-items:center;gap:12px;width:100%;padding:8px 2px;background:none;border:0;color:var(--ink);text-align:left}
+.mstep span{flex:1;min-width:0}
+.mstep small{display:block;color:var(--muted);font-size:13px}
+.mstep>b{font-size:14px;white-space:nowrap}
+.mstep>b.flip,.msline.flip{color:#f2a93b}
+.mstep>b.harvest,.msline.harvest{color:#ffe08a}
+.msline{font-weight:700;margin:0 0 10px}
+.msline .ms{margin-right:8px}
 </style>
 </head>
 <body>
@@ -2356,6 +2371,14 @@ const Core = (function () {
     const f = addDays(v, n * 7), b = num(t.bloomWeeks);
     return { flower: f, harvest: b > 0 ? addDays(f, Math.round(b * 7)) : null };
   }
+  // Etappen im Kalender: Wechsel in die Blüte und Ernte (wie Logic.milestones in der App)
+  function milestones(t) {
+    if (!isActive(t)) return [];
+    const out = [], o = outlook(t), flip = parseDate(t.flowerStart) || (o && o.flower), h = harvest(t), crop = h ? h.date : o && o.harvest;
+    if (flip) out.push({ date: flip, kind: "flip", title: flip > today() ? (t.auto ? "Blüte beginnt (geplant)" : "Umstellen auf Blüte (geplant)") : "Blüte begonnen" });
+    if (crop) out.push({ date: crop, kind: "harvest", title: "Ernte (geplant)" });
+    return out;
+  }
   function dimFactor(t, day) {
     const p0 = num(t.dimPct);
     if (p0 == null) return 1;
@@ -3120,7 +3143,7 @@ const Core = (function () {
 
   return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -4223,24 +4246,29 @@ if (typeof module !== "undefined") module.exports = Core;
     const shown = calTents(t), ids = new Set(shown.map((x) => x.id)), col = {}; shown.forEach((x, i) => { col[x.id] = calColor(x, i); });
     const byDay = {}; state.entries.filter((e) => ids.has(e.tent)).forEach((e) => { const k = C.iso(C.dateOf(e.ts)); (byDay[k] = byDay[k] || []).push(e); });
     const tasks = state.tasks.filter((k) => !k.tent || ids.has(k.tent));
+    // Etappen: Wechsel in die Blüte und Ernte je Zelt, als Raute am Tag und als Karte oben
+    const marks = shown.flatMap((x) => C.milestones(x).map((k) => Object.assign({ tent: x, day: C.iso(k.date) }, k)));
+    const markHtml = (key) => [...new Set(marks.filter((k) => k.day === key).map((k) => k.kind))].map((k) => '<i class="ms ' + k + '"></i>').join("");
     let grid = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => "<span>" + d + "</span>").join("") + "<span></span>".repeat(offset);
     for (let d = 1; d <= count; d++) {
       const day = new Date(m.getFullYear(), m.getMonth(), d), k = C.iso(day), es = byDay[k] || [], ts = tasks.filter((x) => x.date === k);
-      grid += '<button data-act="calsel" data-v="' + k + '" class="' + (k === C.iso(t0) ? "today " : "") + (k === ui.calSel ? "sel" : "") + '">' + d + "<em>" + (es.some((e) => e.sum > 0 || e.soil) ? '<i style="background:var(--accent)"></i>' : es.length ? '<i style="background:var(--blue)"></i>' : "") + [...new Set(ts.filter((x) => !x.done).map((x) => (x.kind ? actColor(x.kind) : "#e24d8b")))].slice(0, 2).map((c) => '<i style="background:' + c + '"></i>').join("") + "</em></button>";
+      grid += '<button data-act="calsel" data-v="' + k + '" class="' + (k === C.iso(t0) ? "today " : "") + (k === ui.calSel ? "sel" : "") + '">' + d + "<em>" + (es.some((e) => e.sum > 0 || e.soil) ? '<i style="background:var(--accent)"></i>' : es.length ? '<i style="background:var(--blue)"></i>' : "") + [...new Set(ts.filter((x) => !x.done).map((x) => (x.kind ? actColor(x.kind) : "#e24d8b")))].slice(0, 2).map((c) => '<i style="background:' + c + '"></i>').join("") + markHtml(k) + "</em></button>";
     }
     const sel = C.parseDate(ui.calSel) || t0, dayE = (byDay[ui.calSel] || []).sort((a, b) => a.ts - b.ts), dayT = tasks.filter((x) => x.date === ui.calSel);
     const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-    const weekHtml = ('<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b><i></i></button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
-    const monthHtml = ('<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (shown.every((x) => C.isSoil(x)) ? "Gegossen" : shown.some((x) => C.isSoil(x)) ? "Addback/Gießen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span><span>Tag antippen zeigt darunter alles zu dem Tag</span></div>');
+    const weekHtml = ('<div class="weeks" id="weeks">' + Array.from({ length: 12 }, (_, pg) => "<div>" + Array.from({ length: 7 }, (_, k) => { const day = C.addDays(t0, pg * 7 + k), key = C.iso(day), open = tasks.filter((x) => x.date === key && !x.done).length; return '<button data-act="weeksel" data-v="' + key + '" class="' + (key === ui.calSel ? "sel " : "") + (open ? "has" : "") + '"><small>' + wd[day.getDay()] + "</small><b>" + day.getDate() + "</b>" + (markHtml(key) || "<i></i>") + "</button>"; }).join("") + "</div>").join("") + "</div>" + hint("Zur Seite wischen blättert wochenweise weiter. Markierte Tage haben offene Aufgaben."));
+    const monthHtml = ('<div class="row" style="align-items:center;margin-bottom:10px"><button class="round" data-act="calmove" data-v="-1">‹</button><b style="flex:1;text-align:center;font-size:18px">' + m.toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + '</b><button class="round" data-act="calmove" data-v="1">›</button></div><div class="cal">' + grid + '</div><div class="legend"><span><i class="dot" style="--c:var(--accent)"></i> ' + (shown.every((x) => C.isSoil(x)) ? "Gegossen" : shown.some((x) => C.isSoil(x)) ? "Addback/Gießen" : "Addback") + '</span><span><i class="dot" style="--c:#e24d8b"></i> Aufgabe</span>' + (marks.length ? '<span><i class="ms flip"></i> Blüte ab</span><span><i class="ms harvest"></i> Ernte</span>' : "") + '<span>Tag antippen zeigt darunter alles zu dem Tag</span></div>');
     const view = ui.calView || "week";
-    let html = card(null, seg("calview", [["week", "Woche"], ["month", "Monat"]], view) + '<div style="height:12px"></div>' + (view === "week" ? weekHtml : monthHtml));
+    const ahead = marks.filter((k) => k.day >= C.iso(t0)).sort((a, b) => (a.day < b.day ? -1 : 1));
+    let html = ahead.length ? card("Nächste Etappen", ahead.map((k) => { const left = C.daysBetween(t0, k.date); return '<button class="mstep" data-act="gocal" data-v="' + k.day + '"><i class="ms ' + k.kind + '"></i><span><b>' + esc(k.title.replace(" (geplant)", "") + (shown.length > 1 ? " · " + k.tent.name : "")) + "</b><small>" + C.long(k.date) + '</small></span><b class="' + k.kind + '">' + (left === 0 ? "heute" : left === 1 ? "morgen" : "in " + left + " Tagen") + "</b></button>"; }).join("")) : "";
+    html += card(null, seg("calview", [["week", "Woche"], ["month", "Monat"]], view) + '<div style="height:12px"></div>' + (view === "week" ? weekHtml : monthHtml));
     // Tageskarte: je Zelt ein Block mit farbigem Kopf
     const blocks = shown.map((x) => { const p = C.phaseOn(x, sel), es = dayE.filter((e) => e.tent === x.id), ts = dayT.filter((k) => k.tent === x.id);
       return '<div class="tentday" style="--c:' + col[x.id] + '"><u></u><div><b>' + esc(x.name) + "</b><small>" + esc(p ? C.stageName(p.stage) + " · " + C.weekLabel(p.week) : "Kein Startdatum eingetragen") + "</small></div>" + (p ? "<strong>Tag " + p.day + "</strong>" : "") + "</div>" + (es.length || ts.length ? "" : hint("Nichts eingetragen.")) +
         es.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + entryLine(e) + (e.note ? hint(e.note, true) : "") + "</div></div>").join("") + ts.map(taskItem).join(""); }).join("");
     const forAll = dayT.filter((k) => !k.tent && !actStationOf(k.kind));
     const stBlocks = ACT_STATIONS.map((x) => { const ts = dayT.filter((k) => !k.tent && actStationOf(k.kind) === x[0]); return ts.length ? '<p class="hint" style="font-weight:700;margin-top:12px">' + x[1] + "</p>" + ts.map(taskItem).join("") : ""; }).join("");
-    html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + stBlocks + actForm(t, sel, ui.calSel < C.iso(t0)));
+    html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), marks.filter((k) => k.day === ui.calSel).map((k) => '<p class="msline ' + k.kind + '"><i class="ms ' + k.kind + '"></i> ' + esc(k.title + " · " + k.tent.name) + "</p>").join("") + blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + stBlocks + actForm(t, sel, ui.calSel < C.iso(t0)));
     // „Wie beim letzten Mal“ (wie LastPlanCard in der App): Aktionen des letzten Durchgangs im Zelt am selben Wachstums- und Blütetag übernehmen
     const lp = C.lastPlan(state, t);
     if (lp) html += card("Wie beim letzten Mal", hint("Beim letzten Durchgang in " + t.name + " (" + (lp.run.name || C.short(lp.run.end)) + ") hattest du " + lp.tasks.length + " Aktionen, die jetzt noch vor dir liegen. Ein Tipp legt sie am selben Wachstums- und Blütetag wieder an.", true) +
@@ -4641,8 +4669,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 36, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 37, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Blüte und Ernte im Kalender", "Oben im Kalender steht jetzt, wann du auf Blüte umstellst und wann die Ernte ansteht, je Zelt mit den Tagen bis dahin. Eine Raute markiert beide Tage auch in Woche und Monat."],
     ["Anzucht und Trockenkammer im Kalender", "Bei „Aktion hinzufügen“ wählst du jetzt zuerst, wofür: ein Zelt, alle Zelte, die Anzucht oder die Trockenkammer. Für die beiden gibt es eigene Aktionen mit eigenen Symbolen."],
     ["Uhrzeit am Termin", "Beim Anlegen einer Aktion kannst du eine Uhrzeit dazugeben. Sie steht dann vor dem Termin. Leer bleibt alles wie bisher."],
     ["Übersicht in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt die Zelte und was ansteht, „Woche“ Termine, Ausblick und Anzucht, „Zahlen“ dein Level, die Zelte in Zahlen und den Strom."],
