@@ -4214,8 +4214,8 @@ if (typeof module !== "undefined") module.exports = Core;
   const calColor = (x, i) => (ACCENTS.find((a) => a[0] === (x.accent || "")) || ACCENTS[0])[2] || TENT_COLORS[i % TENT_COLORS.length];
   const entryShort = (e) => (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" + (e.sum > 0 ? " mit Dünger" : ", nur Wasser") : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) + " · EC " + C.fmt(e.actual, 2) + " → " + C.fmt(e.target, 2) : e.change ? "Wasserwechsel" : "Messung · EC " + C.fmt(e.actual, 2));
   // Uhrzeit eines Termins („HH:MM“, leer = ganztägig); nur gültige Zeiten
-  const clockOf = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "").trim()) ? String(v).trim() : "");
-  const taskItem = (k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + (k.done && ui.justDone === k.id ? " pop" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i>" + (k.kind ? '<i class="actbadge" style="--c:' + actColor(k.kind) + '">' + actIcon(k.kind, actColor(k.kind), 22) + "</i>" : "") + "<div><b>" + esc((clockOf(k.time) ? clockOf(k.time) + " · " : "") + k.title) + "</b>" + (k.note ? hint(k.note) : "") + '</div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>';
+  const hhmmOf = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "").trim()) ? String(v).trim() : "");
+  const taskItem = (k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + (k.done && ui.justDone === k.id ? " pop" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i>" + (k.kind ? '<i class="actbadge" style="--c:' + actColor(k.kind) + '">' + actIcon(k.kind, actColor(k.kind), 22) + "</i>" : "") + "<div><b>" + esc((hhmmOf(k.time) ? hhmmOf(k.time) + " · " : "") + k.title) + "</b>" + (k.note ? hint(k.note) : "") + '</div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>';
   function renderCal(t) {
     const t0 = C.today();
     if (!ui.calMonth) ui.calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
@@ -4238,8 +4238,9 @@ if (typeof module !== "undefined") module.exports = Core;
     const blocks = shown.map((x) => { const p = C.phaseOn(x, sel), es = dayE.filter((e) => e.tent === x.id), ts = dayT.filter((k) => k.tent === x.id);
       return '<div class="tentday" style="--c:' + col[x.id] + '"><u></u><div><b>' + esc(x.name) + "</b><small>" + esc(p ? C.stageName(p.stage) + " · " + C.weekLabel(p.week) : "Kein Startdatum eingetragen") + "</small></div>" + (p ? "<strong>Tag " + p.day + "</strong>" : "") + "</div>" + (es.length || ts.length ? "" : hint("Nichts eingetragen.")) +
         es.map((e) => '<div class="item"><div><b>' + (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) : e.change ? "Wasserwechsel" : "Messung") + "</b>" + entryLine(e) + (e.note ? hint(e.note, true) : "") + "</div></div>").join("") + ts.map(taskItem).join(""); }).join("");
-    const forAll = dayT.filter((k) => !k.tent);
-    html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + actForm(t, sel, ui.calSel < C.iso(t0)));
+    const forAll = dayT.filter((k) => !k.tent && !actStationOf(k.kind));
+    const stBlocks = ACT_STATIONS.map((x) => { const ts = dayT.filter((k) => !k.tent && actStationOf(k.kind) === x[0]); return ts.length ? '<p class="hint" style="font-weight:700;margin-top:12px">' + x[1] + "</p>" + ts.map(taskItem).join("") : ""; }).join("");
+    html += card(C.long(sel) + (ui.calSel === C.iso(t0) ? " · heute" : ""), blocks + (forAll.length ? '<p class="hint" style="font-weight:700;margin-top:12px">Für alle Zelte</p>' + forAll.map(taskItem).join("") : "") + stBlocks + actForm(t, sel, ui.calSel < C.iso(t0)));
     // „Wie beim letzten Mal“ (wie LastPlanCard in der App): Aktionen des letzten Durchgangs im Zelt am selben Wachstums- und Blütetag übernehmen
     const lp = C.lastPlan(state, t);
     if (lp) html += card("Wie beim letzten Mal", hint("Beim letzten Durchgang in " + t.name + " (" + (lp.run.name || C.short(lp.run.end)) + ") hattest du " + lp.tasks.length + " Aktionen, die jetzt noch vor dir liegen. Ein Tipp legt sie am selben Wachstums- und Blütetag wieder an.", true) +
@@ -4640,8 +4641,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 35, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 36, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Anzucht und Trockenkammer im Kalender", "Bei „Aktion hinzufügen“ wählst du jetzt zuerst, wofür: ein Zelt, alle Zelte, die Anzucht oder die Trockenkammer. Für die beiden gibt es eigene Aktionen mit eigenen Symbolen."],
     ["Uhrzeit am Termin", "Beim Anlegen einer Aktion kannst du eine Uhrzeit dazugeben. Sie steht dann vor dem Termin. Leer bleibt alles wie bisher."],
     ["Übersicht in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt die Zelte und was ansteht, „Woche“ Termine, Ausblick und Anzucht, „Zahlen“ dein Level, die Zelte in Zahlen und den Strom."],
     ["GrowPilot lernt mit", "Im pH-Schritt steht, wie schnell dein pH zwischen zwei Addbacks steigt. Landet der Addback immer wieder daneben, schlägt die Seite ein passenderes Systemvolumen vor."],
@@ -4969,9 +4971,39 @@ if (typeof module !== "undefined") module.exports = Core;
     prune: '<path d="M26 12L66 68M74 12L34 68"/><circle cx="27" cy="79" r="10"/><circle cx="73" cy="79" r="10"/>',
     train: '<path d="M26 90V56Q26 32 50 32H72M44 32L36 16"/><path d="M82 14V90M72 32H82" opacity=".55"/><circle cx="72" cy="32" r="7" fill="currentColor" stroke="none"/>',
     flush: '<path d="M22 38A28 24 0 0 1 78 38Z" fill="currentColor" fill-opacity=".28"/><path d="M18 38H82M32 52V62M32 76V88M50 52V62M50 76V88M68 52V62M68 76V88"/>',
-    other: '<path d="M60 8L26 56H47L40 92L74 42H53Z" fill="currentColor" fill-opacity=".28"/>'
+    other: '<path d="M60 8L26 56H47L40 92L74 42H53Z" fill="currentColor" fill-opacity=".28"/>',
+    // Stationen (Anzucht, Trockenkammer), wie Actions.GLYPH in der App
+    air: '<path d="M12 34H58A12 12 0 1 0 46 22M12 52H76A12 12 0 1 1 64 64M12 70H44A10 10 0 1 1 34 80"/>',
+    sprout: '<path d="M50 90V46"/><path d="M50 52C50 30 34 20 16 22C16 42 30 52 50 52Z" fill="currentColor" fill-opacity=".28"/><path d="M50 46C50 28 64 16 84 18C84 36 70 46 50 46Z" fill="currentColor" fill-opacity=".28"/>',
+    eye: '<path d="M8 50C24 24 76 24 92 50C76 76 24 76 8 50Z" fill="currentColor" fill-opacity=".2"/><circle cx="50" cy="50" r="13"/>',
+    sparkle: '<path d="M44 12L52 40L80 48L52 56L44 84L36 56L8 48L36 40Z" fill="currentColor" fill-opacity=".28"/><path d="M78 12V28M70 20H86M80 70V82M74 76H86"/>',
+    gear: '<circle cx="50" cy="50" r="14"/><path d="M50 10V24M50 76V90M10 50H24M76 50H90M22 22L32 32M68 68L78 78M78 22L68 32M32 68L22 78"/>',
+    scale: '<path d="M50 14V84M26 84H74M14 30H86"/><path d="M14 30L4 56H28Z" fill="currentColor" fill-opacity=".28"/><path d="M86 30L72 56H96Z" fill="currentColor" fill-opacity=".28"/>',
+    box: '<path d="M14 34L50 16L86 34V70L50 88L14 70Z" fill="currentColor" fill-opacity=".2"/><path d="M14 34L50 52L86 34M50 52V88"/>'
   };
-  const actIcon = (kind, color, px, live) => '<svg class="ai' + (live ? " live k-" + kind : "") + '" viewBox="0 0 100 100" width="' + px + '" height="' + px + '" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" style="color:' + color + ';flex:none" aria-hidden="true">' + (ACT_ICON[kind] || ACT_ICON.other) + "</svg>";
+  // Stations-Arten wie Actions.station in der App (Listen gleich halten); die Art beginnt mit s- bzw. c-, der Termin gehört zu keinem Zelt
+  const ACT_STATIONS = [["seed", "Anzucht"], ["cure", "Trockenkammer"]];
+  const actStation = (id) => id === "seed" ? [
+    ["s-water", "Wasser", "Tank auffüllen", "#4fb3e8", ["Tank auffüllen", "Wasser wechseln", "Nährlösung ansetzen"]],
+    ["s-air", "Lüften", "Haube lüften", "#9ad8e8", []],
+    ["s-stage", "Stufe", "Stufe wechseln", "#5fbf5a", ["Auf Aussaat", "Auf Sämling", "Auf Standby"]],
+    ["s-check", "Kontrolle", "Keimlinge prüfen", "#f2c14e", ["Gekeimt?", "Wurzeln prüfen", "Schimmel prüfen"]],
+    ["s-move", "Umzug", "Ins Zelt umziehen", "#c98a5a", []],
+    ["s-clean", "Reinigen", "Box reinigen", "#7fd0d8", []],
+    ["s-other", "Sonstiges", "Sonstiges", "#f2a93b", []]
+  ] : [
+    ["c-check", "Kontrolle", "Blüten prüfen", "#f2c14e", ["Zweigprobe", "Geruch prüfen", "Schimmel prüfen"]],
+    ["c-prog", "Programm", "Programm wechseln", "#b59cf0", ["Schnellzyklus", "Feinzyklus", "Nur Curen", "Kaltlagerung"]],
+    ["c-trim", "Trimmen", "Trimmen", "#d9dde0", []],
+    ["c-weigh", "Wiegen", "Trockengewicht wiegen", "#9ad8e8", []],
+    ["c-store", "Umlagern", "Umlagern", "#c98a5a", ["In die Dose umlagern", "Feuchtepack wechseln"]],
+    ["c-clean", "Reinigen", "Kammer reinigen", "#7fd0d8", []],
+    ["c-other", "Sonstiges", "Sonstiges", "#f2a93b", []]
+  ];
+  const ACT_ALIAS = { "s-water": "water", "s-move": "repot", "c-trim": "prune", "s-other": "other", "c-other": "other", "s-air": "air", "s-stage": "sprout", "s-check": "eye", "s-clean": "sparkle", "c-check": "eye", "c-prog": "gear", "c-weigh": "scale", "c-store": "box", "c-clean": "sparkle" };
+  const actStationOf = (kind) => /^s-/.test(kind || "") ? "seed" : /^c-/.test(kind || "") ? "cure" : "";
+  const actIsOther = (kind) => kind === "other" || /-other$/.test(kind || "");
+  const actIcon = (kind, color, px, live) => '<svg class="ai' + (live ? " live k-" + kind : "") + '" viewBox="0 0 100 100" width="' + px + '" height="' + px + '" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" style="color:' + color + ';flex:none" aria-hidden="true">' + (ACT_ICON[ACT_ALIAS[kind] || kind] || ACT_ICON.other) + "</svg>";
   const actKinds = (soil) => [
     ["water", "Wasser", "Wasser", "#4fb3e8", soil ? ["Gießen", "Nur Wasser", "Blätter besprühen"] : ["Wasserwechsel", "Tank reinigen", "Blätter besprühen"]],
     ["feed", "Dünger", "Nährstoffe", "#5fbf5a", soil ? ["Düngen", "Top-Dressing", "Blattdüngung"] : ["Addback", "Blattdüngung"]],
@@ -4982,22 +5014,24 @@ if (typeof module !== "undefined") module.exports = Core;
     ["flush", "Spülen", "Spülen", "#7fd0d8", []],
     ["other", "Sonstiges", "Sonstiges", "#f2a93b", []]
   ];
-  const actColor = (kind) => (actKinds(false).find((k) => k[0] === kind) || [])[3] || "#e24d8b";
+  const actColor = (kind) => (actKinds(false).concat(actStation("seed"), actStation("cure")).find((k) => k[0] === kind) || [])[3] || "#e24d8b";
   const actForm = (t, sel, past) => {
     if (!ui.actOpen) return '<button class="btn" data-act="actopen" style="margin-top:10px">Aktion hinzufügen</button>';
-    const tents = calTents(t), target = ui.actTent === "" ? null : tents.find((x) => x.id === ui.actTent) || t;
-    const kinds = actKinds(C.isSoil(target || t)), ch = kinds.find((k) => k[0] === ui.actKind);
+    const st = /^@/.test(ui.actTent || "") ? ui.actTent.slice(1) : "", stName = (ACT_STATIONS.find((x) => x[0] === st) || [])[1] || "";
+    const tents = calTents(t), target = st || ui.actTent === "" ? null : tents.find((x) => x.id === ui.actTent) || t;
+    const kinds = st ? actStation(st) : actKinds(C.isSoil(target || t)), ch = kinds.find((k) => k[0] === ui.actKind);
+    // Wofür: Zelte, alle Zelte, Anzucht, Trockenkammer (steht oben, weil die Kacheln davon abhängen)
+    const whoPills = '<p class="hint" style="color:var(--accent);font-weight:600;margin-top:12px">Wofür?</p>' + pills("acttent", tents.map((x) => [x.id, x.name]).concat(tents.length > 1 ? [["", "Alle Zelte"]] : [], ACT_STATIONS.map((x) => ["@" + x[0], x[1]])), st ? "@" + st : target ? target.id : "");
     const just = ui.actJust; ui.actJust = "";
-    let h = '<p class="hint" style="color:var(--accent);font-weight:700;margin-top:14px">Neue Aktion · ' + esc(C.short(sel)) + '</p><div class="acts' + (just === "open" ? " pop" : "") + (ch ? " picked" : "") + '">' + kinds.map((k, i) => '<button data-act="actkind" data-v="' + k[0] + '" class="' + (k[0] === ui.actKind ? "on" : "") + '" style="--c:' + k[3] + ";--i:" + i + '">' + actIcon(k[0], k[3], 30, k[0] === ui.actKind) + "<span>" + k[1] + "</span></button>").join("") + "</div>";
+    let h = '<p class="hint" style="color:var(--accent);font-weight:700;margin-top:14px">Neue Aktion · ' + esc(C.short(sel)) + "</p>" + whoPills + '<div class="acts' + (just === "open" ? " pop" : "") + (ch ? " picked" : "") + '">' + kinds.map((k, i) => '<button data-act="actkind" data-v="' + k[0] + '" class="' + (k[0] === ui.actKind ? "on" : "") + '" style="--c:' + k[3] + ";--i:" + i + '">' + actIcon(k[0], k[3], 30, k[0] === ui.actKind) + "<span>" + k[1] + "</span></button>").join("") + "</div>";
     if (!ch) return h + hint("Tipp an, was ansteht.") + '<button class="ghost" data-act="actclose">Abbrechen</button>';
-    const title = ch[0] === "other" ? (ui.actText || "").trim() || ch[2] : ui.actSub || ch[2];
-    h += '<div class="acthero' + (just === "kind" ? " pop" : "") + '" style="--c:' + ch[3] + '"><i>' + actIcon(ch[0], ch[3], 38, true) + "</i><div><b>" + esc(title) + "</b><small>" + esc(C.long(sel) + " · " + (target ? target.name : "alle Zelte")) + "</small></div></div>";
+    const title = actIsOther(ch[0]) ? (ui.actText || "").trim() || ch[2] : ui.actSub || ch[2];
+    h += '<div class="acthero' + (just === "kind" ? " pop" : "") + '" style="--c:' + ch[3] + '"><i>' + actIcon(ch[0], ch[3], 38, true) + "</i><div><b>" + esc(title) + "</b><small>" + esc(C.long(sel) + " · " + (stName || (target ? target.name : "alle Zelte"))) + "</small></div></div>";
     if (ch[4].length) h += '<p class="hint" style="color:var(--accent);font-weight:600">Was genau?</p><div class="pills' + (just === "kind" ? " pop" : "") + '" style="flex-wrap:wrap">' + ch[4].map((n, i) => '<button style="--i:' + (i + 1) + '" class="pill ' + (ui.actSub === n ? "on" : "") + '" data-act="actsub" data-v="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div>";
-    if (ch[0] === "other") h += field("Was steht an?", "ui.actText", ui.actText || "", { mode: "text", ph: "z. B. Stecklinge schneiden" });
+    if (actIsOther(ch[0])) h += field("Was steht an?", "ui.actText", ui.actText || "", { mode: "text", ph: "z. B. Stecklinge schneiden" });
     h += field("Beschreibung (freiwillig)", "ui.actNote", ui.actNote || "", { mode: "text", ph: "z. B. nur die großen Fächerblätter" });
     h += field("Uhrzeit (freiwillig, leer = ganztägig)", "ui.actTime", ui.actTime || "", { type: "time", mode: "text" });
     const ev = +ui.actEvery || 0, tm = ui.actTimes || 4;
-    if (tents.length > 1) h += '<p class="hint" style="color:var(--accent);font-weight:600;margin-top:12px">Für welches Zelt?</p>' + pills("acttent", tents.map((x) => [x.id, x.name]).concat([["", "Alle"]]), target ? target.id : "");
     h += '<p class="hint" style="color:var(--accent);font-weight:600;margin-top:12px">Wiederholen</p>' + pills("actevery", [[0, "Einmal"], [1, "Täglich"], [2, "Alle 2 Tage"], [3, "Alle 3 Tage"], [7, "Wöchentlich"], [14, "Alle 2 Wochen"]], ev) +
       (ev ? '<div class="row" style="align-items:center;margin-top:8px"><span style="flex:1;font-size:14px">' + tm + "-mal, zuletzt am " + esc(C.short(C.addDays(sel, ev * (tm - 1)))) + '</span><button class="round" data-act="acttimes" data-v="-1" aria-label="Einmal weniger">−</button><button class="round" data-act="acttimes" data-v="1" aria-label="Einmal mehr">+</button></div>' : "");
     return h + '<div class="row" style="flex-wrap:wrap;margin-top:10px">' + (past ? "" : '<button class="ghost" data-act="actsave" data-v="plan">Planen</button>') + '<button class="ghost" data-act="actsave" data-v="done">Schon erledigt</button><button class="ghost" data-act="actclose">Abbrechen</button></div>';
@@ -5536,17 +5570,18 @@ if (typeof module !== "undefined") module.exports = Core;
     actopen() { ui.actTent = undefined; ui.actOpen = true; ui.actKind = ""; ui.actSub = ""; ui.actJust = "open"; render(); },
     actclose() { ui.actOpen = false; render(); },
     actkind(v) { ui.actKind = ui.actKind === v ? "" : v; ui.actSub = ""; ui.actJust = "kind"; render(); },
-    acttent(v) { ui.actTent = v; render(); },
+    acttent(v) { if (/^@/.test(v) || /^@/.test(ui.actTent || "")) { ui.actKind = ""; ui.actSub = ""; } ui.actTent = v; render(); },
     actevery(v) { ui.actEvery = +v; render(); },
     acttimes(v) { ui.actTimes = Math.min(30, Math.max(2, (ui.actTimes || 4) + +v)); render(); },
     actsub(v) { ui.actSub = ui.actSub === v ? "" : v; render(); },
     actsave(v) {
-      const forTent = ui.actTent === "" ? "" : (state.tents.find((x) => x.id === ui.actTent) || T()).id;
-      const k = actKinds(C.isSoil(state.tents.find((x) => x.id === forTent) || T())).find((x) => x[0] === ui.actKind); if (!k) return;
-      const title = k[0] === "other" ? (ui.actText || "").trim().slice(0, 80) : ui.actSub || k[2];
+      const st = /^@/.test(ui.actTent || "") ? ui.actTent.slice(1) : "";
+      const forTent = st || ui.actTent === "" ? "" : (state.tents.find((x) => x.id === ui.actTent) || T()).id;
+      const k = (st ? actStation(st) : actKinds(C.isSoil(state.tents.find((x) => x.id === forTent) || T()))).find((x) => x[0] === ui.actKind); if (!k) return;
+      const title = actIsOther(k[0]) ? (ui.actText || "").trim().slice(0, 80) : ui.actSub || k[2];
       if (!title) return toast("Erst eintragen, was ansteht.");
       const note = (ui.actNote || "").trim().slice(0, 120), done = v === "done";
-      const time = clockOf(ui.actTime);
+      const time = hhmmOf(ui.actTime);
       ui.actOpen = false; ui.actText = ""; ui.actNote = ""; ui.actTime = "";
       const ev = +ui.actEvery || 0, count = ev ? ui.actTimes || 4 : 1, start = C.parseDate(ui.calSel), batch = C.newId("k");
       ui.actEvery = 0;
