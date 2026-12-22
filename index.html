@@ -4213,7 +4213,9 @@ if (typeof module !== "undefined") module.exports = Core;
   const calTents = (t) => state.tents.filter((x) => C.isActive(x) || x.id === t.id);
   const calColor = (x, i) => (ACCENTS.find((a) => a[0] === (x.accent || "")) || ACCENTS[0])[2] || TENT_COLORS[i % TENT_COLORS.length];
   const entryShort = (e) => (e.soil ? "Gegossen · " + C.fmt(e.vol, 1) + " L" + (e.sum > 0 ? " mit Dünger" : ", nur Wasser") : e.sum > 0 ? "Addback · " + C.volumeText(e.sum) + " · EC " + C.fmt(e.actual, 2) + " → " + C.fmt(e.target, 2) : e.change ? "Wasserwechsel" : "Messung · EC " + C.fmt(e.actual, 2));
-  const taskItem = (k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + (k.done && ui.justDone === k.id ? " pop" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i>" + (k.kind ? '<i class="actbadge" style="--c:' + actColor(k.kind) + '">' + actIcon(k.kind, actColor(k.kind), 22) + "</i>" : "") + "<div><b>" + esc(k.title) + "</b>" + (k.note ? hint(k.note) : "") + '</div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>';
+  // Uhrzeit eines Termins („HH:MM“, leer = ganztägig); nur gültige Zeiten
+  const clockOf = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "").trim()) ? String(v).trim() : "");
+  const taskItem = (k) => '<div class="item" data-swr="taskdone" data-v="' + esc(k.id) + '"><button class="check ' + (k.done ? "on" : "") + (k.done && ui.justDone === k.id ? " pop" : "") + '" data-act="taskdone" data-v="' + esc(k.id) + '" style="flex:1;padding:0"><i>' + (k.done ? "✓" : "") + "</i>" + (k.kind ? '<i class="actbadge" style="--c:' + actColor(k.kind) + '">' + actIcon(k.kind, actColor(k.kind), 22) + "</i>" : "") + "<div><b>" + esc((clockOf(k.time) ? clockOf(k.time) + " · " : "") + k.title) + "</b>" + (k.note ? hint(k.note) : "") + '</div></button><button class="x" data-act="deltask" data-v="' + esc(k.id) + '" aria-label="Aufgabe löschen">✕</button></div>';
   function renderCal(t) {
     const t0 = C.today();
     if (!ui.calMonth) ui.calMonth = new Date(t0.getFullYear(), t0.getMonth(), 1);
@@ -4638,8 +4640,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 34, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 35, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Uhrzeit am Termin", "Beim Anlegen einer Aktion kannst du eine Uhrzeit dazugeben. Sie steht dann vor dem Termin. Leer bleibt alles wie bisher."],
     ["Übersicht in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt die Zelte und was ansteht, „Woche“ Termine, Ausblick und Anzucht, „Zahlen“ dein Level, die Zelte in Zahlen und den Strom."],
     ["GrowPilot lernt mit", "Im pH-Schritt steht, wie schnell dein pH zwischen zwei Addbacks steigt. Landet der Addback immer wieder daneben, schlägt die Seite ein passenderes Systemvolumen vor."],
     ["Sorten-Gedächtnis", "Im Plan und im Steckbrief steht, wie lange eine Sorte bei dir wirklich blüht, wie stark sie sich streckt und wann sie keimt. Im Archiv neu: „Was hat gewirkt?“."],
@@ -4992,6 +4995,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (ch[4].length) h += '<p class="hint" style="color:var(--accent);font-weight:600">Was genau?</p><div class="pills' + (just === "kind" ? " pop" : "") + '" style="flex-wrap:wrap">' + ch[4].map((n, i) => '<button style="--i:' + (i + 1) + '" class="pill ' + (ui.actSub === n ? "on" : "") + '" data-act="actsub" data-v="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div>";
     if (ch[0] === "other") h += field("Was steht an?", "ui.actText", ui.actText || "", { mode: "text", ph: "z. B. Stecklinge schneiden" });
     h += field("Beschreibung (freiwillig)", "ui.actNote", ui.actNote || "", { mode: "text", ph: "z. B. nur die großen Fächerblätter" });
+    h += field("Uhrzeit (freiwillig, leer = ganztägig)", "ui.actTime", ui.actTime || "", { type: "time", mode: "text" });
     const ev = +ui.actEvery || 0, tm = ui.actTimes || 4;
     if (tents.length > 1) h += '<p class="hint" style="color:var(--accent);font-weight:600;margin-top:12px">Für welches Zelt?</p>' + pills("acttent", tents.map((x) => [x.id, x.name]).concat([["", "Alle"]]), target ? target.id : "");
     h += '<p class="hint" style="color:var(--accent);font-weight:600;margin-top:12px">Wiederholen</p>' + pills("actevery", [[0, "Einmal"], [1, "Täglich"], [2, "Alle 2 Tage"], [3, "Alle 3 Tage"], [7, "Wöchentlich"], [14, "Alle 2 Wochen"]], ev) +
@@ -5542,11 +5546,12 @@ if (typeof module !== "undefined") module.exports = Core;
       const title = k[0] === "other" ? (ui.actText || "").trim().slice(0, 80) : ui.actSub || k[2];
       if (!title) return toast("Erst eintragen, was ansteht.");
       const note = (ui.actNote || "").trim().slice(0, 120), done = v === "done";
-      ui.actOpen = false; ui.actText = ""; ui.actNote = "";
+      const time = clockOf(ui.actTime);
+      ui.actOpen = false; ui.actText = ""; ui.actNote = ""; ui.actTime = "";
       const ev = +ui.actEvery || 0, count = ev ? ui.actTimes || 4 : 1, start = C.parseDate(ui.calSel), batch = C.newId("k");
       ui.actEvery = 0;
       // Bei einer Serie gilt „Schon erledigt“ nur für den ersten Termin
-      change((s) => { for (let i = 0; i < count; i++) s.tasks.push({ id: i ? batch + "w" + i : batch, date: C.iso(C.addDays(start, ev * i)), title, tent: forTent, done: done && i === 0, remind: !(done && i === 0), kind: k[0], note }); }, count > 1 ? count + " Termine angelegt" : done ? "Eingetragen" : "Aktion geplant");
+      change((s) => { for (let i = 0; i < count; i++) s.tasks.push({ id: i ? batch + "w" + i : batch, date: C.iso(C.addDays(start, ev * i)), title, tent: forTent, done: done && i === 0, remind: !(done && i === 0), kind: k[0], note }); if (time) s.tasks[s.tasks.length - 1].time = time; }, count > 1 ? count + " Termine angelegt" : done ? "Eingetragen" : "Aktion geplant");
     },
     gotri(v) { if (v && state.cur !== v) state.cur = v; ui.tab = "today"; ui.fresh = true; render(); setTimeout(() => { const h = [...document.querySelectorAll(".foldhead,.card h2")].find((e) => /Erntefenster/.test(e.textContent)); if (h) { if (h.classList.contains("foldhead") && h.getAttribute("aria-expanded") === "false") h.click(); const h2 = [...document.querySelectorAll(".foldhead,.card h2")].find((e) => /Erntefenster/.test(e.textContent)); (h2 || h).scrollIntoView({ block: "start", behavior: "smooth" }); } }, 60); },
     lessonsdays(v) { ui.plan.days = v; planRe(); toast("Blütezeit übernommen: " + v + " Tage"); },
