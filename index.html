@@ -2775,6 +2775,14 @@ const Core = (function () {
         const every = num(t.changeDays) || 0;
         if (every > 0 && lastChange) out.push({ id: "cint" + t.id, tent: t.id, title: "Wasserwechsel fällig · " + t.name, text: "Der letzte war am " + short(lastChange.ts) + ".", from: dateOf(lastChange.ts).getTime() + every * DAY, until: 0, warn: true });
       }
+      // Umstellen auf Blüte: drei Tage vorher ans Wasser denken, am Tag selbst ans Licht (wie Logic.reminders in der App)
+      const flip = t.auto ? null : (milestones(t).find((m) => m.kind === "flip") || {}).date;
+      if (flip) {
+        const from = addDays(flip, -3).getTime(), ro = water(s.water).isRo ? "Osmosewasser" : "Frischwasser", vol = num(t.vol);
+        out.push(isSoil(t) ? { id: "f3" + t.id, tent: t.id, title: "In 3 Tagen auf Blüte umstellen · " + t.name, text: "Geplant für den " + short(flip) + ".", from, until: from } :
+          { id: "f3" + t.id, tent: t.id, title: ro + " bereitstellen · " + t.name, text: "In 3 Tagen, am " + short(flip) + ", stellst du auf Blüte um." + (vol > 0 ? " Für einen vollen Wasserwechsel brauchst du rund " + fmt(vol, 0) + " L " + ro + "." : " Denk an genug " + ro + " für den Wasserwechsel."), from, until: from });
+        out.push({ id: "f0" + t.id, tent: t.id, title: "Auf Blüte umstellen · " + t.name, text: "Heute ist der geplante Tag: Licht auf " + (t.hFlower || "12") + " Stunden stellen" + (isSoil(t) ? "." : " und das Wasser wechseln."), from: flip.getTime(), until: flip.getTime() });
+      }
       if (h) {
         out.push({ id: "h3" + t.id, tent: t.id, title: "Ernte in 3 Tagen · " + t.name, text: "Erntetermin am " + short(h.date) + ".", from: h.date.getTime() - 3 * DAY, until: h.date.getTime() - 3 * DAY });
         out.push({ id: "h0" + t.id, tent: t.id, title: "Erntetermin heute · " + t.name, text: "Trichome prüfen.", from: h.date.getTime(), until: h.date.getTime() });
@@ -4669,9 +4677,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 37, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 38, NEWS_KEY = "growpilot-news";
   const NEWS = [
-    ["Blüte und Ernte im Kalender", "Oben im Kalender steht jetzt, wann du auf Blüte umstellst und wann die Ernte ansteht, je Zelt mit den Tagen bis dahin. Eine Raute markiert beide Tage auch in Woche und Monat."],
+    ["Blüte und Ernte im Kalender", "Oben im Kalender steht jetzt, wann du auf Blüte umstellst und wann die Ernte ansteht, je Zelt mit den Tagen bis dahin. Eine Raute markiert beide Tage auch in Woche und Monat. Drei Tage vor dem Umstellen steht in der Übersicht, dass du genug Osmosewasser brauchst."],
     ["Anzucht und Trockenkammer im Kalender", "Bei „Aktion hinzufügen“ wählst du jetzt zuerst, wofür: ein Zelt, alle Zelte, die Anzucht oder die Trockenkammer. Für die beiden gibt es eigene Aktionen mit eigenen Symbolen."],
     ["Uhrzeit am Termin", "Beim Anlegen einer Aktion kannst du eine Uhrzeit dazugeben. Sie steht dann vor dem Termin. Leer bleibt alles wie bisher."],
     ["Übersicht in drei Ansichten", "Oben schaltest du um: „Jetzt“ zeigt die Zelte und was ansteht, „Woche“ Termine, Ausblick und Anzucht, „Zahlen“ dein Level, die Zelte in Zahlen und den Strom."],
