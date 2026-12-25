@@ -2482,6 +2482,8 @@ const Core = (function () {
   // Regel des Nutzers: spätestens 2,5 Wochen (18 Tage) vor der Ernte neu ansetzen = 21 Tage Anzucht, davon 3 Tage, in denen das Zelt gereinigt wird (seit 16.12.2026)
   const REACH_NURSE = 21, REACH_GAP = 3, REACH_DRY = 10; // REACH_DRY: Trocknen im Zelt, Faustregel
   const tentSlots = (t) => { const n = parseInt(t.slots, 10); return n > 0 ? Math.min(99, n) : Math.max(1, (t.strains || []).reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0)); };
+  // Nach dem Abschließen stehen die Sorten am Durchgang, nicht mehr am Zelt; die Plätze bleiben erhalten (wie Logic.archive in der App)
+  const clearRun = (t) => { t.slots = String(tentSlots(t)); t.strains = []; };
   /**
    * Sorten-Bestenliste EINES Zelts (wie `Rank.rows` in der App): je Sorte der Schnitt Gramm je Pflanze über die abgeschlossenen Durchgänge mit
    * eingetragenem Ertrag, beste zuerst. Je Zelt gewertet, weil ein kleines Zelt sonst unfair abschneidet.
@@ -3151,7 +3153,7 @@ const Core = (function () {
 
   return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -5534,7 +5536,7 @@ if (typeof module !== "undefined") module.exports = Core;
           s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
           s.trichomes.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
           s.heights.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
-          cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
+          C.clearRun(cur); cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
         }, "Ernte eingetragen, das Zelt ist frei");
         burst(); window.scrollTo(0, 0); return;
       }
@@ -5664,7 +5666,7 @@ if (typeof module !== "undefined") module.exports = Core;
         s.entries.forEach((e) => { if (e.tent === t.id && !e.run) e.run = id; });
         s.trichomes.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
         s.heights.forEach((x) => { if (x.tent === t.id && !x.run) x.run = id; });
-        const cur = C.tentOf(s); cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
+        const cur = C.tentOf(s); C.clearRun(cur); cur.harvestTs = 0; cur.wet = []; cur.seedCost = ""; cur.soilCost = ""; cur.vegStart = ""; cur.flowerStart = ""; cur.stage = "Veg"; cur.week = C.isSoil(cur) ? "1" : "Initial";
       }, "Durchgang abgeschlossen");
     },
     waymore(v) { ui.wayMore = ui.wayMore === v ? "" : v; render(); },
