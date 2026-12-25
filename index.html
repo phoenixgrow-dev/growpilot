@@ -1015,6 +1015,27 @@ body:has(main.fresh) .nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.7
 .mstep>b.harvest,.msline.harvest{color:#ffe08a}
 .msline{font-weight:700;margin:0 0 10px}
 .msline .ms{margin-right:8px}
+
+/* 25.12.2026: Kachel daneben, Vergleich mit dem letzten Mal, Grow-Jahr, Einzug */
+.tile.bad{background:color-mix(in srgb,var(--red) 16%,var(--input));border-color:color-mix(in srgb,var(--red) 70%,transparent)}
+.tile.bad span{color:var(--ink);font-weight:600}
+.then{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.then small{display:block;color:var(--muted);font-size:12px}.then b{font-size:14px;font-weight:600}
+.yteaser{display:block;width:100%;text-align:left;margin:0 0 14px;padding:26px 20px;border-radius:24px;border:1px solid var(--line);color:#fff;background:radial-gradient(circle at 85% 10%,#9be15d66,transparent 55%),radial-gradient(circle at 60% 120%,#f2a93b55,transparent 60%),#12301f}
+.yteaser b{display:block;font-size:21px;font-weight:900}.yteaser span{font-size:14px;opacity:.8}
+.ystory{position:fixed;inset:0;z-index:95;color:#fff;background:radial-gradient(circle at 80% 15%,#9be15d55,transparent 55%),radial-gradient(circle at 20% 90%,#f2a93b33,transparent 55%),#0b1a10;user-select:none;-webkit-user-select:none}
+.ybars{position:absolute;left:14px;right:64px;top:calc(22px + env(safe-area-inset-top));display:flex;gap:4px}
+.ybars i{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}.ybars u{display:block;height:100%;width:0;background:#fff}
+.ybars .full u{width:100%}.ybars .run u{animation:ybar 7s linear forwards}@keyframes ybar{to{width:100%}}
+.yx{position:absolute;right:10px;top:calc(4px + env(safe-area-inset-top));width:44px;height:44px;border:0;background:none;color:#fff;font-size:18px}
+.ypage{position:absolute;left:24px;right:24px;bottom:calc(64px + env(safe-area-inset-bottom));animation:yin .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes yin{from{opacity:0;transform:translateY(26px)}}
+.ypage em{display:block;font-style:normal;font-size:17px;font-weight:600;opacity:.8}.ypage strong{display:block;font-size:54px;line-height:1.08;font-weight:900;overflow-wrap:anywhere}
+.ypage .yy{font-size:104px;color:#9be15d}.ypage p{margin:8px 0 0;font-size:17px;line-height:1.4}.ypage .yrun{color:#9be15d;font-weight:700;margin-top:2px}
+.ymiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;margin-top:14px;text-align:center}.ymiles .mbadge{display:block;margin:0 auto 4px}.movein{background:rgba(4,12,7,.94)}.ymiles b{display:block;font-size:12.5px;line-height:1.3}
+.movein .mplant{width:190px;transform-origin:50% 100%;animation:mgrow 1.6s cubic-bezier(.2,.9,.3,1.1) both}.movein .mplant svg{width:100%;height:auto}
+@keyframes mgrow{from{transform:scale(.15);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ypage,.movein .mplant{animation:none}}
 </style>
 </head>
 <body>
@@ -2483,7 +2504,7 @@ const Core = (function () {
   const REACH_NURSE = 21, REACH_GAP = 3, REACH_DRY = 10; // REACH_DRY: Trocknen im Zelt, Faustregel
   const tentSlots = (t) => { const n = parseInt(t.slots, 10); return n > 0 ? Math.min(99, n) : Math.max(1, (t.strains || []).reduce((a, x) => a + (parseInt(x.count, 10) || 0), 0)); };
   // Nach dem Abschließen stehen die Sorten am Durchgang, nicht mehr am Zelt; die Plätze bleiben erhalten (wie Logic.archive in der App)
-  const clearRun = (t) => { t.slots = String(tentSlots(t)); t.strains = []; };
+  const clearRun = (t) => { t.flip = ""; t.slots = String(tentSlots(t)); t.strains = []; };
   /**
    * Sorten-Bestenliste EINES Zelts (wie `Rank.rows` in der App): je Sorte der Schnitt Gramm je Pflanze über die abgeschlossenen Durchgänge mit
    * eingetragenem Ertrag, beste zuerst. Je Zelt gewertet, weil ein kleines Zelt sonst unfair abschneidet.
@@ -2601,6 +2622,39 @@ const Core = (function () {
       ["Erste Ernte", "Den ersten Durchgang abgeschlossen", s.runs.length > 0], ["Fünf Ernten", "Fünf Durchgänge im Archiv", s.runs.length >= 5], ["250 Gramm", "Ein Durchgang mit mindestens 250 g", bestRun >= 250], ["500 Gramm", "Ein Durchgang mit mindestens 500 g", bestRun >= 500],
       ["1 g je Watt", "Ein Durchgang mit mindestens 1,0 g je Watt", bestW >= 1], ["1,5 g je Watt", "Ein Durchgang mit mindestens 1,5 g je Watt", bestW >= 1.5], ["Geteilt", "Einen Durchgang von jemand anderem geladen", s.shared.length > 0]].map((b) => ({ title: b[0], text: b[1], done: !!b[2] }));
   }
+  // Umstell-Tag geführt (25.12.2026, wie Flip in der App): t.flip = Tag des wirklichen Umstellens (JJJJ-MM-TT) oder "aus" = ausgeblendet
+  const flipDate = (t) => parseDate(t.flip) || (milestones(t).find((m) => m.kind === "flip") || {}).date || null;
+  function flipSteps(s, t) {
+    const d = flipDate(t); if (!d) return [false, false, false];
+    const from = addDays(d, -2).getTime();
+    return [isSoil(t) || current(s, t.id).some((e) => e.change && e.ts >= from), !!parseDate(t.flip), (s.heights || []).some((h) => h.tent === t.id && !h.run && h.ts >= from)];
+  }
+  function flipShow(s, t) {
+    if (t.auto || !isActive(t) || t.flip === "aus") return false;
+    const d = flipDate(t); if (!d) return false;
+    const age = Math.round((today().getTime() - d.getTime()) / DAY);
+    if (!parseDate(t.flip)) return age >= 0 && age <= 3;
+    return age === 0 || (age >= 1 && age <= 2 && flipSteps(s, t).some((x) => !x));
+  }
+  /** Höhe am selben Tag des letzten Durchgangs in diesem Zelt (höchstens drei Tage daneben), dazu die eigene letzte Höhe. */
+  function thenHeight(s, t) {
+    const st = parseDate(t.vegStart); if (!st) return null;
+    const day = Math.round((today().getTime() - st.getTime()) / DAY); if (day < 0) return null;
+    const old = s.runs.filter((r) => r.tent === t.id && !r.photoOnly && parseDate(r.vegStart)).sort((a, b) => b.end - a.end)[0]; if (!old) return null;
+    const want = addDays(parseDate(old.vegStart), day).getTime(); if (want > old.end) return null;
+    const off = (h) => Math.abs(h.ts - want - DAY / 2) / DAY;
+    const h = (s.heights || []).filter((x) => x.run === old.id).sort((a, b) => off(a) - off(b))[0]; if (!h || off(h) > 3.5) return null;
+    const mine = (s.heights || []).filter((x) => x.tent === t.id && !x.run).sort((a, b) => b.ts - a.ts)[0];
+    return { day: day + 1, cm: h.cm, now: mine && Date.now() - mine.ts < 4 * DAY ? mine.cm : null };
+  }
+  /** „Dein Grow-Jahr“: Zahlen für die Seiten zum Durchtippen; null, wenn es in dem Jahr nichts gab. */
+  function yearStory(s, year) {
+    const inY = (ts) => ts > 0 && dateOf(ts).getFullYear() === year, es = s.entries.filter((e) => inY(e.ts) && s.tents.some((t) => t.id === e.tent)), sum = years(s).find((y) => y.year === year) || null;
+    if (!es.length && !sum) return null;
+    return { year, sum, entries: es.length, addbacks: es.filter((e) => e.sum > 0 && !e.soil).length, ml: es.reduce((a, e) => a + (e.sum || 0), 0), miles: MILES.filter((m) => inY((s.miles || {})[m[0] || m.id])),
+      running: s.tents.filter(isActive).map((t) => { const p = phaseNow(t); return t.name + (p ? " · " + stageName(p.stage) + " Tag " + p.day : ""); }) };
+  }
+  const yearSeason = (d) => (d.getMonth() === 11 && d.getDate() >= 25 ? d.getFullYear() : d.getMonth() === 0 && d.getDate() <= 6 ? d.getFullYear() - 1 : 0);
   function years(s) {
     const by = {};
     s.runs.filter((r) => !r.photoOnly).forEach((r) => { const y = dateOf(r.end).getFullYear(); (by[y] = by[y] || []).push(r); });
@@ -2778,7 +2832,7 @@ const Core = (function () {
         if (every > 0 && lastChange) out.push({ id: "cint" + t.id, tent: t.id, title: "Wasserwechsel fällig · " + t.name, text: "Der letzte war am " + short(lastChange.ts) + ".", from: dateOf(lastChange.ts).getTime() + every * DAY, until: 0, warn: true });
       }
       // Umstellen auf Blüte: drei Tage vorher ans Wasser denken, am Tag selbst ans Licht (wie Logic.reminders in der App)
-      const flip = t.auto ? null : (milestones(t).find((m) => m.kind === "flip") || {}).date;
+      const flip = t.auto || t.flip ? null : (milestones(t).find((m) => m.kind === "flip") || {}).date;
       if (flip) {
         const from = addDays(flip, -3).getTime(), ro = water(s.water).isRo ? "Osmosewasser" : "Frischwasser", vol = num(t.vol);
         out.push(isSoil(t) ? { id: "f3" + t.id, tent: t.id, title: "In 3 Tagen auf Blüte umstellen · " + t.name, text: "Geplant für den " + short(flip) + ".", from, until: from } :
@@ -3153,7 +3207,7 @@ const Core = (function () {
 
   return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
+    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, flipDate, flipSteps, flipShow, thenHeight, yearStory, yearSeason, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3870,7 +3924,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (!ys.length) return "";
     const y = ys[Math.min(ys.length - 1, ui.year || 0)];
     return card("Jahresrückblick", (ys.length > 1 ? pills("year", ys.map((x, i) => [i, x.year]), ui.year || 0) : hint("Dein Jahr " + y.year + " auf einen Blick.")) + '<div class="row" style="margin-top:10px">' + stat(C.fmt(y.grams, 0) + " g", "Ertrag in " + y.year) + stat(String(y.runs), y.runs === 1 ? "Durchgang" : "Durchgänge") + '</div><div class="row">' + (y.kwh > 0 ? stat(C.fmt(y.kwh, 0) + " kWh", "Lichtstrom") : "") + (y.cost != null ? stat(C.fmt(y.cost, 0) + " €", "Kosten gesamt") : "") + "</div>" +
-      (y.best ? hint("Bester Durchgang: " + y.best + " mit " + C.fmt(y.bestG, 0) + " g", true) : "") + (y.strain ? hint("Beste Sorte: " + y.strain + " mit " + C.fmt(y.strainG, 0) + " g je Pflanze", true) : ""));
+      (y.best ? hint("Bester Durchgang: " + y.best + " mit " + C.fmt(y.bestG, 0) + " g", true) : "") + (y.strain ? hint("Beste Sorte: " + y.strain + " mit " + C.fmt(y.strainG, 0) + " g je Pflanze", true) : "") + '<button class="ghost" style="margin-top:10px" data-act="yearstory" data-v="' + y.year + '">' + y.year + " als Rückblick ansehen</button>");
   }
   // ------------------------------------------------------------ Erfolge: Level, Können, Meilensteine, Kollegen (wie Level.kt)
   const scoreCol = (v) => (v >= 80 ? "var(--lime, #9be15d)" : v >= 55 ? "#f2a93b" : "#eb6263");
@@ -4117,7 +4171,7 @@ if (typeof module !== "undefined") module.exports = Core;
   // ------------------------------------------------------------ Übersicht (Startseite): alle Zelte und die nächsten sieben Tage
   // Übersicht in drei Ansichten wie in der App (21.12.2026): Jetzt (Zelte, Fälliges, Kloni) · Woche (Termine, Ausblick, Anzucht) · Zahlen (Level, Strom, Wissen)
   const HOME_VIEWS = [["now", "Jetzt"], ["week", "Woche"], ["nums", "Zahlen"]];
-  const renderHome = () => folding("home", ["Jetzt zu tun", "Erfolge", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage", "Ausblick", "Wissen", "Zelte in Zahlen"], () => {
+  const renderHome = () => folding("home", ["Jetzt zu tun", "Umstellen auf Blüte", "Erfolge", "Durchgang planen", "Kloni meint", "Weg zur Ernte", "Trocknung", "Curen", "Anzucht", "Strom gesamt", "Die nächsten 7 Tage", "Ausblick", "Wissen", "Zelte in Zahlen"], () => {
     const v = HOME_VIEWS.some((x) => x[0] === ui.homeView) ? ui.homeView : "now", n = HOME_VIEWS.findIndex((x) => x[0] === v), b = homeBody(), open = state.tasks.filter((k) => !k.done && k.date >= C.iso(C.today()) && k.date <= C.iso(C.addDays(C.today(), 6))).length;
     return '<div class="seg logseg" id="homeseg" style="--n:' + n + '"><i class="logthumb"></i>' + HOME_VIEWS.map((x) => '<button data-act="homeview" data-v="' + x[0] + '" class="' + (x[0] === v ? "on" : "") + '">' + x[1] + (x[0] === "week" && open ? " · " + open : "") + "</button>").join("") + '</div><div class="logv homev' + (ui.homeJust ? " in" : "") + '">' + b[v] + "</div>";
   }, false);
@@ -4146,6 +4200,54 @@ if (typeof module !== "undefined") module.exports = Core;
         (last ? hint("Letzter Eintrag " + C.ago(last.ts) + ".") : hint("Noch kein Eintrag in diesem Durchgang."));
     }).join(""));
   }
+  // pH eines Eintrags: „8,1 → 5,9“ mit Endwert; nach einer Zugabe ohne Endwert steht dabei, dass es der Wert davor war (wie phText in der App)
+  const phText = (e) => { const a = e.ph, b = e.phAfter; return a != null && b != null && a !== b ? " · pH " + C.fmt(a, 1) + " → " + C.fmt(b, 1) : b != null ? " · pH " + C.fmt(b, 1) : a == null ? "" : (e.sum > 0 || e.bal > 0 || e.phDown > 0 ? " · pH davor " : " · pH ") + C.fmt(a, 1); };
+  // Umstell-Tag geführt (wie FlipCard in der App, ohne Foto): Wasser und Höhe haken sich selbst ab, das Licht setzt den Blüte-Start
+  function flipCard(t) {
+    if (!C.flipShow(state, t)) return "";
+    const st = C.flipSteps(state, t), n = st.filter(Boolean).length, id = esc(t.id), base = (state.heights || []).filter((h) => h.tent === t.id && !h.run).sort((a, b) => b.ts - a.ts)[0];
+    const f = Math.max(0, ...t.strains.map((x) => { const m = C.strainMem(state, x.name); return (m && m.stretch) || 0; }));
+    const row = (ok, act, title, sub) => '<button class="check ' + (ok ? "on" : "") + '" data-act="' + act + '" data-v="' + id + '"><i>' + (ok ? "✓" : "") + "</i><div><b>" + esc(title) + "</b><span>" + esc(sub) + "</span></div></button>";
+    return card("Umstellen auf Blüte · " + t.name, hint(n === 3 ? "Alles erledigt. Jetzt kommt der Stretch: Die Pflanzen wachsen zwei bis drei Wochen kräftig in die Höhe." : "Heute geht es in die Blüte. Hak ab, was erledigt ist.", true) +
+      (C.isSoil(t) ? "" : row(st[0], "flipwater", "Wasser wechseln", st[0] ? "Wechsel ist eingetragen." : "Im Rundgang mit „Wasserwechsel“ speichern, dann hakt es sich selbst ab.")) +
+      row(st[1], "fliplight", "Licht auf " + (t.hFlower || "12") + " Stunden stellen", st[1] ? "Umgestellt am " + C.short(C.parseDate(t.flip)) + " Die Blüte zählt ab diesem Tag." : "Stell die Zeit an deiner Lampe um und tipp hier. Die Blüte zählt dann ab heute.") +
+      row(st[2], "flipheight", "Höhe messen", st[2] && base ? C.fmt(base.cm, 0) + " cm beim Umstellen" + (f ? ". Beim letzten Mal ×" + C.fmt(f, 1) + ", das wären rund " + C.fmt(base.cm * f, 0) + " cm." : ". Miss später noch einmal, dann siehst du den Stretch.") : "Vom Topf bis zur höchsten Spitze.") +
+      (!st[2] && ui.flipH === t.id ? '<div class="row" style="align-items:flex-end">' + field("Höhe", "flipcm", ui.flipcm || "", { unit: "cm" }) + '<button class="ghost" data-act="flipcmsave" data-v="' + id + '">Speichern</button></div>' : "") +
+      '<button class="link" data-act="flipoff" data-v="' + id + '">' + (n === 3 ? "Fertig, ausblenden" : "Ausblenden") + "</button>");
+  }
+  // „Dein Grow-Jahr“ (wie YearStory in der App, ohne Fotos): Seiten zum Durchtippen, Kachel vom 25.12. bis 6.1., bis sie einmal angesehen ist
+  const YS_KEY = "growpilot-year";
+  function yearTeaser() {
+    const y = C.yearSeason(C.today()); let seen = 0; try { seen = Number(localStorage.getItem(YS_KEY)) || 0; } catch (e) { }
+    if (!y || seen >= y || !C.yearStory(state, y)) return "";
+    return '<button class="yteaser" data-act="yearstory" data-v="' + y + '"><b>Dein Grow-Jahr ' + y + "</b><span>Tippen und zurückschauen</span></button>";
+  }
+  function yearStoryOpen(year) {
+    const d = C.yearStory(state, year); if (!d) return;
+    try { localStorage.setItem(YS_KEY, String(Math.max(year, Number(localStorage.getItem(YS_KEY)) || 0))); } catch (e) { }
+    const y = d.sum, big = (h, v, l) => "<em>" + esc(h) + "</em><strong>" + esc(v) + "</strong><p>" + esc(l) + "</p>", ps = ["<em>Dein Grow-Jahr</em><strong class='yy'>" + year + "</strong><p>Schau zurück auf alles, was gewachsen ist.</p>"];
+    if (y && y.grams > 0) ps.push(big(y.runs === 1 ? "Eine Ernte eingefahren" : y.runs + " Ernten eingefahren", C.fmt(y.grams, 0) + " g", y.best ? (y.runs > 1 ? "Dein bester Durchgang war " + y.best + " mit " + C.fmt(y.bestG, 0) + " g." : y.best) : ""));
+    if (y && y.strain) ps.push(big("Deine beste Sorte", y.strain, C.fmt(y.strainG, 0) + " g je Pflanze"));
+    if (d.entries) ps.push(big("So fleißig warst du", d.entries + (d.entries === 1 ? " Eintrag" : " Einträge"), [d.addbacks ? d.addbacks + (d.addbacks === 1 ? " Addback" : " Addbacks") : "", d.ml >= 1 ? (d.ml >= 1000 ? C.fmt(d.ml / 1000, 1) + " L" : C.fmt(d.ml, 0) + " mL") + " Dünger eingerührt" : ""].filter(Boolean).join(" · ")));
+    if (d.miles.length) ps.push("<em>" + (d.miles.length === 1 ? "Ein Meilenstein geschafft" : d.miles.length + " Meilensteine geschafft") + '</em><div class="ymiles">' + d.miles.slice().sort((a, b) => b.xp - a.xp).slice(0, 6).map((m) => "<span>" + mileBadge(m, true, 62, true) + "<b>" + esc(m.title) + "</b></span>").join("") + "</div>");
+    ps.push("<em>Auf ein grünes " + (year + 1) + "</em>" + (d.running.length ? "<p>Das wächst schon:</p>" + d.running.slice(0, 3).map((x) => '<p class="yrun">' + esc(x) + "</p>").join("") : "<p>Alle Zelte sind frei. Was kommt als Nächstes rein?</p>"));
+    const el = document.createElement("div"); el.className = "ystory"; let at = 0, tm = null;
+    const close = () => { clearTimeout(tm); el.remove(); render(); };
+    const show = () => {
+      clearTimeout(tm);
+      el.innerHTML = '<div class="ybars">' + ps.map((_, i) => '<i class="' + (i < at ? "full" : i === at ? "run" : "") + '"><u></u></i>').join("") + '</div><button class="yx" aria-label="Schließen">✕</button><div class="ypage">' + ps[at] + "</div>";
+      tm = setTimeout(() => { if (at < ps.length - 1) { at++; show(); } }, 7000);
+    };
+    el.addEventListener("click", (ev) => { if (ev.target.closest(".yx")) return close(); if (ev.clientX < innerWidth / 3) at = Math.max(0, at - 1); else if (at < ps.length - 1) at++; else return close(); show(); });
+    document.body.appendChild(el); show();
+  }
+  // Einzugs-Moment nach dem Umzug aus der Anzucht: Die Pflanze wächst hoch, danach gleich planen
+  function moveIn(n, t) {
+    const el = document.createElement("div"); el.className = "lvup movein";
+    el.innerHTML = '<div class="lvupin"><div class="mplant">' + plantSvg([0.3, 0], "plant big") + "</div><em>" + esc(n.count + "× " + (n.name || "Anzucht")) + "</em><b>steht jetzt in „" + esc(t.name) + '“</b><div class="row" style="margin-top:14px">' + (!t.vegWeeks && !t.flowerStart ? '<button class="btn" data-mv="plan">Durchgang planen</button>' : "") + '<button class="ghost" data-mv="x">Später</button></div></div>';
+    el.addEventListener("click", (ev) => { const b = ev.target.closest("[data-mv]"); el.remove(); if (b && b.dataset.mv === "plan") { state.cur = t.id; actions.planopen(); } });
+    document.body.appendChild(el);
+  }
   function homeBody() {
     const t0 = C.today(), wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], many = state.tents.length > 1;
     let html = state.tents.map((t) => {
@@ -4155,13 +4257,15 @@ if (typeof module !== "undefined") module.exports = Core;
         const es = C.current(state, t.id), m = es.filter((e) => e.airT != null && e.rh != null && Date.now() - e.ts < 3 * DAY).sort((a, b) => b.ts - a.ts)[0], last = es[es.length - 1];
         if (m) {
           const cl = C.climate(t.stage, t.week), v = C.vpd(m.airT, m.rh), off = v > cl.vpdMax + 0.05 ? "über" : v < cl.vpdMin - 0.05 ? "unter" : "";
-          body += '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(m.airT, 1) + " °C", "Luft") + tile(C.fmt(m.rh, 0) + " %", "Feuchte") + tile(C.fmt(v, 2) + " kPa", "VPD") + '</div><p class="hint"' + (off ? ' style="color:var(--red)"' : "") + ">" + esc("Von Hand gemessen am " + C.short(m.ts) + " · VPD " + (off ? off + " dem Soll" : "im Soll") + " (" + C.fmt(cl.vpdMin, 1) + "–" + C.fmt(cl.vpdMax, 1) + ")") + "</p>";
+          body += '<div class="tiles" style="margin-top:10px">' + tile(C.fmt(m.airT, 1) + " °C", "Luft") + tile(C.fmt(m.rh, 0) + " %", "Feuchte") + (off ? tile(C.fmt(v, 2) + " kPa", off === "über" ? "VPD zu hoch" : "VPD zu niedrig").replace('class="tile"', 'class="tile bad"') : tile(C.fmt(v, 2) + " kPa", "VPD")) + '</div><p class="hint">' + esc("Von Hand gemessen am " + C.short(m.ts)) + "</p>";
         }
-        body += '<p class="hint ink">' + esc(!last ? "Noch kein Eintrag in diesem Durchgang." : last.soil ? "Zuletzt gegossen " + C.ago(last.ts) + " · " + C.fmt(last.vol, 1) + " L" : (last.sum > 0 ? "Letzter Addback " : last.change ? "Wasserwechsel " : "Letzte Messung ") + C.ago(last.ts) + " · EC " + C.fmt(last.sum > 0 ? last.target : last.actual, 2) + (last.ph != null ? " · pH " + C.fmt(last.ph, 1) : "")) + "</p>";
+        body += '<p class="hint ink">' + esc(!last ? "Noch kein Eintrag in diesem Durchgang." : last.soil ? "Zuletzt gegossen " + C.ago(last.ts) + " · " + C.fmt(last.vol, 1) + " L" : (last.sum > 0 ? "Letzter Addback " : last.change ? "Wasserwechsel " : "Letzte Messung ") + C.ago(last.ts) + " · EC " + C.fmt(last.ecAfter != null ? last.ecAfter : last.sum > 0 ? last.target : last.actual, 2) + phText(last)) + "</p>";
+        const th = C.thenHeight(state, t);
+        if (th) body += '<p class="then"><small>Letztes Mal an Tag ' + th.day + "</small><b>" + C.fmt(th.cm, 0) + " cm hoch" + (th.now != null ? ", jetzt " + C.fmt(th.now, 0) + " cm" : "") + "</b></p>";
       }
       return '<button class="hometent' + (t.id === state.cur ? " on" : "") + '" style="--tc:' + col + '" data-act="hometent" data-v="' + esc(t.id) + '">' + body + "</button>";
     }).join("");
-    html = todoCard(t0, many) + html;
+    html = todoCard(t0, many) + state.tents.map(flipCard).join("") + yearTeaser() + html;
     html += buddiesTile() + planCard(T()) + coachCard() + wayCard(T());
     // Trocknung: Ernten, die getrennt vom Zelt trocknen
     html += state.runs.filter((r) => r.drying).sort((a, b) => a.end - b.end).map((r) => {
@@ -4679,8 +4783,12 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 38, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 39, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Dein Grow-Jahr", "Rund um den Jahreswechsel liegt in der Übersicht eine Kachel: dein Jahr als Seiten zum Durchtippen. Später findest du es im Archiv beim Jahresrückblick."],
+    ["Umstell-Tag geführt", "Am Tag der Umstellung auf Blüte steht in der Übersicht eine kurze Liste: Wasser wechseln, Licht umstellen, Höhe messen. Die Blüte zählt ab dem Tag, an dem du das Licht abhakst."],
+    ["Zelt-Karten klarer", "Liegt das VPD daneben, wird seine Kachel rot. Beim pH siehst du davor und danach, und darunter die Höhe vom selben Tag des letzten Durchgangs."],
+    ["Einzug ins Zelt", "Ziehen Pflanzen aus der Anzucht um, kannst du gleich den Durchgang planen. Und die alte Sorte bleibt nach dem Abschließen nicht mehr am Zelt stehen."],
     ["Blüte und Ernte im Kalender", "Oben im Kalender steht jetzt, wann du auf Blüte umstellst und wann die Ernte ansteht, je Zelt mit den Tagen bis dahin. Eine Raute markiert beide Tage auch in Woche und Monat. Drei Tage vor dem Umstellen steht in der Übersicht, dass du genug Osmosewasser brauchst."],
     ["Anzucht und Trockenkammer im Kalender", "Bei „Aktion hinzufügen“ wählst du jetzt zuerst, wofür: ein Zelt, alle Zelte, die Anzucht oder die Trockenkammer. Für die beiden gibt es eigene Aktionen mit eigenen Symbolen."],
     ["Uhrzeit am Termin", "Beim Anlegen einer Aktion kannst du eine Uhrzeit dazugeben. Sie steht dann vor dem Termin. Leer bleibt alles wie bisher."],
@@ -5188,6 +5296,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (p[0] === "tent") t[p[1]] = value;
     else if (p[0] === "draft") draft()[p[1]] = value;
     else if (p[0] === "water") state.water[p[1]] = value;
+    else if (p[0] === "flipcm") ui.flipcm = value;
     else if (p[0] === "dry") (ui.dry[p[1]] = ui.dry[p[1]] || [])[+p[2]] = value;
     else if (p[0] === "s") state[p[1]] = value;
     else if (p[0] === "ui") ui[p[1]] = value;
@@ -5504,6 +5613,8 @@ if (typeof module !== "undefined") module.exports = Core;
         // Fotos der Anzucht (in der App gemacht, Feld „nursery“) ziehen mit ins Zelt, wie in der App
         if (t) (st.snaps || []).forEach((x) => { if (x.nursery === n.id && !x.run) x.tent = t.id; });
       }, parts[1] ? "Ins Zelt eingetragen" : "Anzucht abgeschlossen");
+      const n = state.nursery.find((x) => x.id === parts[0]), t = parts[1] && state.tents.find((x) => x.id === parts[1]);
+      if (n && t) moveIn(n, t);
     },
     ndel(v) { change((st) => { st.nursery = st.nursery.filter((x) => x.id !== v); }, "Anzucht gelöscht"); },
     cureburp(v) { ui.burpJust = v; buzz([10, 60, 10]); change((st) => { const r = st.runs.find((x) => x.id === v), d = C.iso(C.today()); if (r) { r.burps = r.burps || []; if (!r.burps.includes(d)) r.burps.push(d); } }, "Gelüftet"); setTimeout(() => { ui.burpJust = null; }, 1600); },
@@ -5553,6 +5664,19 @@ if (typeof module !== "undefined") module.exports = Core;
       ui.hcm = ""; ui.hlamp = "";
       change((s) => { s.heights.push({ id: C.newId("h"), tent: s.cur, ts: Date.now(), cm, lampCm: lamp > 0 && lamp < 500 ? lamp : null, run: null }); }, "Höhe gespeichert"); burst();
     },
+    yearstory(v) { yearStoryOpen(+v); },
+    flipwater(v) { const t = state.tents.find((x) => x.id === v); if (!t || C.flipSteps(state, t)[0]) return; ui.todayView = "round"; actions.hometent(v); },
+    fliplight(v) {
+      const on = !!C.parseDate((state.tents.find((x) => x.id === v) || {}).flip);
+      if (!on) { ui.flipPrev = ui.flipPrev || {}; ui.flipPrev[v] = (state.tents.find((x) => x.id === v) || {}).flowerStart || ""; }
+      change((s) => { const t = s.tents.find((x) => x.id === v); if (!t) return; if (on) { t.flip = ""; if (ui.flipPrev && ui.flipPrev[v] != null) t.flowerStart = ui.flipPrev[v]; } else { t.flip = C.iso(C.today()); t.flowerStart = t.flip; } const p = C.phaseNow(t); if (p) { t.stage = p.stage; t.week = p.week; } }, on ? "" : "Die Blüte zählt ab heute"); buzz(12);
+    },
+    flipheight(v) { const t = state.tents.find((x) => x.id === v); if (!t || C.flipSteps(state, t)[2]) return; ui.flipH = ui.flipH === v ? "" : v; render(); },
+    flipcmsave(v) {
+      const cm = C.num(ui.flipcm); if (!(cm > 0 && cm <= 500)) return toast("Erst die Höhe in cm eingeben.");
+      ui.flipcm = ""; ui.flipH = ""; change((s) => { s.heights.push({ id: C.newId("h"), tent: v, ts: Date.now(), cm, lampCm: null, run: null }); }, "Höhe gespeichert");
+    },
+    flipoff(v) { change((s) => { const t = s.tents.find((x) => x.id === v); if (t) t.flip = "aus"; }, "Ausgeblendet"); },
     delheight() { change((s) => { const l = s.heights.filter((x) => x.tent === s.cur && !x.run).sort((a, b) => a.ts - b.ts).pop(); if (l) s.heights = s.heights.filter((x) => x !== l); }, "Messung gelöscht"); },
     addtri() { const t = T(), v = triNow(t); change((s) => { s.trichomes.push({ id: C.newId("tr"), tent: t.id, ts: Date.now(), clear: v.clear, milky: v.milky, amber: v.amber, run: null }); }, "Trichom-Check gespeichert"); burst(); },
     deltri() { change((s) => { const l = s.trichomes.filter((x) => x.tent === s.cur && !x.run).sort((a, b) => a.ts - b.ts).pop(); if (l) s.trichomes = s.trichomes.filter((x) => x !== l); }, "Check gelöscht"); },
