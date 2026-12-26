@@ -2041,15 +2041,25 @@ const Core = (function () {
   const long = (d) => short(d) + d.getFullYear();
   const ago = (ts) => { const n = daysBetween(dateOf(ts), today()); return n <= 0 ? "heute" : n === 1 ? "gestern" : "vor " + n + " Tagen"; };
 
+  // Geplanter Umstelltag ist da, aber noch nicht bestätigt (wie Logic.flipPending in der App): Das Zelt bleibt im Wachstum, bis das Licht in der
+  // Umstell-Karte abgehakt ist. Blüte-Daten vor dem 26.12.2026 gelten als umgestellt, nach 21 Tagen gilt der geplante Tag.
+  const FLIP_ASK = new Date(2026, 11, 26), FLIP_WAIT = 21;
+  function flipPending(t) {
+    if (t.auto || t.flip || !isActive(t)) return false;
+    const f = parseDate(t.flowerStart), v = parseDate(t.vegStart), n = today();
+    return !!f && !!v && v < f && f <= n && f >= FLIP_ASK && daysBetween(f, n) < FLIP_WAIT;
+  }
+  const bloomDate = (t) => (flipPending(t) ? addDays(today(), 1) : parseDate(t.flowerStart));
+  const bloomText = (t) => (flipPending(t) ? iso(addDays(today(), 1)) : t.flowerStart);
   function phaseOn(t, day) {
-    const f = parseDate(t.flowerStart), v = parseDate(t.vegStart);
+    const f = bloomDate(t), v = parseDate(t.vegStart);
     if (f && day >= f) { const n = daysBetween(f, day); return { stage: "Flower", week: String(Math.min(9, Math.floor(n / 7) + 1)), day: n + 1 }; }
     if (v && day >= v) { const n = daysBetween(v, day); return { stage: "Veg", week: String(Math.min(4, Math.floor(n / 7) + 1)), day: n + 1 }; }
     return null;
   }
   const phaseNow = (t) => phaseOn(t, today());
   function harvest(t) {
-    const f = parseDate(t.flowerStart), w = num(t.bloomWeeks);
+    const f = bloomDate(t), w = num(t.bloomWeeks);
     if (!f || !w || w <= 0) return null;
     const d = addDays(f, Math.round(w * 7));
     return { date: d, daysLeft: daysBetween(today(), d) };
@@ -2228,7 +2238,7 @@ const Core = (function () {
   // Hauptlampe startet gedimmt und ist am Tag dimDays auf 100 %; ohne Angabe volle Leistung. Wie Logic.dimFactor in der App.
   // Auswertungsseite: wie Logic.kwhOn/powerWeeks/kwhToHarvest/costSplit in der App
   function kwhOn(t, day) {
-    const f = parseDate(t.flowerStart), start = parseDate(t.vegStart) || f;
+    const f = bloomDate(t), start = parseDate(t.vegStart) || f;
     if (!start || day < start) return 0;
     return dayWh(t, f && day >= f ? "Flower" : "Veg", daysBetween(start, day)) / 1000;
   }
@@ -2246,7 +2256,7 @@ const Core = (function () {
     return sum > 0 ? sum : null;
   }
   function costSplit(s) {
-    return s.tents.filter(isActive).map((t) => { const c = { tent: t, power: powerCost(s, energyKwh(t, t.vegStart, t.flowerStart, today())) || 0, nutrients: cost(s, current(s, t.id)) || 0, extra: (num(t.seedCost) || 0) + (num(t.soilCost) || 0) }; c.total = c.power + c.nutrients + c.extra; return c; }).filter((c) => c.total > 0);
+    return s.tents.filter(isActive).map((t) => { const c = { tent: t, power: powerCost(s, energyKwh(t, t.vegStart, bloomText(t), today())) || 0, nutrients: cost(s, current(s, t.id)) || 0, extra: (num(t.seedCost) || 0) + (num(t.soilCost) || 0) }; c.total = c.power + c.nutrients + c.extra; return c; }).filter((c) => c.total > 0);
   }
   // Auswertung in Worten: wie Logic.insights in der App (gleiche Schwellen und Texte)
   function insights(s, t) {
@@ -2356,7 +2366,7 @@ const Core = (function () {
   function planApply(s, t, p) {
     const d = planDates(p);
     if (!d) return null;
-    t.vegStart = iso(d.start); t.flowerStart = iso(d.flower); t.bloomWeeks = String(Math.round(d.days / 7 * 10) / 10).replace(".", ",");
+    t.vegStart = iso(d.start); t.flowerStart = iso(d.flower); t.flip = d.flower < today() ? t.flowerStart : ""; t.bloomWeeks = String(Math.round(d.days / 7 * 10) / 10).replace(".", ",");
     t.vegWeeks = p.kind === "auto" ? "" : String(Math.round(d.vegDays / 7)); t.amberGoal = String(p.effect); t.training = p.training || "none"; t.auto = p.kind === "auto";
     if (t.auto) t.hFlower = t.hVeg || "18";
     const name = (p.name || "").trim(), n = Math.max(1, Math.round(num(p.count) || 1));
@@ -2396,7 +2406,7 @@ const Core = (function () {
   function milestones(t) {
     if (!isActive(t)) return [];
     const out = [], o = outlook(t), flip = parseDate(t.flowerStart) || (o && o.flower), h = harvest(t), crop = h ? h.date : o && o.harvest;
-    if (flip) out.push({ date: flip, kind: "flip", title: flip > today() ? (t.auto ? "Blüte beginnt (geplant)" : "Umstellen auf Blüte (geplant)") : "Blüte begonnen" });
+    if (flip) out.push({ date: flip, kind: "flip", title: flip > today() ? (t.auto ? "Blüte beginnt (geplant)" : "Umstellen auf Blüte (geplant)") : flipPending(t) ? "Umstellen auf Blüte (steht aus)" : "Blüte begonnen" });
     if (crop) out.push({ date: crop, kind: "harvest", title: "Ernte (geplant)" });
     return out;
   }
@@ -2442,9 +2452,9 @@ const Core = (function () {
   function powerAll(s) {
     const now = today();
     const lines = s.tents.filter(isActive).map((t) => {
-      const pd = phaseDays(t.vegStart, t.flowerStart, now), day = (pd[0] || 0) + (pd[1] || 0);
+      const pd = phaseDays(t.vegStart, bloomText(t), now), day = (pd[0] || 0) + (pd[1] || 0);
       const stage = pd[0] == null && pd[1] == null ? t.stage : pd[1] != null ? "Flower" : "Veg", wh = dayWh(t, stage, day);
-      return wh > 0 ? { name: t.name, dayKwh: wh / 1000, kwh: energyKwh(t, t.vegStart, t.flowerStart, now) || 0, pct: Math.round(lampFactor(t, stage, day) * 100) } : null;
+      return wh > 0 ? { name: t.name, dayKwh: wh / 1000, kwh: energyKwh(t, t.vegStart, bloomText(t), now) || 0, pct: Math.round(lampFactor(t, stage, day) * 100) } : null;
     }).filter(Boolean);
     const sp = seedPower(s); if (sp) lines.push(sp);
     const past = s.runs.filter((r) => !r.photoOnly).reduce((a, r) => { const t = s.tents.find((x) => x.id === r.tent); return a + (r.kwh != null ? r.kwh : t ? energyKwh(t, r.vegStart, r.flowerStart, dateOf(r.end)) || 0 : 0); }, 0);
@@ -2633,6 +2643,7 @@ const Core = (function () {
     if (t.auto || !isActive(t) || t.flip === "aus") return false;
     const d = flipDate(t); if (!d) return false;
     const age = Math.round((today().getTime() - d.getTime()) / DAY);
+    if (flipPending(t)) return true;
     if (!parseDate(t.flip)) return age >= 0 && age <= 3;
     return age === 0 || (age >= 1 && age <= 2 && flipSteps(s, t).some((x) => !x));
   }
@@ -2926,7 +2937,7 @@ const Core = (function () {
     return { first: sorted.length ? sorted[0].ts : null, last: sorted.length ? sorted[sorted.length - 1].ts : null, count: mixes.length, nutrientMl: mixes.reduce((a, e) => a + e.sum, 0), soil: sorted.some((e) => e.soil) };
   }
   function phaseDays(vegStart, flowerStart, end) {
-    const v = parseDate(vegStart), f = parseDate(flowerStart);
+    const v = parseDate(vegStart), f0 = parseDate(flowerStart), f = f0 && f0 <= end ? f0 : null;   // eine erst geplante Blüte zählt noch nicht
     return [v ? Math.max(0, daysBetween(v, f || end)) : null, f ? Math.max(0, daysBetween(f, end)) : null];
   }
   /** Abgeschlossener Durchgang in der Fassung zum Teilen: Kennzahlen und Wochenwerte, ohne Notizen und Kosten. Gleiches Format wie die Android-App. */
@@ -3207,7 +3218,7 @@ const Core = (function () {
 
   return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
-    TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, flipDate, flipSteps, flipShow, thenHeight, yearStory, yearSeason, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
+    flipPending, bloomDate, bloomText, TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, flipDate, flipSteps, flipShow, thenHeight, yearStory, yearSeason, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 /* GrowPilot Web – Oberfläche. Läuft im Browser (iPhone, iPad, PC), speichert lokal im Gerät.
@@ -3478,7 +3489,7 @@ if (typeof module !== "undefined") module.exports = Core;
   }
   /** Der ganze Durchgang als Leiste aus Wochen; antippen zeigt Zeitraum und Aufgaben der Woche. */
   function timeline(t) {
-    const v = C.parseDate(t.vegStart), f = C.parseDate(t.flowerStart), t0 = C.today(), bloom = Math.min(20, Math.max(1, Math.round(C.num(t.bloomWeeks) || 9))), weeks = [];
+    const v = C.parseDate(t.vegStart), f = C.bloomDate(t), t0 = C.today(), bloom = Math.min(20, Math.max(1, Math.round(C.num(t.bloomWeeks) || 9))), weeks = [];
     if (!v && !f) return "";
     if (v) { const plan = f ? 0 : C.vegPlan(t) || 0, n = Math.min(30, Math.max(1, plan, Math.ceil(Math.max(1, C.daysBetween(v, f || C.addDays(t0, 1))) / 7))); for (let i = 0; i < n; i++) weeks.push({ flower: false, n: i + 1, from: C.addDays(v, i * 7) }); if (!f && plan) for (let i = 0; i < bloom; i++) weeks.push({ flower: true, n: i + 1, from: C.addDays(v, (n + i) * 7), plan: true }); }
     if (f) for (let i = 0; i < bloom; i++) weeks.push({ flower: true, n: i + 1, from: C.addDays(f, i * 7) });
@@ -4054,7 +4065,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (soil) { const lw = waterings[waterings.length - 1]; html += '<div class="row">' + stat(lw ? C.ago(lw.ts) : "–", "Zuletzt gegossen") + stat(waterings.length, "Gießgänge") + '</div><div class="row">' + stat(C.fmt(waterings.reduce((a, e) => a + e.vol, 0), 0) + " L", "Wasser gesamt") + stat(C.volumeText(waterings.reduce((a, e) => a + e.sum, 0)), "Dünger gesamt") + "</div>"; }
     else { const lm = mixes[mixes.length - 1], lc = entries.filter((e) => e.change).pop(); html += '<div class="row">' + stat(lm ? C.ago(lm.ts) : "–", "Zuletzt angemischt") + stat(lc ? C.ago(lc.ts) : "–", "Letzter Wasserwechsel") + '</div><div class="row">' + stat(mixes.length, "Addbacks") + stat(C.volumeText(mixes.reduce((a, e) => a + e.sum, 0)), "Nährstoff gesamt") + "</div>"; }
     if (h || cost != null) html += '<div class="row">' + (h ? stat(C.short(h.date), C.harvestText(h)) : "") + (cost != null ? stat(C.euro(cost), "Düngerkosten bisher") : "") + "</div>";
-    const kwhNow = C.energyKwh(t, t.vegStart, t.flowerStart, C.today()), powerNow = C.powerCost(state, kwhNow);
+    const kwhNow = C.energyKwh(t, t.vegStart, C.bloomText(t), C.today()), powerNow = C.powerCost(state, kwhNow);
     if (kwhNow != null) html += '<div class="row">' + stat(C.fmt(kwhNow, 0) + " kWh", "Lichtstrom bisher") + (powerNow != null ? stat(C.euro(powerNow), "Stromkosten bisher") : "") + "</div>";
     html += weekCard(t, entries);
     { const ins = C.insights(state, t); if (ins.length) html += card("Auswertung in Worten", ins.map((i) => '<p class="hint ink" style="display:flex;gap:10px;align-items:flex-start"><i class="dot" style="--c:' + (i.tone === 2 ? "#f2a93b" : i.tone === 1 ? "#9be15d" : "#9db8a3") + ';margin-top:7px;flex:none"></i><span><b>' + esc(i.title) + "</b><br>" + esc(i.text) + "</span></p>").join("") + hint("Gerechnet aus deinen letzten Einträgen. Die Deutungen sind Faustregeln, keine Diagnose.")); }
@@ -4207,10 +4218,12 @@ if (typeof module !== "undefined") module.exports = Core;
     if (!C.flipShow(state, t)) return "";
     const st = C.flipSteps(state, t), n = st.filter(Boolean).length, id = esc(t.id), base = (state.heights || []).filter((h) => h.tent === t.id && !h.run).sort((a, b) => b.ts - a.ts)[0];
     const f = Math.max(0, ...t.strains.map((x) => { const m = C.strainMem(state, x.name); return (m && m.stretch) || 0; }));
+    const plan = C.parseDate(t.flowerStart), late = C.flipPending(t) && plan < C.today();
     const row = (ok, act, title, sub) => '<button class="check ' + (ok ? "on" : "") + '" data-act="' + act + '" data-v="' + id + '"><i>' + (ok ? "✓" : "") + "</i><div><b>" + esc(title) + "</b><span>" + esc(sub) + "</span></div></button>";
-    return card("Umstellen auf Blüte · " + t.name, hint(n === 3 ? "Alles erledigt. Jetzt kommt der Stretch: Die Pflanzen wachsen zwei bis drei Wochen kräftig in die Höhe." : "Heute geht es in die Blüte. Hak ab, was erledigt ist.", true) +
-      (C.isSoil(t) ? "" : row(st[0], "flipwater", "Wasser wechseln", st[0] ? "Wechsel ist eingetragen." : "Im Rundgang mit „Wasserwechsel“ speichern, dann hakt es sich selbst ab.")) +
+    return card("Umstellen auf Blüte · " + t.name, hint(n === 3 ? "Alles erledigt. Jetzt kommt der Stretch: Die Pflanzen wachsen zwei bis drei Wochen kräftig in die Höhe." : C.flipPending(t) ? "Geplant für " + (late ? "den " + C.short(plan) : "heute.") + " Bis du das Licht abhakst, rechnet die Seite weiter mit dem Wachstum." : "Hak ab, was erledigt ist.", true) +
+      (C.isSoil(t) ? "" : row(st[0], "flipwater", "Wasser wechseln", st[0] ? "Wechsel ist eingetragen." : "Im Rundgang mit „Wasserwechsel“ speichern, dann hakt es sich selbst ab." + (st[1] ? "" : " Hak vorher das Licht ab, dann mischt der Rundgang schon für die Blüte."))) +
       row(st[1], "fliplight", "Licht auf " + (t.hFlower || "12") + " Stunden stellen", st[1] ? "Umgestellt am " + C.short(C.parseDate(t.flip)) + " Die Blüte zählt ab diesem Tag." : "Stell die Zeit an deiner Lampe um und tipp hier. Die Blüte zählt dann ab heute.") +
+      (late ? '<button class="link" data-act="flipplan" data-v="' + id + '">Schon am ' + esc(C.short(plan)) + " umgestellt</button>" : "") +
       row(st[2], "flipheight", "Höhe messen", st[2] && base ? C.fmt(base.cm, 0) + " cm beim Umstellen" + (f ? ". Beim letzten Mal ×" + C.fmt(f, 1) + ", das wären rund " + C.fmt(base.cm * f, 0) + " cm." : ". Miss später noch einmal, dann siehst du den Stretch.") : "Vom Topf bis zur höchsten Spitze.") +
       (!st[2] && ui.flipH === t.id ? '<div class="row" style="align-items:flex-end">' + field("Höhe", "flipcm", ui.flipcm || "", { unit: "cm" }) + '<button class="ghost" data-act="flipcmsave" data-v="' + id + '">Speichern</button></div>' : "") +
       '<button class="link" data-act="flipoff" data-v="' + id + '">' + (n === 3 ? "Fertig, ausblenden" : "Ausblenden") + "</button>");
@@ -4783,8 +4796,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 39, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 40, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["Blüte erst, wenn du umstellst", "Am geplanten Tag springt das Zelt nicht mehr von selbst in die Blüte. Es bleibt im Wachstum, bis du in der Umstell-Karte das Licht abhakst. Warst du schneller, trägst du den geplanten Tag nach."],
     ["Dein Grow-Jahr", "Rund um den Jahreswechsel liegt in der Übersicht eine Kachel: dein Jahr als Seiten zum Durchtippen. Später findest du es im Archiv beim Jahresrückblick."],
     ["Umstell-Tag geführt", "Am Tag der Umstellung auf Blüte steht in der Übersicht eine kurze Liste: Wasser wechseln, Licht umstellen, Höhe messen. Die Blüte zählt ab dem Tag, an dem du das Licht abhakst."],
     ["Zelt-Karten klarer", "Liegt das VPD daneben, wird seine Kachel rot. Beim pH siehst du davor und danach, und darunter die Höhe vom selben Tag des letzten Durchgangs."],
@@ -5293,7 +5307,7 @@ if (typeof module !== "undefined") module.exports = Core;
   // ------------------------------------------------------------ Eingaben
   function setPath(path, value) {
     const p = path.split("."), t = T();
-    if (p[0] === "tent") t[p[1]] = value;
+    if (p[0] === "tent") { t[p[1]] = value; if (p[1] === "flowerStart") { const f = C.parseDate(value); t.flip = f && f <= C.today() ? value : ""; } }
     else if (p[0] === "draft") draft()[p[1]] = value;
     else if (p[0] === "water") state.water[p[1]] = value;
     else if (p[0] === "flipcm") ui.flipcm = value;
@@ -5671,6 +5685,7 @@ if (typeof module !== "undefined") module.exports = Core;
       if (!on) { ui.flipPrev = ui.flipPrev || {}; ui.flipPrev[v] = (state.tents.find((x) => x.id === v) || {}).flowerStart || ""; }
       change((s) => { const t = s.tents.find((x) => x.id === v); if (!t) return; if (on) { t.flip = ""; if (ui.flipPrev && ui.flipPrev[v] != null) t.flowerStart = ui.flipPrev[v]; } else { t.flip = C.iso(C.today()); t.flowerStart = t.flip; } const p = C.phaseNow(t); if (p) { t.stage = p.stage; t.week = p.week; } }, on ? "" : "Die Blüte zählt ab heute"); buzz(12);
     },
+    flipplan(v) { change((s) => { const t = s.tents.find((x) => x.id === v); if (!t) return; t.flip = t.flowerStart; const p = C.phaseNow(t); if (p) { t.stage = p.stage; t.week = p.week; } }, "Umstelltag eingetragen"); buzz(12); },
     flipheight(v) { const t = state.tents.find((x) => x.id === v); if (!t || C.flipSteps(state, t)[2]) return; ui.flipH = ui.flipH === v ? "" : v; render(); },
     flipcmsave(v) {
       const cm = C.num(ui.flipcm); if (!(cm > 0 && cm <= 500)) return toast("Erst die Höhe in cm eingeben.");
