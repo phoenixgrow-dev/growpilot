@@ -2719,6 +2719,8 @@ const Core = (function () {
     return out;
   }
   /** Was bis zur Ernte noch gebraucht wird. Erde nach Schema, Hydro geschätzt aus den letzten drei Wochen (ohne die letzte Blütewoche). */
+  /** Menge je Flasche, um das System von null auf die Plan-EC der Woche zu bringen (Blüte W9: nichts). */
+  const fullDose = (stage, week, liters) => perGallon(stage, week, planEc(stage, week), 0).map((v) => Math.max(0, v * liters / GAL));
   function demand(s) {
     const now = Date.now(), need = {}, guessed = {};
     s.tents.forEach((t) => {
@@ -2734,15 +2736,21 @@ const Core = (function () {
           (isAthenaFeed(t) ? athenaPlan(athenaWeek(stage, week, num(t.bloomWeeks) || 9), liters, strength, t.calmag === "more") : tentPlan(t, chartWeek(stage, week, num(t.bloomWeeks) || 9), liters, strength)).forEach((l) => { need[l.name] = (need[l.name] || 0) + l.total * perWeek * share; });
         }
       } else {
-        const recent = entries.filter((e) => e.ts >= now - 21 * DAY && !e.soil);
-        if (!recent.length) return;
-        const span = Math.min(3, Math.max(1, (now - recent[0].ts) / (7 * DAY))), weeksLeft = Math.max(0, h.daysLeft / 7 - 1);
-        STOCK_NAMES.forEach((name) => { const weekly = recent.reduce((a, e) => a + (usage(e)[name] || 0), 0) / span; if (weekly > 0 && weeksLeft > 0) { need[name] = (need[name] || 0) + weekly * weeksLeft; guessed[name] = true; } });
+        // wie Logic.demand in der App: Cleanse täglich laut Programm, Dünger = eigener Verbrauch auf das Schema der kommenden Wochen umgerechnet
+        const vol = num(t.vol) > 0 ? num(t.vol) : 0, phase = (d) => phaseOn(t, addDays(today(), d)) || t, add = (n, v) => { need[n] = (need[n] || 0) + v; };
+        for (let d = 0; d < h.daysLeft; d++) { const p = phase(d); add("Cleanse", soll(p.stage, p.week).cleanse * vol / 10); }
+        const recent = entries.filter((e) => e.ts >= now - 21 * DAY && !e.soil), doseDays = h.daysLeft - 7;
+        if (!recent.length || doseDays <= 0) return;
+        const span = Math.min(3, Math.max(1, (now - recent[0].ts) / (7 * DAY))), firstId = (entries.find((e) => !e.soil) || {}).id;
+        const total = (l) => (l || []).reduce((a, x) => a + (x || 0), 0), all = recent.filter((e) => e.sum > 0 && e.vol > 0), later = all.filter((e) => e.id !== firstId), fed = later.length ? later : all;
+        const rate = fed.reduce((a, e) => { const full = total(fullDose(e.stage, e.week, e.vol)); return a + (full > 0 ? total(e.ml) / full : 0); }, 0) / span;
+        if (rate > 0) for (let d = 0; d < doseDays; d++) { const p = phase(d), full = fullDose(p.stage, p.week, vol); PRODUCTS.forEach((n, i) => { if (full[i] > 0) { add(n, full[i] * rate / 7); guessed[n] = true; } }); }
+        ["Balance", "pH Minus"].forEach((n) => { const weekly = recent.reduce((a, e) => a + (usage(e)[n] || 0), 0) / span; if (weekly > 0) { add(n, weekly * doseDays / 7); guessed[n] = true; } });
       }
     });
     const rest = {};
     stock(s).forEach((x) => { rest[x.name] = x.rest; });
-    return Object.keys(need).filter((n) => need[n] >= 0.5).map((name) => { const r = rest[name] == null ? null : rest[name]; return { name, need: need[name], rest: r, estimated: !!guessed[name], missing: r == null ? 0 : Math.max(0, need[name] - r) }; });
+    return Object.keys(need).filter((n) => need[n] >= 0.5).sort((a, b) => STOCK_NAMES.indexOf(a) - STOCK_NAMES.indexOf(b)).map((name) => { const r = rest[name] == null ? null : rest[name]; return { name, need: need[name], rest: r, estimated: !!guessed[name], missing: r == null ? 0 : Math.max(0, need[name] - r) }; });
   }
   /** Einkaufsliste für den ganzen geplanten Durchgang. Erde: Mengen aus dem Schema (Gießmenge = eingetragen, sonst ein Viertel des
    *  Topfvolumens je Gießgang, 2,5 Gießgänge je Woche: Faustregel). Hydro: nur welche Flaschen, die Mengen zeigen sich erst mit den Messungen. */
@@ -4664,7 +4672,7 @@ if (typeof module !== "undefined") module.exports = Core;
         (hidden.length ? '<button class="link" data-act="allbottles" style="margin-top:10px">' + (ui.allBottles ? "Nicht gebrauchte ausblenden" : "+ " + hidden.length + " weitere (" + hidden.map((x) => x.name).join(", ") + ")") + "</button>" : ""), true);
     const needC = (need.length ? card("Bis zur Ernte", '<div class="tiles">' + tile2(String(need.length - missing.length - open), "reichen") + tile2(String(missing.length), "fehlen", missing.length ? "#f2a93b" : "") + tile2(String(open), "nicht gezählt") + "</div>" +
         need.map((x) => '<button class="needrow" data-act="bottlesel" data-v="' + esc(x.name) + '"><i class="dot" style="--c:' + color(x.name) + '"></i><b>' + esc(x.name) + "</b><span>" + (x.estimated ? "≈ " : "") + amount(x.name, x.need) + "</span>" + (x.rest == null ? '<em class="q">?</em>' : x.missing > 0 ? '<em class="bad">−' + amount(x.name, x.missing) + "</em>" : '<em class="ok">✓</em>') + "</button>").join("") +
-        hint(soilT ? "Gerechnet nach Schema und deiner Gießmenge." : "Geschätzt aus deinem Verbrauch der letzten Wochen.") +
+        hint(soilT ? "Gerechnet nach Schema und deiner Gießmenge." : "Gerechnet nach dem Athena-Schema der kommenden Wochen und deinem bisherigen Verbrauch. Cleanse zählt mit der Tagesmenge.") +
         (missing.length ? '<button class="ghost" data-act="shoplist" style="margin-top:10px">Einkaufsliste teilen</button>' : "")) : "");
     // Vorrat wie der Verlauf (18.12.2026): Umschalter Flaschen · Samen · Einkauf, die Seite gleitet beim Wechsel
     const v = STOCK_VIEWS.some((x) => x[0] === ui.stockView) ? ui.stockView : "bottles", n = STOCK_VIEWS.findIndex((x) => x[0] === v);
