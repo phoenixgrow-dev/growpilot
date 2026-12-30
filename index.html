@@ -2115,6 +2115,7 @@ const Core = (function () {
     s.tasks = Array.isArray(o.tasks) ? o.tasks : [];
     s.stock = o.stock && typeof o.stock === "object" ? o.stock : {};
     s.phDown = typeof o.phDown === "string" ? o.phDown : "";
+    { const n = Math.round(Number(o.phDrops) || 0); s.phDrops = n >= 5 && n <= 60 ? n : 0; }
     s.checks = o.checks && typeof o.checks === "object" ? o.checks : {};
     s.prices = o.prices && typeof o.prices === "object" ? o.prices : {};
     s.shared = (Array.isArray(o.shared) ? o.shared : []).map(parseShared).filter(Boolean);
@@ -2155,6 +2156,13 @@ const Core = (function () {
     return { isRo: true, freshEc: ro != null ? ro : (tap || 0) * 0.05, hasFreshEc: ro != null, alk: (alk || 0) * (1 - rej), ca: ca * (1 - rej), mg: mg * (1 - rej) };
   }
   const median = (a) => { const v = a.slice().sort((x, y) => x - y), m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  // pH-Minus in Tropfen (wie Drops.kt): gespeichert wird immer mL, umgerechnet nur bei Eingabe und Anzeige. per = Tropfen je mL, 0 = mL.
+  const DROPS = 20;
+  const phCount = (ml, per) => (ml > 0 && per > 0 ? Math.max(1, Math.round(ml * per)) : 0);
+  const phMlText = (ml) => fmt(ml, ml < 1 ? 2 : 1) + " mL";
+  const phShort = (ml, per) => (per > 0 && ml > 0 && ml <= 2 ? phCount(ml, per) + " Tropfen" : phMlText(ml));
+  const phText = (ml, per) => (per > 0 && ml > 0 && ml <= 2 ? phShort(ml, per) + " (" + phMlText(ml) + ")" : phMlText(ml));
+  const phMl = (raw, per) => { const v = num(raw); return v == null || v <= 0 ? 0 : per > 0 ? v / per : v; };
   function balance(s, t, liters, ph, phTarget) {
     if (!liters || liters <= 0) return { est: null, text: "Erst das Systemvolumen eingeben." };
     if (ph != null && ph > phTarget + 0.15) {
@@ -2162,7 +2170,7 @@ const Core = (function () {
       const used = current(s, t.id).filter((e) => e.phDown > 0 && !(e.bal > 0) && e.vol > 0 && e.ph != null && e.phAfter != null && e.ph - e.phAfter >= 0.1).slice(-6);
       if (used.length >= 2) {
         const est = median(used.map((e) => e.phDown / e.vol / (e.ph - e.phAfter))) * (ph - phTarget) * liters;
-        if (est > 0) return { est, down: true, text: "pH-Minus, gelernt aus " + used.length + " deiner Mischungen in diesem Zelt: pH " + fmt(ph, 1) + " → " + fmt(phTarget, 1) + ". Gib zuerst etwa " + fmt(est * 0.7) + " mL zu, lass umwälzen, miss nach und dosiere den Rest. Zu viel pH-Minus lässt sich nur mit Balance zurückholen." };
+        if (est > 0) return { est, down: true, text: "pH-Minus, gelernt aus " + used.length + " deiner Mischungen in diesem Zelt: pH " + fmt(ph, 1) + " → " + fmt(phTarget, 1) + ". Gib zuerst etwa " + phText(est * 0.7, s.phDrops) + " zu, lass umwälzen, miss nach und dosiere den Rest. Zu viel pH-Minus lässt sich nur mit Balance zurückholen." };
       }
       return { est: null, down: true, text: "pH " + fmt(ph, 1) + " liegt über dem Ziel " + fmt(phTarget, 1) + ". Balance hebt nur an: mit pH-Minus in kleinen Schritten senken, umwälzen lassen und nachmessen. Trag unten pH davor, die Menge und pH danach ein; nach zwei solchen Einträgen schätzt die Seite die Menge für dich." };
     }
@@ -3216,7 +3224,7 @@ const Core = (function () {
     return out.sort((a, b) => Math.abs(b.hiDev - b.loDev) - Math.abs(a.hiDev - a.loDev));
   }
 
-  return { GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
+  return { DROPS, phCount, phMlText, phShort, phText, phMl, GAL, DAY, warmUp, WARMUP_MIN, PRODUCTS, STOCK_NAMES, SOIL_PRODUCTS, PH_PRODUCTS, SOIL_DEFAULT, FLUSH, HARVEST, TRAININGS, num, fmt, weeks, weekLabel, planPpm, planEc, stageName, perGallon, addback, soll, climate, vpd,
     soilUnit, isSoilProduct, soilDose, chartWeek, soilWeekName, soilPlan, phFix, iso, parseDate, today, addDays, daysBetween, dateOf, short, long, ago, phaseOn, phaseNow, harvest, harvestText, isSoil, isActive, soilWeek,
     flipPending, bloomDate, bloomText, TIMER_IN, TIMER_ALL, TIMER_KEEP, CLEAN_TENT, rankRows, ecHit, perSeed, cleanEnd, cleanLeft, newId, newTent, defaults, normalize, tentOf, current, ecMs, water, balance, usage, stockNames, stock, cost, euro, volumeText, reminders, isDue, taskTemplate, lastPlan, runStats, phaseDays, shareRun, parseShared, csv, ADLITES, kwhOn, powerWeeks, kwhToHarvest, costSplit, insights, vegPlan, vegWeekReal, outlook, milestones, lightWatts, dailyWh, energyKwh, dimFactor, vegCap, lampFactor, VEG_CAP_DEFAULT, dayWh, powerAll, powerCost, runKpi, demand, stretch, SEED_TENT, SEED_L, SEED_STEPS, SEED_LED_W, SEED_MAX_W, seedTarget, seedCleanse, seedPlan, seedEntries, seedPower, inUse, tentPlan, SOFT_EC, isDrying, parseClock, clock, nowMinutes, light, duration, extraCost, plantGrowth, badges, years, checkStreak, germRate, REACH_NURSE, REACH_GAP, REACH_DRY, clearRun, flipDate, flipSteps, flipShow, thenHeight, yearStory, yearSeason, tentSlots, seedReach, strainNames, strainKnown, supplyFor, supplyNeeds, shopList, DRY_SHARE, WAY, stageKey, coach, CLEAN_ML_L, EFFECTS, AUTO_VEG, planDates, planApply, nightClimate, climateTable, planNeed, harvestSignal, waterRhythm, lessons, cure, cureStep, CURE_DAYS, LIGHT_GUIDE, lightNow, isAthenaFeed, athenaPlan, athenaEc, athenaWeek, ATH, ATH_NAMES, MILES, MILE_GROUPS, LEVEL_NAMES, SKILLS, SKILL_HOW, levelNeed, levelName, levelMetrics, levelFresh, levelSkills, levelMe, buddyFrom, myCard, planJson, applyPlan, phDrift, phGoal, volGuess, strainMem, whatWorked };
 })();
@@ -3237,7 +3245,7 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Blätter", "Farbe, Haltung und Spitzen ansehen. Hängen sie, ist es zu nass oder zu trocken."], ["Schädlinge", "Blattunterseiten und Erdoberfläche prüfen, auch auf Trauermücken."],
     ["Untersetzer", "Kein Wasser stehen lassen."], ["Erdoberfläche", "Kein Schimmel, keine Algen, kein muffiger Geruch?"], ["Klima", "Temperatur und Luftfeuchte im Zelt passen zur Phase?"],
     ["Licht und Abstand", "Lampe läuft nach Zeitplan, Abstand zu den Spitzen stimmt?"], ["Stützen und Netz", "Triebe sitzen sicher, nichts knickt ab?"]];
-  const PH_BRANDS = ["Advanced Hydroponics pH Minus Blüte", "Canna pH- Blüte", "Plagron pH Min", "Hesi pH-Minus Blüte", "Terra Aquatica pH Down", "BioBizz Bio-Down"];
+  const PH_BRANDS = ["Advanced Hydroponics pH Minus Blüte", "Canna pH- Blüte", "Plagron pH Min", "Hesi pH-Minus", "Hesi pH-Minus Blüte", "Terra Aquatica pH Down", "BioBizz Bio-Down"];
   const PROBLEMS = [
     ["Gelbe untere Blätter", null, ["Zu wenig Stickstoff: im Wachstum und in der frühen Blüte ein Zeichen für Hunger.", "pH außerhalb des Bereichs: Die Nährstoffe sind da, kommen aber nicht in die Pflanze.", "In den letzten Blütewochen normal: Die Pflanze zieht die Reserven aus den alten Blättern."], "pH messen und mit dem Soll vergleichen. Passt er, die Dosierung der Woche prüfen."],
     ["Braune Blattspitzen", null, ["Zu viel Dünger: Die Spitzen verbrennen zuerst.", "pH-Schwankungen, die einzelne Nährstoffe blockieren."], "Dosierung senken. Hydro: Ziel-EC etwas zurücknehmen. Erde: Stärke auf 75 oder 50 % stellen und einmal nur mit Wasser gießen."],
@@ -3332,6 +3340,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const seg = (act, opts, sel) => '<div class="seg">' + opts.map(([v, l]) => '<button data-act="' + act + '" data-v="' + esc(v) + '" class="' + (String(v) === String(sel) ? "on" : "") + '">' + esc(l) + "</button>").join("") + "</div>";
   const pills = (act, opts, sel) => '<div class="pills">' + opts.map(([v, l]) => '<button class="pill ' + (String(v) === String(sel) ? "on" : "") + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(l) + "</button>").join("") + "</div>";
   const secret = (label, bind, value) => field(label, bind, value, { type: "password", mode: "text" }).replace('autocomplete="off"', 'autocomplete="off" autocapitalize="off" spellcheck="false"');
+  const phUnit = () => '<div class="row" style="align-items:center;margin-top:8px;flex-wrap:wrap"><span class="muted" style="font-size:14px">pH-Minus in</span>' + pills("phunit", [["0", "mL"], ["1", "Tropfen"]], state.phDrops ? "1" : "0") + "</div>";
   const tile = (v, l) => '<div class="tile"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
   const stat = (v, l) => '<div class="stat"><b>' + esc(v) + "</b><span>" + esc(l) + "</span></div>";
   const hint = (t, ink) => '<p class="hint' + (ink ? " ink" : "") + (!ink && String(t).length > 120 ? ' long" data-more="1' : "") + '">' + esc(t) + "</p>";
@@ -3639,9 +3648,10 @@ if (typeof module !== "undefined") module.exports = Core;
       const drop = "M31 0C31 25 62 35 62 55C62 74 50 84 31 84C12 84 0 74 0 55C0 35 31 25 31 0Z";
       return '<div class="row" style="align-items:center;margin-top:12px"><svg class="drop" viewBox="-2 -2 66 88" aria-hidden="true"><defs><clipPath id="dropclip"><path d="' + drop + '"/></clipPath><linearGradient id="dropfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0f5"/><stop offset="1" stop-color="#2b6fd0"/></linearGradient></defs><path d="' + drop + '" fill="#0a1320"/><rect x="0" y="' + y + '" width="62" height="84" fill="url(#dropfill)" clip-path="url(#dropclip)"/><path d="' + drop + '" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2"/></svg><div><b style="font-size:28px;font-weight:900">' + C.fmt(ec, 2) + ' mS</b>' + hint(!info.isRo ? "Leitungswasser, so kommt es ins System" : info.hasFreshEc ? "kommt nach der Osmose ins System" : "nach der Osmose, geschätzt mit 95 % Rückhalt") + '<b style="color:var(--accent)">' + (ec < C.SOFT_EC ? "weich" : "mittel bis hart") + "</b></div></div>" + hint("Weich heißt hier: unter " + C.fmt(C.SOFT_EC, 1) + " mS. Das ist eine Faustregel unter Growern, keine Herstellerangabe.");
     },
+    phdrops() { const per = state.phDrops, ml = C.phMl(draft().phDown, per); return per && ml ? hint(C.phCount(ml, per) + " Tropfen = " + C.phMlText(ml) + " bei " + per + " Tropfen je mL.", true) : ""; },
     balance(t) {
       const k = hydroCalc(t), b = C.balance(state, t, k.liters, C.num(draft().ph), k.phTarget);
-      return phDriftBox(t) + (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color(b.down ? "pH Minus" : "Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + C.fmt(b.est, 1) + ' mL</b><span class="muted" style="font-size:13px">' + (b.down ? "pH-Minus" : "Balance") + "</span></div>" : "") + hint(b.text, b.est == null);
+      return phDriftBox(t) + (b.est != null ? '<div class="row" style="align-items:baseline"><i class="dot" style="--c:' + color(b.down ? "pH Minus" : "Balance") + '"></i><b style="font-size:30px;font-weight:900">≈ ' + (b.down ? C.phShort(b.est, state.phDrops) : C.fmt(b.est, 1) + " mL") + '</b><span class="muted" style="font-size:13px">' + (b.down ? "pH-Minus" + (state.phDrops ? " · " + C.phMlText(b.est) : "") : "Balance") + "</span></div>" : "") + hint(b.text, b.est == null);
     },
     airVpd() { const d = draft(), a = C.num(d.airT), r = C.num(d.rh); return a != null && r >= 1 && r <= 100 ? hint("VPD der Raumluft: " + C.fmt(C.vpd(a, r), 2) + " kPa") : ""; },
     power(t) {
@@ -3723,7 +3733,7 @@ if (typeof module !== "undefined") module.exports = Core;
       out("plan") + '<div class="row">' + field("Ziel-EC", "tent.target", t.target) + field("Ist-EC gemessen", "tent.actual", t.actual) + '</div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="hint" style="flex:1">Ist-EC fein einstellen</span><button class="round" data-act="ec" data-v="-1">−</button><button class="round" data-act="ec" data-v="1">+</button></div><div class="row">' + field("pH gemessen", "draft.ph", d.ph, { ph: "5,4" }) + field("Wasser", "draft.temp", d.temp, { unit: "°C", ph: "19" }) + "</div>" + out("soll")) + stepNav(1, k.result && k.result.sum > 0 ? "Weiter zum Mischen" : "Weiter");
     if (step === 2) html += card("Dosierung", out("dosing"), !!(k.result && !k.result.message)) +
       card(null, '<button class="row tap" data-act="how" style="width:100%;align-items:center"><b style="flex:1;text-align:left;font-size:18px">Addback nach Athena</b><b style="color:var(--accent);font-size:24px">' + (ui.how ? "–" : "+") + "</b></button>" + (ui.how ? ["18,9-L-Eimer zu 90 % mit Osmosewasser füllen, bei kleinen Addbacks zu 50 %.", "Flaschen einzeln in dieser Reihenfolge zugeben und nach jeder umrühren: Balance, Grow B, Grow A, Bloom B, Bloom A, PK, CaMg, Cleanse.", "Nie direkt in den Control Bucket kippen. Die Mischung langsam über etwa 25 Minuten einlaufen lassen.", "30 Minuten umwälzen, dann EC und pH nachmessen und als Endwerte eintragen (fragt der Timer ab).", "Höchstens 500 mL je Flasche pro Eimer, sonst auf mehrere Eimer verteilen."].map((x, i) => hint(i + 1 + ". " + x)).join("") : "")) + stepNav(2, "Weiter zum pH");
-    if (step === 3) html += card("pH einstellen", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH-Minus genutzt", "draft.phDown", d.phDown, { unit: "mL", ph: "0" }) + "</div>" + hint("Balance hebt den pH nur an. Liegt er nach dem Dünger noch zu hoch, trag hier das pH-Minus ein, das du gebraucht hast.") + (timerFollows(d, k) ? '<p class="hint ink">EC und pH nach dem Umwälzen trägst du ein, wenn der Timer durch ist. Erst dann ist alles gemischt und die Werte stimmen.</p>' : field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" }))) + stepNav(3, "Weiter zum Speichern");
+    if (step === 3) html += card("pH einstellen", out("phscale") + out("balance") + '<div class="row">' + field("Balance genutzt", "draft.bal", d.bal, { unit: "mL", ph: "0" }) + field("pH-Minus genutzt", "draft.phDown", d.phDown, { unit: state.phDrops ? "Tropfen" : "mL", ph: "0" }) + "</div>" + phUnit() + out("phdrops") + hint("Balance hebt den pH nur an. Liegt er nach dem Dünger noch zu hoch, trag hier das pH-Minus ein, das du gebraucht hast.") + (timerFollows(d, k) ? '<p class="hint ink">EC und pH nach dem Umwälzen trägst du ein, wenn der Timer durch ist. Erst dann ist alles gemischt und die Werte stimmen.</p>' : field("pH danach", "draft.phAfter", d.phAfter, { ph: "5,8" }))) + stepNav(3, "Weiter zum Speichern");
     if (step === 4) html += card("Ins Tagebuch", '<button class="check ' + (d.change ? "on" : "") + '" data-act="dchange"><i>' + (d.change ? "✓" : "") + "</i><div><b>Kompletter Wasserwechsel</b><span>Zählt für die Wasserwechsel-Erinnerung.</span></div></button>" + diary(d, false) +
       '<div class="row" style="margin-top:14px"><button class="ghost" data-act="step" data-v="3">Zurück</button><button class="btn" data-act="save">' + (k.result && k.result.sum > 0 ? "Als angemischt speichern" : "Nur Messung speichern") + "</button></div>" + hint("Nach dem Addback: etwa 25 Minuten einlaufen lassen, 30 Minuten umwälzen. Dann fragt dich der Timer nach EC und pH."));
     return html;
@@ -3824,7 +3834,7 @@ if (typeof module !== "undefined") module.exports = Core;
     } else {
       const k = hydroCalc(t);
       if (!k.result) return toast("Erst Volumen, Ziel-EC und Ist-EC eingeben.");
-      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: timerFollows(d, k) ? null : C.num(d.phAfter), bal: C.num(d.bal) || 0, phDown: C.num(d.phDown) || 0, temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
+      e = { id: C.newId("e"), ts, tent: t.id, stage: t.stage, week: t.week, vol: k.liters, target: k.target, actual: k.actual, ph: C.num(d.ph), phAfter: timerFollows(d, k) ? null : C.num(d.phAfter), bal: C.num(d.bal) || 0, phDown: C.phMl(d.phDown, state.phDrops), temp: C.num(d.temp), ml: k.result.total.map(r1), sum: r1(k.result.sum), n: k.result.buckets, change: d.change, note: d.note.trim().slice(0, 140) };
       if (d.added.includes(99) && k.liters > 0) e.cleanse = r1(k.so.cleanse * k.liters / 10);   // Cleanse zählt mit genau der angezeigten Menge
     }
     const airT = C.num(d.airT), rhv = C.num(d.rh);
@@ -3890,7 +3900,7 @@ if (typeof module !== "undefined") module.exports = Core;
     if (e.sum > 0) out.push(chip("Dünger", C.fmt(e.sum, 1) + " mL", "#9be15d"));
     if (e.ph != null || e.phAfter != null) out.push(chip("pH", arrow(e.ph, e.phAfter, 1), "#9887ef"));
     if (e.bal > 0) out.push(chip("Balance", C.fmt(e.bal, 1), "#e24d8b"));
-    if (e.phDown > 0) out.push(chip("pH−", C.fmt(e.phDown, 1), "#c9b458"));
+    if (e.phDown > 0) out.push(chip("pH−", C.phShort(e.phDown, state.phDrops), "#c9b458"));
     if (e.temp != null) out.push(chip("Wasser", C.fmt(e.temp, 1) + " °C", "#e76624"));
     if (e.change) out.push(chip("Wechsel", "✓", "#3fd0b0"));
     return '<span class="chips">' + out.join("") + "</span>";
@@ -4332,7 +4342,7 @@ if (typeof module !== "undefined") module.exports = Core;
             hint("Die Mengen sind winzig: am besten mit einer 1-mL-Spritze abmessen. Nach jeder Flasche umrühren, pH zum Schluss.")
             : hint("Trag das EC ein, das gerade im Tank ist. Dann rechnet die App, was bis zum Ziel fehlt.")) +
           "<h3>Messen</h3>" + '<div class="row">' + field("pH", "ui.sPh", ui.sPh || "") + field("Wasser", "ui.sTemp", ui.sTemp || "", { unit: "°C" }) + "</div>" +
-          '<div class="row" style="margin-top:8px">' + field("Balance genutzt", "ui.sBal", ui.sBal || "", { unit: "mL" }) + field("pH-Minus genutzt", "ui.sDown", ui.sDown || "", { unit: "mL" }) + "</div>" +
+          '<div class="row" style="margin-top:8px">' + field("Balance genutzt", "ui.sBal", ui.sBal || "", { unit: "mL" }) + field("pH-Minus genutzt", "ui.sDown", ui.sDown || "", { unit: state.phDrops ? "Tropfen" : "mL" }) + "</div>" + phUnit() +
           (phV != null ? phScale(phV, 6.2, 6.3) + (phV < 5.9 || phV > 6.6 ? '<p class="hint ink">pH liegt neben dem Ziel ' + so.phText + ". Erst korrigieren, dann speichern.</p>" : "") : "") +
           '<button class="primary" data-act="ssave" style="margin-top:12px">Speichern</button>' +
           (list.length ? "<h3>Zuletzt</h3>" + list.slice(0, 5).map((e) => '<div class="row" style="align-items:center;margin:3px 0"><span class="muted" style="flex:1;font-size:13px">' + esc(C.short(e.ts) + (e.change ? " · neu angesetzt" : "")) + '</span><b style="font-size:14px">EC ' + C.fmt(e.target, 2) + (e.ph != null ? " · pH " + C.fmt(e.ph, 1) : "") + '</b><button class="round" data-act="sdel" data-v="' + esc(e.id) + '" aria-label="Eintrag löschen">✕</button></div>').join("") : ""));
@@ -4644,8 +4654,8 @@ if (typeof module !== "undefined") module.exports = Core;
       const x = sel, unit = C.soilUnit(x.name), b = x.bottle, soilP = C.isSoilProduct(x.name), phm = x.name === "pH Minus", q = encodeURIComponent(phm ? state.phDown : (soilP ? "BioBizz " : "Athena Blended ") + x.name), has = b && x.rest != null, nd = need.find((y) => y.name === x.name);
       detail = '<div class="shelfd pop" style="--c:' + color(x.name) + '"><div class="row" style="align-items:center"><b style="flex:1;font-size:20px;font-weight:900">' + esc(x.name) + "</b>" + (has ? '<b style="font-size:20px">' + C.fmt(x.rest, 0) + " " + unit + "</b>" : "") + "</div>" +
         (has ? '<div style="margin:8px 0">' + bar(x.rest / b.ml, color(x.name)) + "</div>" : "") +
-        '<div class="chips">' + [has ? "von " + (unit === "g" ? C.fmt(b.ml, 0) + " g" : C.fmt(Math.floor(b.ml / 10) / 100, 2) + " L") : "noch nicht gezählt", has ? "offen " + C.ago(b.ts) : "", has && b.price != null ? C.euro(b.price) : "", x.weekly > 0 ? "≈ " + C.fmt(x.weekly, 0) + " " + unit + " je Woche" : "", x.weeksLeft != null ? "reicht " + (x.weeksLeft >= 1 ? "≈ " + C.fmt(x.weeksLeft, 0) + " Wochen" : "unter 1 Woche") : "", nd ? "bis Ernte " + (nd.estimated ? "≈ " : "") + amount(x.name, nd.need) : ""].filter(Boolean).map((c) => "<i>" + esc(c) + "</i>").join("") + "</div>" +
-        (phm ? '<h3 style="margin-top:10px">Welches pH-Minus nutzt du?</h3><div class="row" style="flex-wrap:wrap">' + PH_BRANDS.map((b) => '<button class="pill' + (state.phDown === b ? " on" : "") + '" data-act="phbrand" data-v="' + esc(b) + '">' + esc(b) + "</button>").join("") + '</div><div class="row">' + field("anderes Produkt", "ui.phOther", ui.phOther || (PH_BRANDS.includes(state.phDown) ? "" : state.phDown), { ph: "Hersteller und Name" }) + '<button class="ghost" data-act="phbrand" data-v="other">Merken</button></div>' + (state.phDown ? "" : hint("Erst wählen, dann führen „Preise“ und „eBay“ zum richtigen Produkt.")) : "") +
+        '<div class="chips">' + [has ? "von " + (unit === "g" ? C.fmt(b.ml, 0) + " g" : C.fmt(Math.floor(b.ml / 10) / 100, 2) + " L") : "noch nicht gezählt", has ? "offen " + C.ago(b.ts) : "", has && b.price != null ? C.euro(b.price) : "", x.weekly > 0 ? "≈ " + C.fmt(x.weekly, x.weekly < 10 ? 1 : 0) + " " + unit + " je Woche" : "", x.weeksLeft != null ? "reicht " + (x.weeksLeft >= 1 ? "≈ " + C.fmt(x.weeksLeft, 0) + " Wochen" : "unter 1 Woche") : "", nd ? "bis Ernte " + (nd.estimated ? "≈ " : "") + amount(x.name, nd.need) : ""].filter(Boolean).map((c) => "<i>" + esc(c) + "</i>").join("") + "</div>" +
+        (phm ? '<h3 style="margin-top:10px">Welches pH-Minus nutzt du?</h3><div class="row" style="flex-wrap:wrap">' + PH_BRANDS.map((b) => '<button class="pill' + (state.phDown === b ? " on" : "") + '" data-act="phbrand" data-v="' + esc(b) + '">' + esc(b) + "</button>").join("") + '</div><div class="row">' + field("anderes Produkt", "ui.phOther", ui.phOther || (PH_BRANDS.includes(state.phDown) ? "" : state.phDown), { ph: "Hersteller und Name" }) + '<button class="ghost" data-act="phbrand" data-v="other">Merken</button></div>' + (state.phDown ? "" : hint("Erst wählen, dann führen „Preise“ und „eBay“ zum richtigen Produkt.")) + '<h3 style="margin-top:10px">Womit misst du ab?</h3>' + phUnit() + (state.phDrops ? field("Tropfen je mL", "ui.phPer", ui.phPer != null ? ui.phPer : String(state.phDrops), { mode: "numeric", ph: "20" }) + hint("20 ist eine Faustregel. Genauer wird es, wenn du einmal zählst, wie viele Tropfen deiner Pipette 1 mL ergeben. Bei starker Säure mit Handschuhen und Schutzbrille.") : "") : "") +
         (ui.newBottle === x.name ? field("Preis der Flasche (freiwillig)", "ui.price", ui.price || "", { unit: "€", ph: "29,90" }) + '<div class="row" style="flex-wrap:wrap;margin-top:8px">' + (unit === "g" ? [[150, "150 g"]] : soilP || phm ? [[500, "0,5 L"], [1000, "1 L"], [5000, "5 L"]] : [[946, "0,94 L"], [3785, "3,78 L"]]).map(([ml, l]) => '<button class="ghost" data-act="startbottle" data-v="' + ml + '">' + l + "</button>").join("") + '</div><div class="row">' + field("andere Größe", "ui.other", ui.other || "", { unit: unit }) + '<button class="ghost" data-act="startbottle" data-v="other">Starten</button></div>' : "") +
         '<div class="row gtiles" style="flex-wrap:wrap;margin-top:10px">' + gtile(ui.newBottle === x.name ? "close" : "bottle", ui.newBottle === x.name ? "Abbrechen" : has ? "Neue Flasche" : "Flasche anbrechen", 'data-act="newbottle" data-v="' + esc(x.name) + '"') + (phm && !state.phDown ? "" : gtile("tag", "Preise", 'target="_blank" rel="noopener" href="https://www.google.com/search?tbm=shop&hl=de&gl=de&q=' + q + '"', false, "a") + gtile("cart", "eBay", 'target="_blank" rel="noopener" href="https://www.ebay.de/sch/i.html?_sop=15&_nkw=' + q + '"', false, "a")) + "</div></div>";
     }
@@ -4796,8 +4806,9 @@ if (typeof module !== "undefined") module.exports = Core;
     ["Dein Verlauf", "Jeder gespeicherte Schritt landet im Verlauf: Diagramme, Kosten, Strom und am Ende Gramm pro Watt. Im Vorrat siehst du, was bis zur Ernte noch fehlt."],
     ["Teilen ohne Konto", "Abgeschlossene Durchgänge kannst du als Datei an Freunde schicken und vergleichen. Deine Daten bleiben in diesem Browser, auf Wunsch mit Passwort verschlüsselt. Es gibt keinen Server."]];
   // „Das ist neu“: einmal nach einem Update. Kommt etwas Nennenswertes dazu, Liste anpassen und NEWS_ID hochzählen. Gemerkt wird nur in diesem Browser.
-  const NEWS_ID = 40, NEWS_KEY = "growpilot-news";
+  const NEWS_ID = 41, NEWS_KEY = "growpilot-news";
   const NEWS = [
+    ["pH-Minus in Tropfen", "Bei starker Säure reichen ein paar Tropfen. Unter dem Feld „pH-Minus genutzt“ schaltest du auf Tropfen um, auch der Vorschlag kommt dann in Tropfen. Der Vorrat zählt weiter in mL. Wie viele Tropfen 1 mL ergeben, stellst du im Vorrat bei „pH Minus“ ein."],
     ["Blüte erst, wenn du umstellst", "Am geplanten Tag springt das Zelt nicht mehr von selbst in die Blüte. Es bleibt im Wachstum, bis du in der Umstell-Karte das Licht abhakst. Warst du schneller, trägst du den geplanten Tag nach."],
     ["Dein Grow-Jahr", "Rund um den Jahreswechsel liegt in der Übersicht eine Kachel: dein Jahr als Seiten zum Durchtippen. Später findest du es im Archiv beim Jahresrückblick."],
     ["Umstell-Tag geführt", "Am Tag der Umstellung auf Blüte steht in der Übersicht eine kurze Liste: Wasser wechseln, Licht umstellen, Höhe messen. Die Blüte zählt ab dem Tag, an dem du das Licht abhakst."],
@@ -5313,7 +5324,7 @@ if (typeof module !== "undefined") module.exports = Core;
     else if (p[0] === "flipcm") ui.flipcm = value;
     else if (p[0] === "dry") (ui.dry[p[1]] = ui.dry[p[1]] || [])[+p[2]] = value;
     else if (p[0] === "s") state[p[1]] = value;
-    else if (p[0] === "ui") ui[p[1]] = value;
+    else if (p[0] === "ui") { ui[p[1]] = value; if (p[1] === "phPer") { const n = parseInt(value, 10); if (n >= 5 && n <= 60) { state.phDrops = n; return true; } } }
     else if (p[0] === "plan") { if (ui.plan) ui.plan[p[1]] = value; }
     else if (p[0] === "re") { if (ui.re) { if (p[1] === "grams" || p[1] === "counts") ui.re[p[1]][+p[2]] = value; else ui.re[p[1]] = value; } }
     else if (p[0] === "su") { if (p[1] === "tents") ui.setup.tents[+p[2]][p[3]] = value; else ui.setup[p[1]] = value; }
@@ -5569,7 +5580,7 @@ if (typeof module !== "undefined") module.exports = Core;
       const actual = fresh ? 0 : C.num(ui.sEc), phV = C.num(ui.sPh);
       if (actual == null && phV == null) return toast("Trag zuerst EC oder pH ein.");
       const plan = actual == null || !pct ? null : C.seedPlan(pct, actual);
-      const e = { id: C.newId("e"), ts: Date.now(), tent: C.SEED_TENT, stage: "Veg", week: "Initial", vol: C.SEED_L, target: C.seedTarget(pct), actual: actual == null ? C.seedTarget(pct) : actual, ph: phV, phAfter: null, bal: C.num(ui.sBal) || 0, phDown: C.num(ui.sDown) || 0, temp: C.num(ui.sTemp),
+      const e = { id: C.newId("e"), ts: Date.now(), tent: C.SEED_TENT, stage: "Veg", week: "Initial", vol: C.SEED_L, target: C.seedTarget(pct), actual: actual == null ? C.seedTarget(pct) : actual, ph: phV, phAfter: null, bal: C.num(ui.sBal) || 0, phDown: C.phMl(ui.sDown, state.phDrops), temp: C.num(ui.sTemp),
         ml: plan ? plan.res.total : [0, 0, 0, 0, 0, 0], sum: plan ? plan.res.sum : 0, n: 1, change: fresh, note: "", cleanse: pct && actual != null && (fresh || (plan && plan.res.sum > 0)) ? C.seedCleanse() : 0 };
       ui.sEc = ""; ui.sPh = ""; ui.sTemp = ""; ui.sBal = ""; ui.sDown = ""; ui.sFresh = false;
       change((st) => { st.entries.push(e); }, "Gespeichert");
@@ -5641,6 +5652,14 @@ if (typeof module !== "undefined") module.exports = Core;
     curein(v) { const p = String(v).split("|"); change((st) => { const r = st.runs.find((x) => x.id === p[0]); if (r) r.cureIn = p[1]; }, "Ort fürs Curen"); },
     curedone(v) { change((st) => { const r = st.runs.find((x) => x.id === v); if (r) r.cureDone = true; }, "Curen beendet"); toast("Fertig. Kühl und dunkel lagern."); burst(); },
     plannedgo(v) { ui.sheet = null; if (v === "more" || v === "stock") ui.stockView = "shop"; actions.tab(v); },
+    phunit(v) {
+      const on = v === "1"; if (on === !!state.phDrops) return;
+      // Schon Eingetipptes mitnehmen, damit aus 3 Tropfen nicht 3 mL werden
+      const old = state.phDrops, per = on ? C.DROPS : 0;
+      const conv = (raw) => { const ml = C.phMl(raw, old); return !ml ? "" : per ? String(C.phCount(ml, per)) : C.fmt(ml, 2); };
+      Object.values(ui.draft).forEach((d) => { d.phDown = conv(d.phDown); }); ui.sDown = conv(ui.sDown); ui.phPer = null;
+      change((s) => { s.phDrops = per; });
+    },
     phbrand(v) { change((s) => { s.phDown = v === "other" ? (ui.phOther || "").trim() : v; }); },
     drydone(v) {
       const r = state.runs.find((x) => x.id === v); if (!r) return;
